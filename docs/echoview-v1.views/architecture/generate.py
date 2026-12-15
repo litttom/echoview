@@ -13,7 +13,7 @@ MODULES = [
     ("slice", "Slice geometry", "src/slice/geometry", "plane + meshes -> labelled 2D polygons", 1, ["S1"]),
     ("presets", "View presets", "src/views", "standard TTE views as probe poses", 2, ["A2"]),
     ("scene", "3D scene", "src/scene", "chest, heart, probe, scan-plane fan", 2, ["B2"]),
-    ("echo", "Echo renderer", "src/slice", "slice -> stylised echo image", 2, ["B3"]),
+    ("echo", "Echo renderer", "src/slice/echo", "slice -> stylised echo image", 2, ["B3"]),
     ("controls", "Probe controls", "src/controls", "rotate, tilt, slide; readouts", 2, ["B4"]),
     ("quiz", "Quiz", "src/quiz", "built from preset + label data", 2, ["Q1"]),
     ("app", "App shell", "src/app", "toggle rows, main view + inset, controls panel, gesture map", 3, ["B1", "M1"]),

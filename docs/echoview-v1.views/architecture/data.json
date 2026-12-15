@@ -23,12 +23,12 @@
   {
    "id": "slice",
    "label": "Slice geometry",
-   "note": "planned (S1) \u00b7 src/slice/geometry",
+   "note": "plane + meshes -> labelled 2D polygons \u00b7 src/slice/geometry",
    "layer": 1,
    "steps": [
     "S1"
    ],
-   "color": "muted"
+   "change": "added"
   },
   {
    "id": "presets",
@@ -53,7 +53,7 @@
   {
    "id": "echo",
    "label": "Echo renderer",
-   "note": "planned (B3) \u00b7 src/slice",
+   "note": "planned (B3) \u00b7 src/slice/echo",
    "layer": 2,
    "steps": [
     "B3"
@@ -109,7 +109,8 @@
   },
   {
    "from": "core",
-   "to": "slice"
+   "to": "slice",
+   "change": "added"
   },
   {
    "from": "core",
@@ -173,7 +174,8 @@
  "built": [
   "app",
   "core",
-  "deploy"
+  "deploy",
+  "slice"
  ],
  "total": 10
 }

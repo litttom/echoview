@@ -8,7 +8,7 @@
   "views": {
     "architecture": {
       "title": "How are EchoView's modules built up, and which exist yet?",
-      "takeaway": "3 of 10 modules exist: shared contracts (C0), the phone app shell and its Pages deploy (B1); the rest plug into the shell.",
+      "takeaway": "4 of 10 modules exist: shared contracts (C0), slice geometry (S1), the phone app shell and its Pages deploy (B1); the rest plug into the shell.",
       "section": "architecture",
       "status": "current",
       "source": {
