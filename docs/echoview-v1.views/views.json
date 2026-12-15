@@ -1,0 +1,21 @@
+{
+  "sections": [
+    {
+      "id": "progress",
+      "label": "Progress"
+    },
+    {
+      "id": "findings",
+      "label": "Findings"
+    },
+    {
+      "id": "architecture",
+      "label": "Architecture"
+    },
+    {
+      "id": "data",
+      "label": "Data collected"
+    }
+  ],
+  "views": {}
+}
