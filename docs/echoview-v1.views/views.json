@@ -1,21 +1,22 @@
 {
   "sections": [
-    {
-      "id": "progress",
-      "label": "Progress"
-    },
-    {
-      "id": "findings",
-      "label": "Findings"
-    },
-    {
-      "id": "architecture",
-      "label": "Architecture"
-    },
-    {
-      "id": "data",
-      "label": "Data collected"
-    }
+    {"id": "progress", "label": "Progress"},
+    {"id": "findings", "label": "Findings"},
+    {"id": "architecture", "label": "Architecture"},
+    {"id": "data", "label": "Data collected"}
   ],
-  "views": {}
+  "views": {
+    "anatomy-parts": {
+      "title": "What is the anatomy model made of, and does it fit the phone budget?",
+      "takeaway": "37 closed, labelled parts (heart, great vessels, valves, septa, pericardium, chest) in 43,280 triangles, 72% of the 60k model budget.",
+      "section": "data",
+      "status": "current",
+      "caveats": ["Stylised parametric heart at end-diastole; sizes follow ASE normal adult ranges, not one patient."],
+      "source": {
+        "data": "docs/echoview-v1.views/anatomy-parts/data.json",
+        "script": "npx vite-node src/anatomy/report-cli.ts > docs/echoview-v1.views/anatomy-parts/data.json"
+      },
+      "refreshed_by": "A1"
+    }
+  }
 }
