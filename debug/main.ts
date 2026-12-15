@@ -69,6 +69,8 @@ let sourceNote = '';
 let slice: Slice | undefined;
 let layout: SectorScreenLayout | undefined;
 let hover: PlanePoint | undefined;
+/** Bumped on every source load, so a slow load that a later choice overtook is dropped. */
+let loadGeneration = 0;
 
 const inputs = new Map<string, HTMLInputElement[]>();
 for (const [key, [min, max, label]] of Object.entries(RANGES)) {
@@ -110,8 +112,10 @@ async function setView(v: DebugView, writeHash = true): Promise<void> {
   for (const [key, els] of inputs) for (const el of els) if (document.activeElement !== el) el.value = String(v[key as keyof DebugView]);
   if (sourceChanged) {
     sourceSel.value = v.source;
+    const gen = ++loadGeneration;
     if (v.source === 'anatomy') {
       const r = await loadAnatomy();
+      if (gen !== loadGeneration) return;
       if (typeof r === 'string') {
         parts = [];
         sourceNote = r;

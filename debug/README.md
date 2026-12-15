@@ -7,6 +7,8 @@ Any pose's slice as flat coloured polygons, on the screen convention from
 npx vite debug
 ```
 
+(Vite comes in through vitest until B1 declares it as a devDependency.)
+
 - **Source:** "Test solids" (`demo-parts.ts`) works without the heart model;
   "Heart model" loads `src/anatomy/index.ts` once A1 lands and uses its first
   export that is an array of parts, or a zero-argument function returning one.
