@@ -20,7 +20,7 @@ export default (root, data, ui) => {
       note: `${ps.length} parts`,
       detail: { eyebrow: "Group", title: g, text: ps.map((p) => p.label).join(", "), facts: [["Parts", ui.num(ps.length)], ["Triangles", ui.num(ps.reduce((n, p) => n + p.triangles, 0))]] },
     };
-  }), { format: ui.num, sort: true }));
+  }), { format: (v) => ui.num(v), sort: true }));
   box.append(ui.h("div", { class: "u-h" }, "Every part"));
   box.append(ui.table({
     columns: [
@@ -28,7 +28,7 @@ export default (root, data, ui) => {
       { key: "id", label: "Id" },
       { key: "kind", label: "Kind" },
       { key: "group", label: "Group" },
-      { key: "triangles", label: "Triangles", align: "right", format: ui.num },
+      { key: "triangles", label: "Triangles", align: "right", format: (v) => ui.num(v) },
     ],
     rows: data.parts,
   }));
