@@ -1,0 +1,179 @@
+{
+ "nodes": [
+  {
+   "id": "core",
+   "label": "src/core",
+   "note": "frame, probe pose, scan plane, screen, part schema \u00b7 src/core",
+   "layer": 0,
+   "steps": [
+    "C0"
+   ],
+   "change": "added"
+  },
+  {
+   "id": "anatomy",
+   "label": "Anatomy",
+   "note": "planned (A1) \u00b7 src/anatomy",
+   "layer": 1,
+   "steps": [
+    "A1"
+   ],
+   "color": "muted"
+  },
+  {
+   "id": "slice",
+   "label": "Slice geometry",
+   "note": "planned (S1) \u00b7 src/slice/geometry",
+   "layer": 1,
+   "steps": [
+    "S1"
+   ],
+   "color": "muted"
+  },
+  {
+   "id": "presets",
+   "label": "View presets",
+   "note": "planned (A2) \u00b7 src/views",
+   "layer": 2,
+   "steps": [
+    "A2"
+   ],
+   "color": "muted"
+  },
+  {
+   "id": "scene",
+   "label": "3D scene",
+   "note": "planned (B2) \u00b7 src/scene",
+   "layer": 2,
+   "steps": [
+    "B2"
+   ],
+   "color": "muted"
+  },
+  {
+   "id": "echo",
+   "label": "Echo renderer",
+   "note": "planned (B3) \u00b7 src/slice",
+   "layer": 2,
+   "steps": [
+    "B3"
+   ],
+   "color": "muted"
+  },
+  {
+   "id": "controls",
+   "label": "Probe controls",
+   "note": "planned (B4) \u00b7 src/controls",
+   "layer": 2,
+   "steps": [
+    "B4"
+   ],
+   "color": "muted"
+  },
+  {
+   "id": "quiz",
+   "label": "Quiz",
+   "note": "planned (Q1) \u00b7 src/quiz",
+   "layer": 2,
+   "steps": [
+    "Q1"
+   ],
+   "color": "muted"
+  },
+  {
+   "id": "app",
+   "label": "App shell",
+   "note": "toggle rows, main view + inset, controls panel, gesture map \u00b7 src/app",
+   "layer": 3,
+   "steps": [
+    "B1",
+    "M1"
+   ],
+   "change": "added"
+  },
+  {
+   "id": "deploy",
+   "label": "GitHub Pages",
+   "note": "/ = main, /preview/ = preview branch; CI on every push \u00b7 .github/workflows/pages.yml",
+   "layer": 4,
+   "steps": [
+    "B1"
+   ],
+   "change": "added"
+  }
+ ],
+ "edges": [
+  {
+   "from": "core",
+   "to": "anatomy"
+  },
+  {
+   "from": "core",
+   "to": "slice"
+  },
+  {
+   "from": "core",
+   "to": "scene"
+  },
+  {
+   "from": "core",
+   "to": "controls"
+  },
+  {
+   "from": "anatomy",
+   "to": "presets"
+  },
+  {
+   "from": "slice",
+   "to": "presets"
+  },
+  {
+   "from": "anatomy",
+   "to": "scene"
+  },
+  {
+   "from": "slice",
+   "to": "echo"
+  },
+  {
+   "from": "presets",
+   "to": "quiz"
+  },
+  {
+   "from": "core",
+   "to": "app",
+   "change": "added"
+  },
+  {
+   "from": "scene",
+   "to": "app"
+  },
+  {
+   "from": "echo",
+   "to": "app"
+  },
+  {
+   "from": "controls",
+   "to": "app"
+  },
+  {
+   "from": "presets",
+   "to": "app"
+  },
+  {
+   "from": "quiz",
+   "to": "app"
+  },
+  {
+   "from": "app",
+   "to": "deploy",
+   "change": "added"
+  }
+ ],
+ "built": [
+  "app",
+  "core",
+  "deploy"
+ ],
+ "total": 10
+}

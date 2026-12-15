@@ -1,0 +1,9 @@
+<!-- EchoView's modules and how they depend on each other; built modules are marked added, planned ones are muted. -->
+<div class="u-stack-y"></div>
+<script>
+export default (root, data, ui) => {
+  const box = root.querySelector(".u-stack-y");
+  box.append(ui.kpis([{ label: "Modules built", value: ui.num(data.built.length), sub: `of ${ui.num(data.total)}`, color: 2 }]));
+  box.append(ui.flow({ nodes: data.nodes, edges: data.edges, view: "after" }));
+};
+</script>

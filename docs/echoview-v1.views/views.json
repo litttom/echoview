@@ -1,21 +1,21 @@
 {
   "sections": [
-    {
-      "id": "progress",
-      "label": "Progress"
-    },
-    {
-      "id": "findings",
-      "label": "Findings"
-    },
-    {
-      "id": "architecture",
-      "label": "Architecture"
-    },
-    {
-      "id": "data",
-      "label": "Data collected"
-    }
+    {"id": "progress", "label": "Progress"},
+    {"id": "findings", "label": "Findings"},
+    {"id": "architecture", "label": "Architecture"},
+    {"id": "data", "label": "Data collected"}
   ],
-  "views": {}
+  "views": {
+    "architecture": {
+      "title": "How are EchoView's modules built up, and which exist yet?",
+      "takeaway": "3 of 10 modules exist: shared contracts (C0), the phone app shell and its Pages deploy (B1); the rest plug into the shell.",
+      "section": "architecture",
+      "status": "current",
+      "source": {
+        "data": "docs/echoview-v1.views/architecture/data.json",
+        "script": "python3 docs/echoview-v1.views/architecture/generate.py"
+      },
+      "refreshed_by": "B1"
+    }
+  }
 }

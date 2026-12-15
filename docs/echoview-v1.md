@@ -274,6 +274,40 @@ detail.
   map (which region orbits, taps, drags); lint/typecheck/test in CI; preview
   and production deploys on one host. Done when CI is green, the shell
   passes a 390x844 viewport test, and the preview URL works. Track standard.
+
+  **Shell layout (B1, as built).** Top to bottom at 390x844, nothing
+  scrolls: toggle rows (`#toggles`: View presets, Labels, Color), the view
+  area (`#view-main` filling it, `#view-inset` a ~36% square in its
+  bottom-right corner, where the echo fan leaves room), the controls panel
+  (`#controls`: large Rotation and Tilt readouts, nearest view, a
+  horizontal rotation slider and a vertical tilt slider) and a one-line
+  disclaimer. The main view starts with the echo image, the inset with the
+  3D scene.
+
+  **Gesture map (decided in B1, code: `src/app/gestures.ts`).**
+
+  | Region | Tap | One-finger drag | Pinch |
+  |---|---|---|---|
+  | Main view, echo image | highlight structure (M1) | nothing | nothing |
+  | Main view, 3D scene | highlight structure (M1) | orbit camera (B2) | zoom (B2) |
+  | Inset (either content) | swap main and inset | orbit, if it shows the 3D scene | nothing |
+  | Toggle rows | select | nothing | nothing |
+  | Controls panel | buttons | sliders only: horizontal = rotation about the beam, vertical = tilt (B4) | nothing |
+
+  A tap is a touch that moves under 10 px and lasts at most 500 ms; longer
+  still touches do nothing in v1. The view canvases and sliders set
+  `touch-action: none`; the page never scrolls or zooms. Probing on the
+  echo image itself (dragging the image to move the probe) is deliberately
+  not mapped, so taps there stay unambiguous for M1.
+
+  **Hosting (B1).** GitHub Pages from GitHub Actions
+  (`.github/workflows/pages.yml`): `/` serves `main`, `/preview/` serves the
+  `preview` branch (or `main` while that branch does not exist). For G1, push
+  the build under review to `preview` so `/preview/` stays fixed while
+  `main` moves on; D1 decides what `/` serves at release. Every
+  deploy rebuilds both paths; `version.txt` in each names the commits. CI
+  (`.github/workflows/ci.yml`) runs lint, typecheck, unit tests and build,
+  and the Playwright viewport test (`npm run test:e2e`) at 390x844.
 - **B2 3D scene with probe and fan.** Chest + heart from A1, orbit by touch,
   probe glyph with index marker, sector drawn as a translucent fan following
   a C0 probe pose. Done when the fan follows the pose and the frame budget
