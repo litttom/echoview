@@ -329,7 +329,10 @@
             "requirement": "Step B1 done-when: the preview deploy URL works (judge the workflow); plan doc §3 B1 Hosting: push to `preview` so /preview/ stays fixed while main moves on.",
             "note": "Either fix is small: (a) record in the plan doc's Hosting paragraph (and the post-merge Pages setup) that `preview` must be added to the github-pages environment's allowed deployment branches, or (b) have the `preview` push only trigger a run on main (e.g. `gh workflow run pages.yml --ref main` from a small job with `actions: write`), so every deploy comes from main and no environment change is n…",
             "plain": "When someone publishes a build for the clinical reviewer, the website's protection settings will refuse it, so the reviewer keeps seeing an older version until an unrelated update happens to refresh it. It is almost certain to happen the first time and is a small fix or a one-line setup note.",
-            "status": "new"
+            "status": "new",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "pages.yml now triggers only on push to main and workflow_dispatch; new preview-dispatch.yml runs on push to preview and calls 'gh workflow run pages.yml --ref main' (GITHUB_TOKEN, actions: write), so every deploy runs with ref main and passes the default github-pages branch rule. Plan doc hosting paragraph updated. Also fixed the Nit: ls-remote exit codes other than 0/2 now fail the run."
           },
           {
             "id": "B1-R1-2",
