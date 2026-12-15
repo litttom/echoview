@@ -20,14 +20,14 @@
   "views": {
     "architecture": {
       "title": "How are EchoView's modules built up, and which exist yet?",
-      "takeaway": "4 of 10 modules exist: shared contracts (C0), slice geometry (S1), the phone app shell and its Pages deploy (B1); the rest plug into the shell.",
+      "takeaway": "6 of 10 modules exist: shared contracts (C0), anatomy (A1), slice geometry (S1), the 3D scene (B2), the phone app shell and its Pages deploy (B1).",
       "section": "architecture",
       "status": "current",
       "source": {
         "data": "docs/echoview-v1.views/architecture/data.json",
         "script": "python3 docs/echoview-v1.views/architecture/generate.py"
       },
-      "refreshed_by": "B1"
+      "refreshed_by": "B2"
     },
     "anatomy-parts": {
       "title": "What is the anatomy model made of, and does it fit the phone budget?",
@@ -42,6 +42,21 @@
         "script": "npx vite-node src/anatomy/report-cli.ts > docs/echoview-v1.views/anatomy-parts/data.json"
       },
       "refreshed_by": "A1"
+    },
+    "render-perf": {
+      "title": "Does the 3D scene stay within the phone frame budget?",
+      "takeaway": "Under 4x CPU throttle at 390x844 a frame takes 0.8 ms of main-thread time (budget 33 ms), with 31 of 60 draw calls and 29k of 80k triangles.",
+      "section": "data",
+      "status": "current",
+      "caveats": [
+        "Frame = main-thread work (orbit, pose, render), which CPU throttling slows. The software-GPU raster time on the CI runner (~160 ms) is shown but not a phone figure.",
+        "Triangles and calls are what the renderer drew in a frame (after culling); the unit test checks the whole scene's static count, also under budget."
+      ],
+      "source": {
+        "data": "docs/echoview-v1.views/render-perf/data.json",
+        "script": "gh run view <run-id> --log | python3 docs/echoview-v1.views/render-perf/generate.py --step <ID> --source \"CI run <run-id>\""
+      },
+      "refreshed_by": "B2"
     }
   }
 }

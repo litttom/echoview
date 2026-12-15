@@ -13,12 +13,12 @@
   {
    "id": "anatomy",
    "label": "Anatomy",
-   "note": "planned (A1) \u00b7 src/anatomy",
+   "note": "stylised heart + chest, named closed meshes \u00b7 src/anatomy",
    "layer": 1,
    "steps": [
     "A1"
    ],
-   "color": "muted"
+   "change": "added"
   },
   {
    "id": "slice",
@@ -43,12 +43,12 @@
   {
    "id": "scene",
    "label": "3D scene",
-   "note": "planned (B2) \u00b7 src/scene",
+   "note": "chest, heart, probe, scan-plane fan \u00b7 src/scene",
    "layer": 2,
    "steps": [
     "B2"
    ],
-   "color": "muted"
+   "change": "added"
   },
   {
    "id": "echo",
@@ -105,7 +105,8 @@
  "edges": [
   {
    "from": "core",
-   "to": "anatomy"
+   "to": "anatomy",
+   "change": "added"
   },
   {
    "from": "core",
@@ -114,7 +115,8 @@
   },
   {
    "from": "core",
-   "to": "scene"
+   "to": "scene",
+   "change": "added"
   },
   {
    "from": "core",
@@ -130,7 +132,8 @@
   },
   {
    "from": "anatomy",
-   "to": "scene"
+   "to": "scene",
+   "change": "added"
   },
   {
    "from": "slice",
@@ -147,7 +150,8 @@
   },
   {
    "from": "scene",
-   "to": "app"
+   "to": "app",
+   "change": "added"
   },
   {
    "from": "echo",
@@ -172,9 +176,11 @@
   }
  ],
  "built": [
+  "anatomy",
   "app",
   "core",
   "deploy",
+  "scene",
   "slice"
  ],
  "total": 10

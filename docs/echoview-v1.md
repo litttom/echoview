@@ -314,6 +314,21 @@ detail.
   probe glyph with index marker, sector drawn as a translucent fan following
   a C0 probe pose. Done when the fan follows the pose and the frame budget
   (§2) holds in the throttled benchmark. Track standard.
+
+  **As built (B2).** `src/scene`: `createSceneContent` (Node-testable: A1
+  parts, probe glyph with an orange index ridge on the marker side, fan from
+  `sectorOutline`, all under one patient group with
+  `PATIENT_TO_THREE_MATRIX`) and `mountScene` (renderer, on-demand render,
+  orbit/zoom per the gesture map); start pose `DEMO_POSE` (left parasternal,
+  beam at the mitral valve, marker to the right shoulder) until A2/B4 set
+  poses via `setPose`. Blood pools are hidden in 3D (inside opaque walls);
+  chest, lungs, liver, pericardium and sternum are see-through, front faces
+  only. Benchmark `tests/scene/bench.spec.ts` (CI): "frame" = main-thread
+  work of an orbit + pose + render frame under 4x CPU throttle, median ≤ 33
+  ms and p90 ≤ 50 ms; the SwiftShader raster time is reported, not asserted
+  (CDP does not throttle it and it measures the runner's CPU, not a phone
+  GPU). Figures: Views tab, `render-perf`. `?debug` exposes the shell as
+  `window.__echoview` for the browser tests.
 - **B3 Echo image renderer.** Slice -> echo image: stylised shading, sector
   mask, screen convention from C0. Method is B3's choice (S1 polygons or GPU
   clipping-plane caps); S1 stays the reference and the source of labels.

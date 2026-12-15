@@ -1,0 +1,29 @@
+{
+  "runs": [
+    {
+      "step": "B2",
+      "date": "2026-12-15",
+      "source": "CI run 49564254636 (ubuntu runner)",
+      "throttle": 4,
+      "canvas_px": [
+        780,
+        1004
+      ],
+      "frame_ms": {
+        "median": 0.8000000000029104,
+        "p90": 1.3999999999941792
+      },
+      "raster_ms": {
+        "median": 161.1999999999971,
+        "p90": 167.39999999999418
+      },
+      "draw_calls": 31,
+      "triangles": 29040
+    }
+  ],
+  "budget": {
+    "triangles": 80000,
+    "drawCalls": 60,
+    "frameMs": 33
+  }
+}

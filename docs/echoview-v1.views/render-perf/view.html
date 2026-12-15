@@ -1,0 +1,31 @@
+<div class="u-stack-y"></div>
+<script>
+export default (root, data, ui) => {
+  const box = root.querySelector(".u-stack-y");
+  const r = data.runs[data.runs.length - 1];
+  const b = data.budget;
+  const tile = (label, value, max, fmt, sub) => ({
+    label, value: fmt(value), sub: sub ?? `budget ${fmt(max)} (${ui.pct(value / max)})`, color: value <= max ? "ok" : "bad",
+  });
+  box.append(ui.kpis([
+    tile("Frame, main thread (median)", r.frame_ms.median, b.frameMs, (v) => `${v.toFixed(1)} ms`),
+    tile("Draw calls", r.draw_calls, b.drawCalls, ui.num),
+    tile("Triangles drawn", r.triangles, b.triangles, ui.num),
+    { label: "With software raster (median)", value: `${r.raster_ms.median.toFixed(0)} ms`, sub: "SwiftShader on the test machine, not asserted", color: "muted" },
+  ]));
+  box.append(ui.h("div", { class: "u-h" }, "Share of budget used, latest run"));
+  box.append(ui.bars([
+    { label: "Frame (median)", value: r.frame_ms.median / b.frameMs, color: 1, note: `p90 ${r.frame_ms.p90.toFixed(1)} ms` },
+    { label: "Draw calls", value: r.draw_calls / b.drawCalls, color: 2 },
+    { label: "Triangles", value: r.triangles / b.triangles, color: 3 },
+  ], { max: 1, format: (v) => ui.pct(v) }));
+  box.append(ui.table({
+    columns: [
+      { key: "step", label: "Step" }, { key: "date", label: "Date" }, { key: "source", label: "Run" },
+      { key: "frame", label: "Frame ms", align: "right" }, { key: "raster", label: "Raster ms", align: "right" },
+      { key: "draw_calls", label: "Calls", align: "right" }, { key: "triangles", label: "Triangles", align: "right", format: (v) => ui.num(v) },
+    ],
+    rows: data.runs.map((x) => ({ ...x, frame: x.frame_ms.median.toFixed(1), raster: x.raster_ms.median.toFixed(0) })),
+  }));
+};
+</script>
