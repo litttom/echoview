@@ -316,6 +316,24 @@
             "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
             "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
             "tree": "unchanged"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-15 15:01",
+            "head": "6c30ee6acd04",
+            "verdict": "ready",
+            "summary": "Round 2 checked the deploy fix. pages.yml now runs only on main and on workflow_dispatch, and a push to preview dispatches it on main with the GITHUB_TOKEN (workflow_dispatch is one of the events that token can still trigger), so every deploy passes the default github-pages branch rule. The ls-remote exit code is now handled case by case. npm run check (50 tests) and npm run build pass locally, and CI on HEAD (6c30ee6) is green, including the 390x844 viewport job.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/255767985614/scratchpad/review/B1/r2.json",
+            "report_sha": "6000172e9cbe81c1",
+            "agent": "a2a3a805fa9287605",
+            "in_session": "ff9b98e2-d149-4310-bf43-3d313be161a5",
+            "head_time": "2026-12-15T15:00:31+01:00",
+            "branch": "claude/hungry-diffie-4a1bb5",
+            "base": "main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
           }
         ],
         "findings": [
@@ -323,13 +341,13 @@
             "id": "B1-R1-1",
             "severity": "Important",
             "path": ".github/workflows/pages.yml",
-            "line": 72,
-            "defect": "The deploy job targets the `github-pages` environment and runs on `push: branches: [main, preview]`. When Pages is set to deploy from GitHub Actions, GitHub creates that environment with a deployment-branch rule allowing the default branch (main) only. A run started by a push to `preview` has ref `preview`, so `deploy-pages` is refused (\"Branch preview is not allowed to deploy to github-pages due…",
-            "failure": "Pushing the build under review to `preview` (the G1 flow the plan doc describes) builds but does not deploy; /preview/ keeps the old build until someone pushes to main, which rebuilds /preview/ from `preview` as a side effect. The red run on `preview` is the only sign.",
-            "requirement": "Step B1 done-when: the preview deploy URL works (judge the workflow); plan doc §3 B1 Hosting: push to `preview` so /preview/ stays fixed while main moves on.",
-            "note": "Either fix is small: (a) record in the plan doc's Hosting paragraph (and the post-merge Pages setup) that `preview` must be added to the github-pages environment's allowed deployment branches, or (b) have the `preview` push only trigger a run on main (e.g. `gh workflow run pages.yml --ref main` from a small job with `actions: write`), so every deploy comes from main and no environment change is n…",
-            "plain": "When someone publishes a build for the clinical reviewer, the website's protection settings will refuse it, so the reviewer keeps seeing an older version until an unrelated update happens to refresh it. It is almost certain to happen the first time and is a small fix or a one-line setup note.",
-            "status": "new",
+            "line": 12,
+            "defect": "Deploy job ran on pushes to preview, which the github-pages environment's default branch rule refuses.",
+            "failure": "A push to preview built but never deployed /preview/.",
+            "requirement": "Plan doc §3 B1: preview branch deployed at /preview/.",
+            "note": "pages.yml triggers on push to main and workflow_dispatch only. preview-dispatch.yml (push: preview, actions: write) runs 'gh workflow run pages.yml --ref main', so the deploy runs with ref main. Each run reads the preview head again with ls-remote, so a queued run that replaces another still publishes the latest preview. The plan doc's Hosting paragraph explains this.",
+            "plain": "A build pushed for clinical review now actually goes live at the preview address instead of quietly failing to publish.",
+            "status": "fixed",
             "answer": "fixed",
             "answered_round": 1,
             "reply": "pages.yml now triggers only on push to main and workflow_dispatch; new preview-dispatch.yml runs on push to preview and calls 'gh workflow run pages.yml --ref main' (GITHUB_TOKEN, actions: write), so every deploy runs with ref main and passes the default github-pages branch rule. Plan doc hosting paragraph updated. Also fixed the Nit: ls-remote exit codes other than 0/2 now fail the run."
@@ -338,16 +356,23 @@
             "id": "B1-R1-2",
             "severity": "Nit",
             "path": ".github/workflows/pages.yml",
-            "line": 34,
-            "defect": "`git ls-remote --exit-code` returns 2 for 'no such branch' but 128 for a network or auth error; both take the else branch.",
-            "failure": "A transient ls-remote failure silently publishes main at /preview/ while a `preview` branch exists, replacing the build under review; version.txt records it, but no one is told.",
-            "requirement": "Plan doc §3 B1 Hosting: /preview/ falls back to main only while no `preview` branch exists.",
-            "note": "Branch on the exit code: 0 -> preview, 2 -> main, anything else -> fail the job.",
-            "status": "new"
+            "line": 39,
+            "defect": "ls-remote network or auth errors were treated as 'no preview branch'.",
+            "failure": "A transient error could publish main at /preview/.",
+            "requirement": "Plan doc §3 B1 fallback applies only when the preview branch is missing.",
+            "note": "Exit code 0 picks preview, 2 picks main, and any other code fails the job with an error annotation.",
+            "status": "fixed"
           }
         ],
-        "state": "open",
-        "head": "352590c61542"
+        "state": "risk",
+        "head": "6c30ee6acd04",
+        "risk": [
+          {"rule": "risky_path", "text": "changes 3 files under risky paths (.github/**)"},
+          {"rule": "risky_path", "text": "changes package-lock.json under risky paths (**/package-lock.json)"},
+          {"rule": "risky_path", "text": "changes package.json under risky paths (**/package.json)"},
+          {"rule": "diff_size", "text": "2971 lines changed, over the 800 a change may bring in unseen"},
+          {"rule": "outside_area", "text": "changes files outside the step's area: .gitignore, docs/echoview-v1.md, eslint.config.js, playwright.config.ts"}
+        ]
       }
     },
     "B2": {
@@ -602,7 +627,7 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-15 15:00",
+  "updated": "2026-12-15 15:01",
   "hours": {
     "updated": "2026-12-15 14:41",
     "days": {
