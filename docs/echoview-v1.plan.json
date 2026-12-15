@@ -7,7 +7,11 @@
     "core": {
       "label": "Coordination and integration",
       "color": 0,
-      "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9", "local_e0932e52-a15c-4ea3-9f5d-1fca1b29df62"]
+      "sessions": [
+        "local_cf50fa50-3622-4257-a251-e3c367daa9b9",
+        "local_e0932e52-a15c-4ea3-9f5d-1fca1b29df62",
+        "local_abd43ef5-34f2-461b-9262-4a1979baefd7"
+      ]
     },
     "anat": {
       "label": "Anatomy and views",
@@ -1117,7 +1121,9 @@
       "done_when": "Every preset shows a correct linked 3D+2D pair; structures highlight across both; preview deployed for G1.",
       "source": "Plan §3 M1",
       "views": ["view-coverage", "architecture"],
-      "area": ["src/"]
+      "area": ["src/"],
+      "status": "active",
+      "sessions": ["local_abd43ef5-34f2-461b-9262-4a1979baefd7"]
     },
     "Q1": {
       "title": "Quiz mode",
@@ -1409,7 +1415,7 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-15 16:42",
+  "updated": "2026-12-15 16:46",
   "hours": {
     "updated": "2026-12-15 16:44",
     "days": {
