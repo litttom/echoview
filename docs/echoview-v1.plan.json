@@ -638,7 +638,8 @@
         "risk": [
           {"rule": "diff_size", "text": "1297 lines changed, over the 800 a change may bring in unseen"}
         ],
-        "risk_reviewed": ["1297 lines changed, over the 800 a change may bring in unseen"]
+        "risk_reviewed": ["1297 lines changed, over the 800 a change may bring in unseen"],
+        "audit": {"on": "2026-12-15 14:57", "ok": true}
       },
       "outcome": "Slice geometry core in src/slice/geometry (plane + closed parts -> labelled polygons in sector coordinates) and debug page in debug/, 22 tests",
       "outcome_detail": "sliceMesh/sliceParts give polygons with outer rings CCW in (lateral, depth) and holes CW, nested by containment parity; vertices within 1e-7 mm count as on the normal side, so cuts through vertices/edges are exact and sliver-free, touching planes give nothing. Regions follow drawOrder, carry id/label/colour/kind and a label anchor that avoids parts inside them; pickRegion gives the topmost part; open meshes warn instead of throwing. Debug page: npx vite debug, test solids now, src/anatomy/index.ts (first export that is or returns Part[]) once A1 lands, pose in the URL hash. Review: 2 rounds (round 2 the risk round on size), both passed with 0 Important; Nits left: vite not a declared devDependency (B1), debug/ not in npm run check (separate tsc -p debug)."
@@ -648,10 +649,12 @@
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
   "updated": "2026-12-15 14:56",
   "hours": {
-    "updated": "2026-12-15 14:41",
+    "updated": "2026-12-15 14:57",
     "days": {
       "2026-12-15": {
-        "core": {"active": 0.26, "background": 0.06}
+        "core": {"active": 0.29, "background": 0.06},
+        "anat": {"active": 0.45, "background": 0.04},
+        "app": {"active": 0.13, "background": 0.11}
       }
     }
   }
