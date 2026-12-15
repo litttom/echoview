@@ -12,7 +12,11 @@
     "anat": {
       "label": "Anatomy and views",
       "color": 1,
-      "sessions": ["local_033442c1-ad63-4c10-87ed-9508fbe3705a", "local_90fbd9a5-0916-4cf2-b62f-8cc39645edcb"]
+      "sessions": [
+        "local_033442c1-ad63-4c10-87ed-9508fbe3705a",
+        "local_90fbd9a5-0916-4cf2-b62f-8cc39645edcb",
+        "local_1d14fbc9-7dae-46b7-bf8c-6011226f544c"
+      ]
     },
     "app": {
       "label": "App and rendering",
@@ -349,7 +353,9 @@
       "what": "PLAX, PSAX (4 levels), A4C, A5C, A2C, A3C, subcostal 4C and IVC, suprasternal as data: window, probe pose, marker direction, expected and excluded structures. May adjust A1's model where a slice shows it is wrong (area includes src/anatomy/).",
       "done_when": "Tests pass for every preset (cuts expected structures, avoids excluded ones); each preset's flat slice from the S1 debug page is committed as an image in docs/views-reference.md beside what the ASE comprehensive TTE guideline says the view must show, and they agree.",
       "source": "Plan §3 A2",
-      "views": ["view-coverage"]
+      "views": ["view-coverage"],
+      "status": "active",
+      "sessions": ["local_1d14fbc9-7dae-46b7-bf8c-6011226f544c"]
     },
     "B1": {
       "title": "App scaffold and deploy pipeline",
