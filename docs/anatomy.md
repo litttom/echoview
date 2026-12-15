@@ -100,8 +100,13 @@ behind the LA.
   The lungs are placed lateral to the heart and do not cover the windows.
 - **One phase:** end-diastole only (mitral and tricuspid open, aortic and
   pulmonary closed).
-- **Sizes** are typical normal adult values, not one person; A2 may adjust
-  the model once its view slices are compared with the guideline.
+- **Sizes** are typical normal adult values, not one person.
+- **Adjusted by A2** after comparing the view slices with the guideline
+  (`docs/views-reference.md`): the anterior mitral leaflet's sector is centred
+  on the aortic valve (aorto-mitral continuity; it was about 90° off), and the
+  liver's left lobe reaches forward under the xiphisternum so the subcostal
+  views look through it. Landmarks `LA_CENTRE`, `RA_CENTRE`,
+  `AORTA_CENTRELINE` and `IVC_CENTRELINE` are exported for the presets.
 
 ## Triangle budget
 

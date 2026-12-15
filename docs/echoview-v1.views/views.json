@@ -42,6 +42,19 @@
         "script": "npx vite-node src/anatomy/report-cli.ts > docs/echoview-v1.views/anatomy-parts/data.json"
       },
       "refreshed_by": "A1"
+    },
+    "view-coverage": {
+      "title": "Does every standard TTE view have a preset that cuts the right structures?",
+      "takeaway": "All 12 standard views are presets; each shows its expected structures, cuts none it must avoid, and agrees with the ASE guideline; 2 model fixes.",
+      "section": "progress",
+      "status": "current",
+      "caveats": [
+        "Checked on the stylised model at end-diastole against our reading of the ASE 2019 TTE guideline; the first user reviews the views at G1."
+      ],
+      "source": {
+        "data": "docs/echoview-v1.views/view-coverage/data.json",
+        "script": "python3 docs/echoview-v1.views/view-coverage/generate.py"
+      }
     }
   }
 }
