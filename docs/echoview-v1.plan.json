@@ -7,7 +7,7 @@
     "core": {
       "label": "Coordination and integration",
       "color": 0,
-      "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9"]
+      "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9", "local_e0932e52-a15c-4ea3-9f5d-1fca1b29df62"]
     },
     "anat": {"label": "Anatomy and views", "color": 1},
     "app": {"label": "App and rendering", "color": 2}
@@ -427,7 +427,9 @@
       "what": "Minimal TypeScript + test tooling and src/core: the patient frame as a named right-handed convention (units, origin), one conversion to Three.js space, the ProbePose type and its parameters, plane-from-pose, plane-to-screen (sector apex top, index marker to screen right), and the part schema slicing relies on (id, label, colour, tissue vs blood, closed mesh, nesting such as wall around cavity). Also fixes the default sector angle and depth, and that v1 shows one static cardiac phase (end-diastole).",
       "done_when": "Tests pin the frame handedness, plane-from-pose and plane-to-screen on hand-worked cases; every later module imports these instead of defining its own.",
       "source": "Plan §3 C0",
-      "notes": ["From architect concern C2: the shared contracts had no owner."]
+      "notes": ["From architect concern C2: the shared contracts had no owner."],
+      "status": "active",
+      "sessions": ["local_e0932e52-a15c-4ea3-9f5d-1fca1b29df62"]
     },
     "S1": {
       "title": "Slice geometry core and debug page",
@@ -443,7 +445,7 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-15 14:27",
+  "updated": "2026-12-15 14:31",
   "hours": {
     "updated": "2026-12-15 14:27",
     "days": {
