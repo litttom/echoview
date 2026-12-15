@@ -334,7 +334,8 @@
         "risk": [
           {"rule": "diff_size", "text": "2107 lines changed, over the 800 a change may bring in unseen"}
         ],
-        "risk_reviewed": ["2107 lines changed, over the 800 a change may bring in unseen"]
+        "risk_reviewed": ["2107 lines changed, over the 800 a change may bring in unseen"],
+        "audit": {"on": "2026-12-15 15:08", "ok": true}
       },
       "outcome": "Parametric heart + chest: 37 closed, labelled parts, 43k triangles (model budget 60k of 80k scene); chirality and ASE size tests pass",
       "outcome_detail": "src/anatomy/ builds the model (buildHeartModel) in the src/core LPS frame at end-diastole: four chambers as wall + cavity, aorta root to descending, RVOT, pulmonary trunk and branches, SVC/IVC, open mitral/tricuspid and closed aortic/pulmonary valves, both septa, two papillary muscles, 2 mm pericardium, torso with sternum, lungs, liver. Parts are laid out for the slicer's drawOrder (walls, then septa, then blood, then valves); tests check schema, closure, nesting, blood-pool connections (BLOOD_CONNECTIONS), chirality on the meshes and ASE normal sizes. Test page src/anatomy/viewer.html (plain WebGL, npx vite). Landmarks (cardiac(), MITRAL_CENTRE, AORTIC_VALVE, PULMONARY_VALVE, TRICUSPID_CENTRE, LV_AXIS) exported for A2. docs/anatomy.md has sources and simplifications; nothing imported. Review: 2 rounds (second a size-risk round), 0 Important; Nits left: mitral ring slightly off the LA opening, ~0.5 s build (pericardium), determinism test only checks the cache. Merged to main in 9cedd6e."
@@ -879,12 +880,12 @@
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
   "updated": "2026-12-15 15:08",
   "hours": {
-    "updated": "2026-12-15 15:06",
+    "updated": "2026-12-15 15:08",
     "days": {
       "2026-12-15": {
-        "core": {"active": 0.3, "background": 0.06},
-        "anat": {"active": 0.55, "background": 0.09},
-        "app": {"active": 0.22, "background": 0.18}
+        "core": {"active": 0.31, "background": 0.06},
+        "anat": {"active": 0.58, "background": 0.1},
+        "app": {"active": 0.23, "background": 0.21}
       }
     }
   }
