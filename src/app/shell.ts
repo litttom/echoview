@@ -1,13 +1,13 @@
 import { viewAction, type Content, type Slot } from './gestures';
 import { bindPointer } from './pointer';
-import { createEchoPlaceholder } from './echo-placeholder';
-import { mountScene, type SceneView } from '../scene';
+import { DEMO_POSE, mountScene, type SceneView } from '../scene';
+import { mountEcho, type EchoView } from '../slice';
 
 /**
  * The phone-first app shell, laid out like AngioView: toggle rows on top, a
  * main view with a small inset in its corner, and a controls panel with large
- * angle readouts, a horizontal and a vertical slider. Content is placeholder;
- * later steps fill the regions (ids below are the contract with them).
+ * angle readouts, a horizontal and a vertical slider. The echo image (B3) and
+ * 3D scene (B2) fill the views; ids below are the contract with later steps.
  */
 
 const PRESETS = ['PLAX', 'PSAX', 'A4C', 'A2C', 'SC4C', 'SSN'] as const;
@@ -40,8 +40,10 @@ export interface Shell {
   /** Which content is in the main view now. */
   mainContent(): Content;
   swap(): void;
-  /** The 3D scene (B2). */
+  /** The 3D scene (B2). Its `setPose` also moves the echo image: one call drives both views. */
   readonly scene: SceneView;
+  /** The 2D echo image (B3). */
+  readonly echo: EchoView;
 }
 
 export function mountShell(root: HTMLElement): Shell {
@@ -57,10 +59,23 @@ export function mountShell(root: HTMLElement): Shell {
   const inset = el('section', { id: 'view-inset', class: 'view-slot', 'data-region': 'inset', 'data-slot': 'inset' });
   const viewArea = el('div', { id: 'view-area' }, main, inset);
 
-  const echo = createEchoPlaceholder();
-  const scene = mountScene();
+  const echoView = mountEcho(DEMO_POSE);
+  const scene3d = mountScene(DEMO_POSE);
+  const scene: SceneView = {
+    ...scene3d,
+    setPose(pose, sector) {
+      scene3d.setPose(pose, sector);
+      echoView.setPose(pose, sector);
+    },
+  };
+  const echo = echoView.element;
   main.append(echo);
   inset.append(scene.element);
+  toggles.addEventListener('change', (e) => {
+    const { name, value } = (e as CustomEvent<{ name: string; value: string }>).detail;
+    if (name === 'labels') echoView.setOptions({ labels: value === 'On' });
+    if (name === 'color') echoView.setOptions({ colour: value === 'On' });
+  });
 
   const slotOf = (node: HTMLElement): Slot => (node.parentElement === main ? 'main' : 'inset');
   let content: Content = 'echo';
@@ -125,5 +140,5 @@ export function mountShell(root: HTMLElement): Shell {
   const footer = el('footer', { id: 'disclaimer' }, 'Educational aid only. Not for clinical use.');
 
   root.replaceChildren(toggles, viewArea, controls, footer);
-  return { mainContent: () => content, swap, scene };
+  return { mainContent: () => content, swap, scene, echo: echoView };
 }
