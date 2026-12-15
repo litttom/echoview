@@ -58,6 +58,13 @@ def main() -> None:
         v['verdict'] = verdict
         v['slice'] = shows
     data['agreeing'] = sum(1 for v in data['views'] if v['agrees'])
+    # M1: each preset is a button of the app's View row, which sets one pose for the 3D scene and the echo image
+    # (tests/app/linked.spec.ts checks every button at 390x844).
+    out = subprocess.run(['npx', 'vite-node', 'docs/echoview-v1.views/view-coverage/linked-cli.ts'], cwd=ROOT, check=True, capture_output=True, text=True).stdout
+    buttons = {b['id']: b['text'] for b in json.loads(out.strip().splitlines()[-1])}
+    for v in data['views']:
+        v['appButton'] = buttons.get(v['id'])
+    data['linked'] = sum(1 for v in data['views'] if v['appButton'])
     data['corrections'] = [{'title': t, 'text': x, 'views': vs} for t, x, vs in CORRECTIONS]
     with open(os.path.join(HERE, 'data.json'), 'w', encoding='utf-8') as f:
         json.dump(data, f, indent=1)

@@ -1,8 +1,8 @@
 import { buildHeartModel } from '../anatomy';
-import { DEFAULT_SECTOR, planeFromPose, type Part, type ProbePose, type SectorSettings } from '../core';
+import { DEFAULT_SECTOR, planeFromPose, type Part, type ProbePose, type SectorSettings, type Vec3 } from '../core';
 import type { Slice } from './geometry';
 import { echoDrawList, echoLayout, pickEcho, type EchoItem, type EchoLayout } from './image';
-import { paintEcho, prepareItems, type PaintOptions, type PreparedItem } from './paint';
+import { labelOrder, paintEcho, prepareItems, type PaintOptions, type PreparedItem } from './paint';
 import type { Shade } from './shading';
 import { createSlicer } from './slicer';
 
@@ -18,6 +18,16 @@ export interface EchoView {
   /** The topmost part under a point, CSS px relative to the canvas; nothing outside the sector. */
   pick(x: number, y: number): EchoPick | undefined;
   setOptions(o: Partial<PaintOptions>): void;
+  /**
+   * The structures this slice labels, in the echo image's label order
+   * (`labelOrder`: highlight first, only in-sector anchors), placed in the
+   * patient frame at their S1 anchors on the scan plane. M1: the 3D scene
+   * names the same structures on its fan; each view then leaves out labels
+   * that would overlap at its own size.
+   */
+  labelPoints(): EchoLabelPoint[];
+  /** Called after every paint; returns an unsubscribe function. */
+  onPaint(listener: () => void): () => void;
   /** Plain-data snapshot for tests and the benchmark. */
   state(): EchoState;
 }
@@ -28,12 +38,24 @@ export interface EchoPick {
   readonly shade: Shade;
 }
 
+export interface EchoLabelPoint {
+  readonly partId: string;
+  readonly label: string;
+  readonly colour: string;
+  /** Patient frame, mm. */
+  readonly point: Vec3;
+}
+
 export interface EchoState {
   /** Pose of the slice on screen; `null` before the first slice arrives. */
   readonly pose: ProbePose | null;
   readonly regions: { partId: string; shade: Shade; anchor: { x: number; y: number }; inSector: boolean }[];
   /** Labels drawn in the last frame. */
   readonly labels: number;
+  /** Part ids of those labels, in drawing order. */
+  readonly labelIds: string[];
+  /** The highlighted part id, if any. */
+  readonly highlight: string | null;
   readonly frames: number;
   /** Slices received so far. */
   readonly slices: number;
@@ -74,6 +96,8 @@ export function mountEcho(
   let sliceMs = 0;
   let frames = 0;
   let labels = 0;
+  let labelIds: string[] = [];
+  const paintListeners = new Set<() => void>();
   let ratio = 1;
   // cache: draw list and paths for the slice and layout on screen
   let cache: { slice: Slice; w: number; h: number; layout: EchoLayout; items: EchoItem[]; prepared: PreparedItem[] } | null =
@@ -114,8 +138,10 @@ export function mountEcho(
     const g = canvas.getContext('2d');
     if (!g) return;
     g.setTransform(pw / c.w, 0, 0, ph / c.h, 0, 0);
-    labels = paintEcho(g, c.layout, c.prepared, options);
+    labelIds = [];
+    labels = paintEcho(g, c.layout, c.prepared, options, labelIds);
     frames++;
+    for (const l of paintListeners) l();
   };
 
   let queued = 0;
@@ -156,12 +182,30 @@ export function mountEcho(
       options = { ...options, ...o };
       request();
     },
+    labelPoints() {
+      const c = current();
+      if (!c) return [];
+      const { origin: o, lateral: l, depth: d } = c.slice.plane;
+      return labelOrder(c.items, options.highlight).flatMap((item) => {
+        const r = c.slice.regions.find((x) => x.partId === item.partId);
+        if (!r) return [];
+        const { lateral: a, depth: b } = r.anchor;
+        const point: Vec3 = [o[0] + a * l[0] + b * d[0], o[1] + a * l[1] + b * d[1], o[2] + a * l[2] + b * d[2]];
+        return [{ partId: r.partId, label: r.label, colour: r.colour, point }];
+      });
+    },
+    onPaint(listener) {
+      paintListeners.add(listener);
+      return () => paintListeners.delete(listener);
+    },
     state() {
       const c = current();
       return {
         pose: shown?.pose ?? null,
         regions: (c?.items ?? []).map((i) => ({ partId: i.partId, shade: i.shade, anchor: { ...i.anchor }, inSector: i.inSector })),
         labels,
+        labelIds: [...labelIds],
+        highlight: options.highlight ?? null,
         frames,
         slices,
         sliceMs,

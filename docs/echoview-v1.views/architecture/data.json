@@ -33,12 +33,12 @@
   {
    "id": "presets",
    "label": "View presets",
-   "note": "planned (A2) \u00b7 src/views",
+   "note": "standard TTE views as probe poses \u00b7 src/views",
    "layer": 2,
    "steps": [
     "A2"
    ],
-   "color": "muted"
+   "change": "added"
   },
   {
    "id": "scene",
@@ -53,22 +53,22 @@
   {
    "id": "echo",
    "label": "Echo renderer",
-   "note": "planned (B3) \u00b7 src/slice/echo",
+   "note": "slice -> stylised echo image (canvas, worker) \u00b7 src/slice/view.ts",
    "layer": 2,
    "steps": [
     "B3"
    ],
-   "color": "muted"
+   "change": "added"
   },
   {
    "id": "controls",
    "label": "Probe controls",
-   "note": "planned (B4) \u00b7 src/controls",
+   "note": "rotate, tilt, slide; readouts \u00b7 src/controls",
    "layer": 2,
    "steps": [
     "B4"
    ],
-   "color": "muted"
+   "change": "added"
   },
   {
    "id": "quiz",
@@ -83,7 +83,7 @@
   {
    "id": "app",
    "label": "App shell",
-   "note": "toggle rows, main view + inset, controls panel, gesture map \u00b7 src/app",
+   "note": "toggle rows, main view + inset, controls panel, gesture map; M1 joins them: 12-preset View row, one pose for 3D + echo, tap-to-highlight in both, shared labels/colour \u00b7 src/app",
    "layer": 3,
    "steps": [
     "B1",
@@ -120,15 +120,18 @@
   },
   {
    "from": "core",
-   "to": "controls"
+   "to": "controls",
+   "change": "added"
   },
   {
    "from": "anatomy",
-   "to": "presets"
+   "to": "presets",
+   "change": "added"
   },
   {
    "from": "slice",
-   "to": "presets"
+   "to": "presets",
+   "change": "added"
   },
   {
    "from": "anatomy",
@@ -137,7 +140,18 @@
   },
   {
    "from": "slice",
-   "to": "echo"
+   "to": "echo",
+   "change": "added"
+  },
+  {
+   "from": "anatomy",
+   "to": "echo",
+   "change": "added"
+  },
+  {
+   "from": "presets",
+   "to": "controls",
+   "change": "added"
   },
   {
    "from": "presets",
@@ -155,15 +169,18 @@
   },
   {
    "from": "echo",
-   "to": "app"
+   "to": "app",
+   "change": "added"
   },
   {
    "from": "controls",
-   "to": "app"
+   "to": "app",
+   "change": "added"
   },
   {
    "from": "presets",
-   "to": "app"
+   "to": "app",
+   "change": "added"
   },
   {
    "from": "quiz",
@@ -178,8 +195,11 @@
  "built": [
   "anatomy",
   "app",
+  "controls",
   "core",
   "deploy",
+  "echo",
+  "presets",
   "scene",
   "slice"
  ],

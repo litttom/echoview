@@ -10,7 +10,8 @@
       "sessions": [
         "local_cf50fa50-3622-4257-a251-e3c367daa9b9",
         "local_e0932e52-a15c-4ea3-9f5d-1fca1b29df62",
-        "local_abd43ef5-34f2-461b-9262-4a1979baefd7"
+        "local_abd43ef5-34f2-461b-9262-4a1979baefd7",
+        "local_802edc06-8c4f-4d73-9513-348c38446f01"
       ]
     },
     "anat": {
@@ -1122,8 +1123,86 @@
       "source": "Plan §3 M1",
       "views": ["view-coverage", "architecture"],
       "area": ["src/"],
-      "status": "active",
-      "sessions": ["local_abd43ef5-34f2-461b-9262-4a1979baefd7"]
+      "status": "done",
+      "sessions": ["local_abd43ef5-34f2-461b-9262-4a1979baefd7"],
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-15 17:01",
+            "head": "6680651a541f",
+            "verdict": "ready",
+            "summary": "The View row offers all 12 presets through controls.setPreset and follows the probe. A tap in the main slot (echo or 3D) highlights the same part in both views, with a shared caption, labels from the echo image placed on the 3D fan, and Labels/Color acting on both views. The disclaimer is on screen. Lint, typecheck, 369 unit tests, the 24 app browser tests and the scene/echo benchmarks all pass (frame median 1.1-1.8 ms under 4x throttle, 31 draw calls, 29k triangles). Only two Nits remain.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/051701946321/scratchpad/review/M1/r1.json",
+            "report_sha": "90acb3b4e5137470",
+            "agent": "a3e1450a4ee7cd7e0",
+            "in_session": "84fef1b5-1e40-4f09-b88e-c6e66446972d",
+            "head_time": "2026-12-15T16:58:04+01:00",
+            "branch": "claude/wonderful-williamson-9d098e",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-15 17:05",
+            "head": "01177f25b294",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "The change passes the risk check. The two files outside the step's source area are new test files: tests/app/linking.test.ts holds unit tests and tests/app/linked.spec.ts holds browser tests, and they sit next to the existing tests/app files. Each one tests only M1 behaviour (the 12-preset View row, the highlight shown in both views, labels and colour in both views, the notice) and changes no existing test. About 340 of the 886 lines are these tests. Lint, typecheck, 370 unit tests and all 41 Playwright tests pass, including the frame-budget benches, and both round-1 Nits are fixed.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/051701946321/scratchpad/review/M1/r2.json",
+            "report_sha": "2bbebbee096b036f",
+            "agent": "a86ecd3ff37c7e6e1",
+            "in_session": "84fef1b5-1e40-4f09-b88e-c6e66446972d",
+            "head_time": "2026-12-15T17:03:05+01:00",
+            "branch": "claude/wonderful-williamson-9d098e",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "M1-1",
+            "severity": "Nit",
+            "path": "src/scene/content.ts",
+            "line": 280,
+            "defect": "A highlighted see-through context part was drawn at 0.9 opacity with depthTest off, on top of the heart.",
+            "failure": "A tap beside the heart could cover the heart with an opaque lung or chest.",
+            "requirement": "M1 linked highlight",
+            "note": "Context parts (SEE_THROUGH) are now highlighted at HIGHLIGHT_CONTEXT_OPACITY 0.35 with depthTest on and their own renderOrder. The new test in linking.test.ts checks this for every SEE_THROUGH part.",
+            "status": "fixed"
+          },
+          {
+            "id": "M1-2",
+            "severity": "Nit",
+            "path": "src/slice/view.ts",
+            "line": 186,
+            "defect": "The 3D labels were the labels the echo inset drew in its last paint.",
+            "failure": "The full-size 3D view showed only the few labels that fitted the small echo inset.",
+            "requirement": "M1 matched labels",
+            "note": "labelPoints() now returns every in-sector structure in labelOrder. The scene view drops overlapping labels at its own size in placeLabels. linked.spec.ts checks that the main 3D view shows at least as many labels as the echo draws, and that all of them appear on the echo.",
+            "status": "fixed"
+          }
+        ],
+        "state": "passed",
+        "head": "01177f25b294",
+        "risk": [
+          {"rule": "diff_size", "text": "886 lines changed, over the 800 a change may bring in unseen"},
+          {"rule": "outside_area", "text": "changes files outside the step's area: tests/app/linked.spec.ts, tests/app/linking.test.ts"}
+        ],
+        "risk_reviewed": [
+          "886 lines changed, over the 800 a change may bring in unseen",
+          "changes files outside the step's area: tests/app/linked.spec.ts, tests/app/linking.test.ts"
+        ],
+        "audit": {"on": "2026-12-15 17:09", "ok": true}
+      },
+      "outcome": "Views joined: 12-preset View row drives 3D + echo from one pose, tap-to-highlight in both, shared labels/colour; preview live",
+      "outcome_detail": "src/app/linking.ts + shell.ts: the top View row lists all 12 A2 presets (two rows of six) and calls controls.setPreset; it follows the probe (selected only while on a preset). A tap in the main view (echo or 3D, per the B1 gesture map) highlights the structure in both: echo part-colour overlay with outline and its label first; 3D part on top in its colour (cavities too; see-through context stays see-through); a shared caption names it; tap again clears. The 3D view labels the echo slice's structures at their anchors on the fan (inset: highlight only); Labels and Color toggle both views (3D greys at equal luminance). Disclaimer made prominent. Tests: tests/app/linking.test.ts, tests/app/linked.spec.ts (390x844, every preset linked). Review: 2 rounds (2 a risk round on size and test files), 0 Important; round 1 Nits fixed. Merged in 8e92265, CI and Pages green; preview at https://litttom.github.io/echoview/preview/ (preview branch = 8e92265), checked at 390x844. Views: view-coverage (12/12 linked in app), architecture (9/10 modules) refreshed. Nit: plan JSON edit slipped into the code commit, resolved to main's version at merge."
     },
     "Q1": {
       "title": "Quiz mode",
@@ -1151,11 +1230,13 @@
           "answer": {"choice": "Yes, in v1", "by": "page", "on": "2026-12-15 14:25"}
         }
       ],
-      "status": "open",
+      "status": "active",
       "notes": [
         "Decisions answered on the page 2026-12-15; forwarded to local_cf50fa50-3622-4257-a251-e3c367daa9b9.",
-        "User decision: quiz is in v1."
-      ]
+        "User decision: quiz is in v1.",
+        "Phase 1 (engine) started before M1 merged, at the user's request"
+      ],
+      "sessions": ["local_802edc06-8c4f-4d73-9513-348c38446f01"]
     },
     "G1": {
       "title": "Clinical review by first user",
@@ -1415,12 +1496,12 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-15 16:46",
+  "updated": "2026-12-15 17:08",
   "hours": {
-    "updated": "2026-12-15 16:44",
+    "updated": "2026-12-15 17:09",
     "days": {
       "2026-12-15": {
-        "core": {"active": 0.38, "background": 0.06},
+        "core": {"active": 0.74, "background": 0.21},
         "anat": {"active": 1.04, "background": 0.17},
         "app": {"active": 1.1, "background": 0.67}
       }

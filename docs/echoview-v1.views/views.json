@@ -8,14 +8,14 @@
   "views": {
     "architecture": {
       "title": "How are EchoView's modules built up, and which exist yet?",
-      "takeaway": "6 of 10 modules exist: shared contracts (C0), anatomy (A1), slice geometry (S1), the 3D scene (B2), the phone app shell and its Pages deploy (B1).",
+      "takeaway": "9 of 10 modules exist and are joined in the app shell (M1): one View row and probe pose drive the 3D scene and the echo image; only the quiz (Q1) is still to come.",
       "section": "architecture",
       "status": "current",
       "source": {
         "data": "docs/echoview-v1.views/architecture/data.json",
         "script": "python3 docs/echoview-v1.views/architecture/generate.py"
       },
-      "refreshed_by": "B2"
+      "refreshed_by": "M1"
     },
     "anatomy-parts": {
       "title": "What is the anatomy model made of, and does it fit the phone budget?",
@@ -48,7 +48,7 @@
     },
     "view-coverage": {
       "title": "Does every standard TTE view have a preset that cuts the right structures?",
-      "takeaway": "All 12 standard views are presets; each shows its expected structures, cuts none it must avoid, and agrees with the ASE guideline; 2 model fixes.",
+      "takeaway": "All 12 standard views are presets that show their expected structures, cut none they must avoid and agree with ASE; all 12 are now in the app's View row, 3D and echo linked.",
       "section": "progress",
       "status": "current",
       "caveats": [
@@ -58,7 +58,7 @@
         "data": "docs/echoview-v1.views/view-coverage/data.json",
         "script": "python3 docs/echoview-v1.views/view-coverage/generate.py"
       },
-      "refreshed_by": "A2"
+      "refreshed_by": "M1"
     }
   }
 }

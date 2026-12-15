@@ -1,9 +1,10 @@
 import { viewAction, type Content, type Slot } from './gestures';
 import { bindPointer } from './pointer';
-import { DEMO_POSE, mountScene, type SceneView } from '../scene';
+import { mountScene, type SceneView } from '../scene';
 import { mountEcho, type EchoView } from '../slice';
 import { createProbeControls, ProbeControlModel, type ProbeControls } from '../controls';
-import { viewPresets } from '../views';
+import { viewPresets, type ViewId } from '../views';
+import { nextHighlight, selectedView, viewButtons, type ViewButton } from './linking';
 
 /**
  * The phone-first app shell, laid out like AngioView: toggle rows on top, a
@@ -12,8 +13,6 @@ import { viewPresets } from '../views';
  * echo image (B3) and 3D scene (B2) fill the views; ids below are the contract
  * with later steps.
  */
-
-const PRESETS = ['PLAX', 'PSAX', 'A4C', 'A2C', 'SC4C', 'SSN'] as const;
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -39,6 +38,32 @@ function toggleRow(label: string, name: string, options: readonly string[], sele
   return el('div', { class: 'toggle-row', 'data-row': name }, el('span', { class: 'row-label' }, label), group);
 }
 
+/** The top View row (M1): one button per preset, in exam order, two rows of six. */
+function viewRow(buttons: readonly ViewButton[], onSelect: (id: ViewId) => void): {
+  row: HTMLElement;
+  select(id: ViewId | null): void;
+} {
+  const group = el('div', { class: 'seg seg-grid', role: 'radiogroup', 'aria-label': 'View' });
+  const byId = new Map<ViewId, HTMLButtonElement>();
+  for (const b of buttons) {
+    const btn = el(
+      'button',
+      { type: 'button', role: 'radio', 'aria-checked': 'false', 'aria-label': b.name, 'data-value': b.text, 'data-preset': b.id },
+      b.text,
+    );
+    btn.addEventListener('click', () => onSelect(b.id));
+    byId.set(b.id, btn);
+    group.append(btn);
+  }
+  const row = el('div', { class: 'toggle-row', 'data-row': 'view' }, el('span', { class: 'row-label' }, 'View'), group);
+  return {
+    row,
+    select(id) {
+      for (const [k, btn] of byId) btn.setAttribute('aria-checked', String(k === id));
+    },
+  };
+}
+
 export interface Shell {
   /** Which content is in the main view now. */
   mainContent(): Content;
@@ -49,23 +74,42 @@ export interface Shell {
   readonly echo: EchoView;
   /** The probe controls (B4); their pose drives the scene. */
   readonly controls: ProbeControls;
+  /** The structure highlighted in both views (M1), or `null`. */
+  highlight(): string | null;
+  setHighlight(partId: string | null): void;
 }
 
 export function mountShell(root: HTMLElement): Shell {
+  const presets = viewPresets();
+  const controls = createProbeControls(new ProbeControlModel(presets, 'plax'), presets);
+  const views = viewRow(viewButtons(presets), (id) => controls.setPreset(id));
   const toggles = el(
     'header',
     { id: 'toggles', 'data-region': 'toggles' },
-    toggleRow('View', 'view', PRESETS, 'PLAX'),
-    toggleRow('Labels', 'labels', ['On', 'Off'], 'On'),
-    toggleRow('Color', 'color', ['On', 'Off'], 'On'),
+    views.row,
+    el(
+      'div',
+      { class: 'toggle-pair' },
+      toggleRow('Labels', 'labels', ['On', 'Off'], 'On'),
+      toggleRow('Color', 'color', ['On', 'Off'], 'On'),
+    ),
   );
 
   const main = el('section', { id: 'view-main', class: 'view-slot', 'data-region': 'main', 'data-slot': 'main' });
   const inset = el('section', { id: 'view-inset', class: 'view-slot', 'data-region': 'inset', 'data-slot': 'inset' });
-  const viewArea = el('div', { id: 'view-area' }, main, inset);
+  const swatch = el('span', { class: 'swatch' });
+  const captionName = el('strong', { id: 'highlight-name' });
+  const caption = el(
+    'div',
+    { id: 'highlight-caption', role: 'status', 'aria-live': 'polite', hidden: '' },
+    swatch,
+    captionName,
+    el('span', { class: 'hint' }, 'tap again to clear'),
+  );
+  const viewArea = el('div', { id: 'view-area' }, main, inset, caption);
 
-  const echoView = mountEcho(DEMO_POSE);
-  const scene3d = mountScene(DEMO_POSE);
+  const echoView = mountEcho(controls.pose());
+  const scene3d = mountScene(controls.pose());
   const scene: SceneView = {
     ...scene3d,
     setPose(pose, sector) {
@@ -76,10 +120,43 @@ export function mountShell(root: HTMLElement): Shell {
   const echo = echoView.element;
   main.append(echo);
   inset.append(scene.element);
+
+  // Labels: the 3D view names what the echo image names, at the same points of the scan plane.
+  let labelsOn = true;
+  let highlighted: string | null = null;
+  const syncLabels = (): void => {
+    const points = labelsOn ? echoView.labelPoints() : echoView.labelPoints().filter((l) => l.partId === highlighted);
+    const info = highlighted ? scene3d.content?.info(highlighted) : undefined;
+    // a highlighted part the plane does not cut is named at its centre
+    const extra =
+      highlighted && info && !points.some((l) => l.partId === highlighted)
+        ? [{ partId: highlighted, label: info.label, point: info.centre }]
+        : [];
+    scene3d.setLabels([...points, ...extra], highlighted);
+  };
+  echoView.onPaint(syncLabels);
+
+  const setHighlight = (partId: string | null): void => {
+    const info = partId ? scene3d.content?.info(partId) : undefined;
+    highlighted = partId && (info || !scene3d.content) ? partId : null;
+    echoView.setOptions({ highlight: highlighted });
+    scene3d.setHighlight(highlighted);
+    caption.hidden = highlighted === null;
+    captionName.textContent = info?.label ?? highlighted ?? '';
+    swatch.style.background = info?.colour ?? 'transparent';
+    syncLabels();
+  };
+
   toggles.addEventListener('change', (e) => {
     const { name, value } = (e as CustomEvent<{ name: string; value: string }>).detail;
-    if (name === 'labels') echoView.setOptions({ labels: value === 'On' });
-    if (name === 'color') echoView.setOptions({ colour: value === 'On' });
+    if (name === 'labels') {
+      labelsOn = value === 'On';
+      echoView.setOptions({ labels: labelsOn });
+    }
+    if (name === 'color') {
+      echoView.setOptions({ colour: value === 'On' });
+      scene3d.setColour(value === 'On');
+    }
   });
 
   const slotOf = (node: HTMLElement): Slot => (node.parentElement === main ? 'main' : 'inset');
@@ -95,12 +172,16 @@ export function mountShell(root: HTMLElement): Shell {
   };
   viewArea.dataset['main'] = content;
 
+  // x, y: element-local CSS px (bindPointer)
+  const pickAt = (kind: Content, x: number, y: number): string | undefined =>
+    kind === 'echo' ? echoView.pick(x, y)?.partId : scene3d.pick(x, y);
+
   const wire = (node: HTMLElement, kind: Content): void => {
     bindPointer(node, {
-      onTap() {
+      onTap(x, y) {
         const a = viewAction(slotOf(node), kind, 'tap');
         if (a === 'swap') swap();
-        // 'highlight' arrives with M1.
+        if (a === 'highlight') setHighlight(nextHighlight(highlighted, pickAt(kind, x, y)));
       },
       onDrag(dx, dy) {
         if (viewAction(slotOf(node), kind, 'drag') === 'orbit') scene.orbit(dx, dy);
@@ -113,13 +194,23 @@ export function mountShell(root: HTMLElement): Shell {
   wire(echo, 'echo');
   wire(scene.element, 'scene');
 
-  const presets = viewPresets();
-  const controls = createProbeControls(new ProbeControlModel(presets, 'plax'), presets);
-  scene.setPose(controls.pose());
-  controls.onChange((pose) => scene.setPose(pose));
+  const follow = (pose: ReturnType<ProbeControls['pose']>): void => {
+    scene.setPose(pose);
+    views.select(selectedView(pose, presets));
+  };
+  follow(controls.pose());
+  controls.onChange(follow);
 
-  const footer = el('footer', { id: 'disclaimer' }, 'Educational aid only. Not for clinical use.');
+  const footer = el('footer', { id: 'disclaimer', role: 'note' }, 'Educational aid only. Not for clinical use.');
 
   root.replaceChildren(toggles, viewArea, controls.element, footer);
-  return { mainContent: () => content, swap, scene, echo: echoView, controls };
+  return {
+    mainContent: () => content,
+    swap,
+    scene,
+    echo: echoView,
+    controls,
+    highlight: () => highlighted,
+    setHighlight,
+  };
 }

@@ -16,6 +16,7 @@ export default (root, data, ui) => {
     { label: "Presets defined", value: ui.num(views.length), sub: "standard views of plan §1", color: 1 },
     { label: "Checks passing", value: `${ui.num(data.passing)} / ${ui.num(data.total)}`, sub: "shows every expected part, cuts no excluded one", color: data.passing === data.total ? "ok" : "bad" },
     { label: "Agree with ASE", value: `${ui.num(data.agreeing)} / ${ui.num(data.total)}`, sub: "slice beside the guideline's description", color: data.agreeing === data.total ? "ok" : "warn" },
+    { label: "Linked in the app", value: `${ui.num(data.linked)} / ${ui.num(data.total)}`, sub: "View row button; 3D scene and echo image from one pose (M1)", color: data.linked === data.total ? "ok" : "warn" },
     {
       label: "Model corrections",
       value: ui.num(data.corrections.length),
@@ -34,6 +35,7 @@ export default (root, data, ui) => {
       ui.chips([
         { label: v.pass ? "checks pass" : "checks fail", color: v.pass ? "ok" : "bad" },
         { label: v.agrees ? "agrees" : "differs", color: v.agrees ? "ok" : "warn" },
+        { label: v.appButton ? "in app" : "not in app", color: v.appButton ? "ok" : "warn" },
       ]),
     );
     ui.mark(card, {
@@ -50,8 +52,9 @@ export default (root, data, ui) => {
           ["Must show", v.expected.map((e) => `${e.label} (${ui.num(e.visibleMm2)} mm²)`).join(", ")],
           ["Must not cut", v.excluded.map((e) => e.label).join(", ")],
           ["Debug link", v.debugHash],
+          ["In the app", v.appButton ? `View row button "${v.appButton}": the 3D scene and the echo image show this pose together` : "not in the View row"],
         ],
-        steps: ["A2"],
+        steps: ["A2", "M1"],
       },
     });
     grid.append(card);
