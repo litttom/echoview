@@ -17,7 +17,7 @@ MODULES = [
     ("controls", "Probe controls", "src/controls", "rotate, tilt, slide; readouts", 2, ["B4"]),
     ("quiz", "Quiz", "src/quiz", "built from preset + label data", 2, ["Q1"]),
     ("app", "App shell", "src/app", "toggle rows, main view + inset, controls panel, gesture map", 3, ["B1", "M1"]),
-    ("deploy", "GitHub Pages", ".github/workflows/pages.yml", "/ = main, /preview/ = preview branch; CI on every push", 4, ["B1"]),
+    ("deploy", "GitHub Pages", ".github/workflows", "/ = main, /preview/ = preview branch; CI on every push", 4, ["B1"]),
 ]
 EDGES = [
     ("core", "anatomy"), ("core", "slice"), ("core", "scene"), ("core", "controls"),

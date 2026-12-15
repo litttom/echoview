@@ -94,7 +94,7 @@
   {
    "id": "deploy",
    "label": "GitHub Pages",
-   "note": "/ = main, /preview/ = preview branch; CI on every push \u00b7 .github/workflows/pages.yml",
+   "note": "/ = main, /preview/ = preview branch; CI on every push \u00b7 .github/workflows",
    "layer": 4,
    "steps": [
     "B1"

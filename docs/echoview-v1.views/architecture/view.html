@@ -4,6 +4,6 @@
 export default (root, data, ui) => {
   const box = root.querySelector(".u-stack-y");
   box.append(ui.kpis([{ label: "Modules built", value: ui.num(data.built.length), sub: `of ${ui.num(data.total)}`, color: 2 }]));
-  box.append(ui.flow({ nodes: data.nodes, edges: data.edges, view: "after" }));
+  box.append(ui.flow({ nodes: data.nodes, edges: data.edges }));
 };
 </script>
