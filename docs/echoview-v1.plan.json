@@ -21,7 +21,11 @@
     "app": {
       "label": "App and rendering",
       "color": 2,
-      "sessions": ["local_bcc5be38-9731-4342-ab20-cdcd4c84f6c0", "local_36afbffd-5f4a-4dc3-b146-ed507d5b84e1"]
+      "sessions": [
+        "local_bcc5be38-9731-4342-ab20-cdcd4c84f6c0",
+        "local_36afbffd-5f4a-4dc3-b146-ed507d5b84e1",
+        "local_311c2113-7160-4ce9-ba3c-9c715fa4f050"
+      ]
     }
   },
   "head": ["AR1", "C0"],
@@ -840,7 +844,9 @@
         "Budget: whole scene ≤ 80k triangles and ≤ 60 draw calls; frame ≤ 33 ms under 4x CPU throttle at 390x844."
       ],
       "source": "Plan §3 B3",
-      "views": ["render-perf"]
+      "views": ["render-perf"],
+      "status": "active",
+      "sessions": ["local_311c2113-7160-4ce9-ba3c-9c715fa4f050"]
     },
     "B4": {
       "title": "Probe controls",
@@ -1153,7 +1159,7 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-15 15:45",
+  "updated": "2026-12-15 16:07",
   "hours": {
     "updated": "2026-12-15 15:46",
     "days": {
