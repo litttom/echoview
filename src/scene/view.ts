@@ -1,7 +1,7 @@
-import { PerspectiveCamera, Vector3, WebGLRenderer } from 'three';
+import { PerspectiveCamera, Raycaster, Vector2, Vector3, WebGLRenderer, type Mesh } from 'three';
 import { buildHeartModel } from '../anatomy';
-import type { ProbePose, SectorSettings } from '../core';
-import { createSceneContent, type SceneContent } from './content';
+import { patientToThree, type ProbePose, type SectorSettings, type Vec3 } from '../core';
+import { createSceneContent, SEE_THROUGH, type SceneContent } from './content';
 import { DEMO_POSE } from './pose';
 
 /** What the shell and tests see of the 3D scene. */
@@ -18,7 +18,33 @@ export interface SceneView {
   stats(): SceneStats | null;
   /** Scene content; `null` without WebGL. */
   readonly content: SceneContent | null;
+  /**
+   * The part under a point, CSS px relative to the view (M1): the nearest
+   * heart part along the ray; see-through context (chest, lungs, liver …)
+   * only where the ray meets no heart part.
+   */
+  pick(x: number, y: number): string | undefined;
+  setHighlight(partId: string | null): void;
+  setColour(on: boolean): void;
+  /**
+   * Labels to show on the 3D view (M1): the echo image's labels at their
+   * points on the scan plane. In a view narrower than `FULL_LABELS_MIN_PX`
+   * (the inset) only the highlighted part's label is shown.
+   */
+  setLabels(labels: readonly SceneLabel[], highlight: string | null): void;
+  /** Labels shown now, by part id (tests). */
+  shownLabels(): string[];
 }
+
+export interface SceneLabel {
+  readonly partId: string;
+  readonly label: string;
+  /** Patient frame, mm. */
+  readonly point: Vec3;
+}
+
+/** Views narrower than this (CSS px) show only the highlighted label. */
+export const FULL_LABELS_MIN_PX = 220;
 
 export interface SceneStats {
   readonly drawCalls: number;
@@ -56,11 +82,23 @@ export function mountScene(initialPose: ProbePose = DEMO_POSE): SceneView {
       renderNow: () => {},
       stats: () => null,
       content: null,
+      pick: () => undefined,
+      setHighlight: () => {},
+      setColour: () => {},
+      setLabels: () => {},
+      shownLabels: () => [],
     };
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.info.autoReset = true;
   host.appendChild(renderer.domElement);
+  const labelLayer = document.createElement('div');
+  labelLayer.className = 'scene-labels';
+  labelLayer.setAttribute('aria-hidden', 'true');
+  host.appendChild(labelLayer);
+  let labels: readonly SceneLabel[] = [];
+  let labelHighlight: string | null = null;
+  let shown: string[] = [];
 
   const content = createSceneContent(buildHeartModel(), initialPose);
   const target = new Vector3(...content.focus);
@@ -92,6 +130,54 @@ export function mountScene(initialPose: ProbePose = DEMO_POSE): SceneView {
     camera.lookAt(target);
     renderer.render(content.scene, camera);
     frames++;
+    placeLabels();
+  };
+
+  const placeLabels = (): void => {
+    const full = width >= FULL_LABELS_MIN_PX;
+    const want = full ? labels : labels.filter((l) => l.partId === labelHighlight);
+    const placed: { x0: number; y0: number; x1: number; y1: number }[] = [];
+    const nodes: HTMLElement[] = [];
+    shown = [];
+    camera.updateMatrixWorld();
+    for (const l of want) {
+      const v = new Vector3(...patientToThree(l.point)).project(camera);
+      if (v.z > 1 || v.z < -1) continue;
+      const x = ((v.x + 1) / 2) * width;
+      const y = ((1 - v.y) / 2) * height;
+      const half = l.label.length * 3.2 + 3;
+      const box = { x0: x - half, y0: y - 8, x1: x + half, y1: y + 8 };
+      if (box.x0 < 0 || box.x1 > width || box.y0 < 0 || box.y1 > height) continue;
+      if (placed.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1)) continue;
+      placed.push(box);
+      shown.push(l.partId);
+      const n = document.createElement('span');
+      n.className = l.partId === labelHighlight ? 'scene-label hi' : 'scene-label';
+      n.dataset['part'] = l.partId;
+      n.textContent = l.label;
+      n.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
+      nodes.push(n);
+    }
+    labelLayer.replaceChildren(...nodes);
+  };
+
+  const raycaster = new Raycaster();
+  const pickable = [...content.parts.values()];
+  const pick = (x: number, y: number): string | undefined => {
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    if (w === 0 || h === 0) return undefined;
+    if (w !== width || h !== height) draw();
+    raycaster.setFromCamera(new Vector2((x / w) * 2 - 1, 1 - (y / h) * 2), camera);
+    content.patient.updateMatrixWorld();
+    // hidden cavities are not hit, except the highlighted one (shown on top)
+    const hits = raycaster.intersectObjects(pickable.filter((m: Mesh) => m.visible), false);
+    const id = (m: { object: { name: string } }): string => m.object.name;
+    const hi = content.highlight();
+    const onTop = hits.find((m) => id(m) === hi);
+    if (onTop) return hi!;
+    return (hits.find((m) => SEE_THROUGH[id(m)] === undefined) ?? hits.find((m) => id(m) !== 'chest') ?? hits[0])
+      ?.object.name;
   };
 
   let queued = 0;
@@ -122,6 +208,23 @@ export function mountScene(initialPose: ProbePose = DEMO_POSE): SceneView {
       request();
     },
     renderNow: draw,
+    pick,
+    setHighlight(partId) {
+      content.setHighlight(partId);
+      request();
+    },
+    setColour(on) {
+      content.setColour(on);
+      request();
+    },
+    setLabels(next, highlight) {
+      labels = next;
+      labelHighlight = highlight;
+      // labels are DOM over the canvas: re-place them with the last frame's camera, no WebGL render
+      if (width > 0 && height > 0) placeLabels();
+      else request();
+    },
+    shownLabels: () => [...shown],
     stats: () => ({
       drawCalls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,

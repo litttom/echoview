@@ -15,7 +15,15 @@ import { fillColour, SPECKLE_MIN, type Shade } from './shading';
 export interface PaintOptions {
   readonly labels: boolean;
   readonly colour: boolean;
+  /**
+   * Part id to highlight (M1): overlaid in its part colour with a white
+   * outline, and its label drawn first, also when `labels` is off.
+   */
+  readonly highlight?: string | null;
 }
+
+/** Opacity of the part-colour overlay on a highlighted region. */
+export const HIGHLIGHT_ALPHA = 0.5;
 
 const TILE = 128;
 
@@ -101,13 +109,14 @@ export function prepareItems(items: readonly EchoItem[]): PreparedItem[] {
 
 /**
  * Paint one frame into `g` (its transform already maps CSS px to device px).
- * Returns the number of labels drawn.
+ * Returns the number of labels drawn; their part ids are appended to `drawn`.
  */
 export function paintEcho(
   g: CanvasRenderingContext2D,
   layout: EchoLayout,
   items: readonly PreparedItem[],
   o: PaintOptions,
+  drawn: string[] = [],
 ): number {
   const { width: w, height: h } = layout.viewport;
   g.clearRect(0, 0, w, h);
@@ -126,6 +135,16 @@ export function paintEcho(
   g.fillStyle = g.createPattern(speckleTile(), 'repeat') ?? '#bfbfbf';
   g.fill(sector);
   g.globalCompositeOperation = 'source-over';
+  const hi = o.highlight ? items.find((p) => p.item.partId === o.highlight) : undefined;
+  if (hi) {
+    g.globalAlpha = HIGHLIGHT_ALPHA;
+    g.fillStyle = hi.item.colour;
+    g.fill(hi.path, 'evenodd');
+    g.globalAlpha = 1;
+    g.strokeStyle = '#fff';
+    g.lineWidth = 2;
+    g.stroke(hi.path);
+  }
   g.restore();
 
   // sector edge, depth ticks every 2 cm on the right, index-marker dot right of the apex
@@ -141,17 +160,46 @@ export function paintEcho(
   g.arc(layout.apex.x + 18, layout.apex.y + 6, 3, 0, 2 * Math.PI);
   g.fill();
 
-  return o.labels ? paintLabels(g, layout, items) : 0;
+  if (o.labels) return paintLabels(g, layout, items, drawn, hi?.item.partId);
+  return hi ? paintLabels(g, layout, [hi], drawn, hi.item.partId) : 0;
 }
 
 const LABEL_PRIORITY: Readonly<Record<Shade, number>> = { blood: 0, bright: 1, tissue: 2, air: 3 };
+
+/**
+ * The order labels are tried in, shared by the echo image and the 3D scene
+ * (M1) so both name the same structures: the highlighted part first, then
+ * chambers and vessels, valves, walls, lung; only regions whose anchor lies
+ * in the sector.
+ */
+export function labelOrder<T extends { readonly partId: string; readonly shade: Shade; readonly inSector: boolean }>(
+  items: readonly T[],
+  first?: string | null,
+): T[] {
+  return items
+    .map((item, i) => ({ item, i }))
+    .filter((p) => p.item.inSector)
+    .sort(
+      (a, b) =>
+        Number(b.item.partId === first) - Number(a.item.partId === first) ||
+        LABEL_PRIORITY[a.item.shade] - LABEL_PRIORITY[b.item.shade] ||
+        a.i - b.i,
+    )
+    .map((p) => p.item);
+}
 
 /**
  * Labels at S1's anchors, greedily: chambers and vessels first, then valves,
  * walls, lung; a label that would overlap one already drawn is left out, and
  * labels are kept inside the canvas. Returns the number drawn.
  */
-function paintLabels(g: CanvasRenderingContext2D, layout: EchoLayout, items: readonly PreparedItem[]): number {
+function paintLabels(
+  g: CanvasRenderingContext2D,
+  layout: EchoLayout,
+  items: readonly PreparedItem[],
+  drawn: string[],
+  first?: string,
+): number {
   const { width: w, height: h } = layout.viewport;
   g.font = '600 11px system-ui, -apple-system, sans-serif';
   g.textAlign = 'center';
@@ -161,10 +209,7 @@ function paintLabels(g: CanvasRenderingContext2D, layout: EchoLayout, items: rea
   g.strokeStyle = 'rgba(0,0,0,0.85)';
   g.fillStyle = '#fff';
   const placed: { x0: number; y0: number; x1: number; y1: number }[] = [];
-  const order = items
-    .map((p, i) => ({ item: p.item, i }))
-    .filter((p) => p.item.inSector)
-    .sort((a, b) => LABEL_PRIORITY[a.item.shade] - LABEL_PRIORITY[b.item.shade] || a.i - b.i);
+  const order = labelOrder(items.map((p) => p.item), first).map((item) => ({ item }));
   for (const { item } of order) {
     const half = g.measureText(item.label).width / 2 + 2;
     const x = Math.min(w - half, Math.max(half, item.anchor.x));
@@ -172,6 +217,7 @@ function paintLabels(g: CanvasRenderingContext2D, layout: EchoLayout, items: rea
     if (box.y0 < 0 || box.y1 > h) continue;
     if (placed.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1)) continue;
     placed.push(box);
+    drawn.push(item.partId);
     g.strokeText(item.label, x, item.anchor.y);
     g.fillText(item.label, x, item.anchor.y);
   }

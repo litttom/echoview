@@ -73,7 +73,32 @@ export interface SceneContent {
   setPose(pose: ProbePose, sector?: SectorSettings): void;
   pose(): ProbePose;
   sector(): SectorSettings;
+  /**
+   * Highlight one part (M1), or none: drawn in its own colour, glowing and on
+   * top of everything (also a cavity, normally hidden inside its walls).
+   * Unknown ids clear the highlight.
+   */
+  setHighlight(partId: string | null): void;
+  highlight(): string | null;
+  /** Colour on: parts in their A1 colours (as the echo tint); off: grey at the same luminance. */
+  setColour(on: boolean): void;
+  colour(): boolean;
+  /** A part's display name, A1 colour and bounding-sphere centre (patient frame, mm). */
+  info(partId: string): { label: string; colour: string; centre: Vec3 } | undefined;
 }
+
+/** Grey with the luminance of a `#rrggbb` colour (Colour off). */
+export function greyOf(hex: string): string {
+  const n = parseInt(hex.replace('#', ''), 16);
+  const l = Math.round(0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255));
+  const h = l.toString(16).padStart(2, '0');
+  return `#${h}${h}${h}`;
+}
+
+/** Render order of the highlighted part: after the see-through context, so it shows through the chest. */
+export const HIGHLIGHT_ORDER = 3;
+/** Opacity of a highlighted see-through context part: stronger than its own, still see-through. */
+export const HIGHLIGHT_CONTEXT_OPACITY = 0.35;
 
 function partGeometry(part: Part): BufferGeometry {
   const g = new BufferGeometry();
@@ -229,6 +254,54 @@ export function createSceneContent(parts: readonly Part[], initialPose: ProbePos
   const { fan, fanOutline } = buildFan();
   patient.add(probe, fan, fanOutline);
 
+  const colourOf = new Map(parts.map((p) => [p.id, p.colour]));
+  let highlighted: string | null = null;
+  let colourOn = true;
+  let hiMaterial: MeshLambertMaterial | null = null;
+  const restore = new Map<string, { material: Mesh['material']; visible: boolean; renderOrder: number }>();
+  const setHighlight = (partId: string | null): void => {
+    const id = partId !== null && meshes.has(partId) ? partId : null;
+    if (id === highlighted) return;
+    if (highlighted !== null) {
+      const m = meshes.get(highlighted)!;
+      const r = restore.get(highlighted)!;
+      m.material = r.material;
+      m.visible = r.visible;
+      m.renderOrder = r.renderOrder;
+      restore.delete(highlighted);
+      hiMaterial?.dispose();
+      hiMaterial = null;
+    }
+    highlighted = id;
+    if (id === null) return;
+    const m = meshes.get(id)!;
+    restore.set(id, { material: m.material, visible: m.visible, renderOrder: m.renderOrder });
+    const c = colourOf.get(id)!;
+    // context parts (chest, lungs, liver …) stay see-through and in place, so they never hide the heart
+    const context = SEE_THROUGH[id] !== undefined;
+    hiMaterial = new MeshLambertMaterial({
+      color: c,
+      emissive: c,
+      emissiveIntensity: 0.45,
+      transparent: true,
+      opacity: context ? HIGHLIGHT_CONTEXT_OPACITY : 0.9,
+      depthTest: context,
+      depthWrite: false,
+      side: FrontSide,
+    });
+    m.material = hiMaterial;
+    m.visible = true;
+    if (!context) m.renderOrder = HIGHLIGHT_ORDER;
+  };
+  const setColour = (on: boolean): void => {
+    colourOn = on;
+    for (const [id, mesh] of meshes) {
+      const mat = (restore.get(id)?.material ?? mesh.material) as MeshLambertMaterial;
+      const c = colourOf.get(id)!;
+      mat.color.set(on ? c : greyOf(c));
+    }
+  };
+
   let current = initialPose;
   let currentSector: SectorSettings = DEFAULT_SECTOR;
 
@@ -269,6 +342,17 @@ export function createSceneContent(parts: readonly Part[], initialPose: ProbePos
     setPose,
     pose: () => current,
     sector: () => currentSector,
+    setHighlight,
+    highlight: () => highlighted,
+    setColour,
+    colour: () => colourOn,
+    info(partId) {
+      const part = parts.find((p) => p.id === partId);
+      const mesh = meshes.get(partId);
+      if (!part || !mesh) return undefined;
+      const c = mesh.geometry.boundingSphere!.center;
+      return { label: part.label, colour: part.colour, centre: [c.x, c.y, c.z] };
+    },
   };
 }
 
