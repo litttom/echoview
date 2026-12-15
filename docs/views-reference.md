@@ -59,7 +59,7 @@ Rotation is the `poseFromAngles` index-marker rotation (0° = towards the head, 
 
 ![PSAX AV slice](views/psax-av.svg)
 
-- **Window:** Left sternal border, 3rd intercostal space; from PLAX rotate 90° clockwise and tilt towards the base. Probe at (5.1, 0.2, 90) mm, beam (0.09, 0.97, -0.225).
+- **Window:** Upper left sternal border, 2nd-3rd intercostal space, one interspace above PLAX; from PLAX rotate 90° clockwise. On this model the PLAX line meets the chest wall here 5 mm left of the midline, over the sternal edge (no bone is modelled). Probe at (5.1, 0.2, 90) mm, beam (0.09, 0.97, -0.225).
 - **Index marker:** Towards the left shoulder (about 2 o'clock); rotation 35.6°.
 - **Guideline:** Aortic valve en face in the centre, with the left atrium behind it, the right atrium and tricuspid valve to its left on screen, and the RV outflow tract curving over the front to the pulmonary valve on the right.
 - **Slice:** Closed aortic valve in the centre (one dome in the model, so no three-cusp "Mercedes" sign), LA behind it, RA and the tricuspid valve on the screen left with the interatrial septum between the atria, and the RVOT over the front to the pulmonary valve and trunk on the right. The IVC appears deep on the left, where the model's IVC joins the RA from behind.

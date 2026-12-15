@@ -146,7 +146,7 @@ const SPECS: readonly Spec[] = [
     name: 'Parasternal short-axis, aortic valve level',
     short: 'PSAX AV',
     window: 'parasternal',
-    windowNote: 'Left sternal border, 3rd intercostal space; from PLAX rotate 90° clockwise and tilt towards the base',
+    windowNote: 'Upper left sternal border, 2nd-3rd intercostal space, one interspace above PLAX; from PLAX rotate 90° clockwise. On this model the PLAX line meets the chest wall here 5 mm left of the midline, over the sternal edge (no bone is modelled)',
     markerNote: "Towards the left shoulder (about 2 o'clock)",
     expected: ['aortic-valve', 'la-cavity', 'ra-cavity', 'tricuspid-valve', 'rvot-lumen', 'pulmonary-valve', 'pa-lumen'],
     excluded: ['lv-cavity', 'mitral-anterior-leaflet', 'mitral-posterior-leaflet', 'papillary-anterolateral', 'papillary-posteromedial'],
