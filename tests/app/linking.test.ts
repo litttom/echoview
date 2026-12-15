@@ -3,7 +3,7 @@ import type { MeshLambertMaterial } from 'three';
 import { buildHeartModel } from '../../src/anatomy';
 import { rotatePose, tiltPose } from '../../src/core';
 import { ProbeControlModel } from '../../src/controls';
-import { HIGHLIGHT_ORDER, createSceneContent, greyOf } from '../../src/scene';
+import { HIGHLIGHT_CONTEXT_OPACITY, HIGHLIGHT_ORDER, SEE_THROUGH, createSceneContent, greyOf } from '../../src/scene';
 import { labelOrder } from '../../src/slice';
 import { VIEW_IDS, viewPresets } from '../../src/views';
 import { nextHighlight, selectedView, viewButtons, VIEW_BUTTON_TEXT } from '../../src/app/linking';
@@ -67,6 +67,22 @@ describe('highlight (M1)', () => {
     c.setHighlight('no-such-part');
     expect(c.highlight()).toBeNull();
     expect(c.parts.get('rv-cavity')!.visible).toBe(false);
+  });
+
+  it('a highlighted see-through context part stays see-through and depth-tested, so it never hides the heart', () => {
+    const c = createSceneContent(buildHeartModel(), presets[0]!.pose);
+    for (const id of Object.keys(SEE_THROUGH)) {
+      const mesh = c.parts.get(id);
+      if (!mesh) continue;
+      const order = mesh.renderOrder;
+      c.setHighlight(id);
+      const m = mesh.material as MeshLambertMaterial;
+      expect(m.opacity).toBe(HIGHLIGHT_CONTEXT_OPACITY);
+      expect(m.depthTest).toBe(true);
+      expect(mesh.renderOrder).toBe(order);
+      c.setHighlight(null);
+      expect(mesh.renderOrder).toBe(order);
+    }
   });
 
   it('Color off greys every part at its luminance, on restores the A1 colours (also under a highlight)', () => {

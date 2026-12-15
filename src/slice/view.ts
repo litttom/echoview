@@ -2,7 +2,7 @@ import { buildHeartModel } from '../anatomy';
 import { DEFAULT_SECTOR, planeFromPose, type Part, type ProbePose, type SectorSettings, type Vec3 } from '../core';
 import type { Slice } from './geometry';
 import { echoDrawList, echoLayout, pickEcho, type EchoItem, type EchoLayout } from './image';
-import { paintEcho, prepareItems, type PaintOptions, type PreparedItem } from './paint';
+import { labelOrder, paintEcho, prepareItems, type PaintOptions, type PreparedItem } from './paint';
 import type { Shade } from './shading';
 import { createSlicer } from './slicer';
 
@@ -19,9 +19,11 @@ export interface EchoView {
   pick(x: number, y: number): EchoPick | undefined;
   setOptions(o: Partial<PaintOptions>): void;
   /**
-   * The labels drawn in the last frame, placed in the patient frame at their
-   * S1 anchors on the scan plane (M1: the 3D scene shows the same labels on
-   * its fan).
+   * The structures this slice labels, in the echo image's label order
+   * (`labelOrder`: highlight first, only in-sector anchors), placed in the
+   * patient frame at their S1 anchors on the scan plane. M1: the 3D scene
+   * names the same structures on its fan; each view then leaves out labels
+   * that would overlap at its own size.
    */
   labelPoints(): EchoLabelPoint[];
   /** Called after every paint; returns an unsubscribe function. */
@@ -184,12 +186,12 @@ export function mountEcho(
       const c = current();
       if (!c) return [];
       const { origin: o, lateral: l, depth: d } = c.slice.plane;
-      return labelIds.flatMap((id) => {
-        const r = c.slice.regions.find((x) => x.partId === id);
+      return labelOrder(c.items, options.highlight).flatMap((item) => {
+        const r = c.slice.regions.find((x) => x.partId === item.partId);
         if (!r) return [];
         const { lateral: a, depth: b } = r.anchor;
         const point: Vec3 = [o[0] + a * l[0] + b * d[0], o[1] + a * l[1] + b * d[1], o[2] + a * l[2] + b * d[2]];
-        return [{ partId: id, label: r.label, colour: r.colour, point }];
+        return [{ partId: r.partId, label: r.label, colour: r.colour, point }];
       });
     },
     onPaint(listener) {

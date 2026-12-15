@@ -97,6 +97,8 @@ export function greyOf(hex: string): string {
 
 /** Render order of the highlighted part: after the see-through context, so it shows through the chest. */
 export const HIGHLIGHT_ORDER = 3;
+/** Opacity of a highlighted see-through context part: stronger than its own, still see-through. */
+export const HIGHLIGHT_CONTEXT_OPACITY = 0.35;
 
 function partGeometry(part: Part): BufferGeometry {
   const g = new BufferGeometry();
@@ -275,19 +277,21 @@ export function createSceneContent(parts: readonly Part[], initialPose: ProbePos
     const m = meshes.get(id)!;
     restore.set(id, { material: m.material, visible: m.visible, renderOrder: m.renderOrder });
     const c = colourOf.get(id)!;
+    // context parts (chest, lungs, liver …) stay see-through and in place, so they never hide the heart
+    const context = SEE_THROUGH[id] !== undefined;
     hiMaterial = new MeshLambertMaterial({
       color: c,
       emissive: c,
       emissiveIntensity: 0.45,
       transparent: true,
-      opacity: 0.9,
-      depthTest: false,
+      opacity: context ? HIGHLIGHT_CONTEXT_OPACITY : 0.9,
+      depthTest: context,
       depthWrite: false,
       side: FrontSide,
     });
     m.material = hiMaterial;
     m.visible = true;
-    m.renderOrder = HIGHLIGHT_ORDER;
+    if (!context) m.renderOrder = HIGHLIGHT_ORDER;
   };
   const setColour = (on: boolean): void => {
     colourOn = on;

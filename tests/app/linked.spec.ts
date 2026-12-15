@@ -150,8 +150,14 @@ test('with the 3D scene in the main view a tap highlights the part under the fin
   await expect.poll(() => hook(page, (h) => h.mainContent())).toBe('scene');
   await settle(page);
   // the main 3D view names the same structures as the echo image
-  const both = await hook(page, (h) => ({ echo: h.echo.state().labelIds, scene: h.scene.shownLabels() }));
+  const both = await hook(page, (h) => ({
+    echo: h.echo.state().regions.filter((r) => r.inSector).map((r) => r.partId),
+    drawn: h.echo.state().labelIds,
+    scene: h.scene.shownLabels(),
+  }));
+  // the same structures as the echo image labels; the large main view fits at least as many as the inset echo
   expect(both.scene.length).toBeGreaterThan(0);
+  expect(both.scene.length).toBeGreaterThanOrEqual(both.drawn.length);
   for (const id of both.scene) expect(both.echo).toContain(id);
 
   const b = (await page.locator('#view-main').boundingBox())!;

@@ -1123,7 +1123,17 @@
       "views": ["view-coverage", "architecture"],
       "area": ["src/"],
       "status": "active",
-      "sessions": ["local_abd43ef5-34f2-461b-9262-4a1979baefd7"]
+      "sessions": ["local_abd43ef5-34f2-461b-9262-4a1979baefd7"],
+      "review": {
+        "rounds": [],
+        "findings": [],
+        "state": "open",
+        "before": {
+          "head": "6680651a541fedc65252c30f2f1af3f4fa369002",
+          "dirty": [],
+          "top": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5"
+        }
+      }
     },
     "Q1": {
       "title": "Quiz mode",
