@@ -577,6 +577,25 @@
             "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
             "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/awesome-borg-fb965d",
             "tree": "unchanged"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-15 14:56",
+            "head": "a75956d5fb83",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "Risk round on size: every one of the 13 new files is something the step asks for: the slicer, test solids, module README, the debug page with its hash state and demo scene, and the tests written first. Nothing outside src/slice/geometry, debug/ and tests/slice is touched, src/core and package.json are unchanged, and the tests have not changed since 1906bbb. npm run check (64 tests) and the debug tsc are green, and both earlier nits are resolved.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/696877440087/scratchpad/review/S1/r2.json",
+            "report_sha": "c1c765b6e2930b78",
+            "agent": "a30d6faef39a8afb5",
+            "in_session": "961649ae-0874-4259-a270-75d118a2f794",
+            "head_time": "2026-12-15T14:55:14+01:00",
+            "branch": "claude/elated-tu-2c56c6",
+            "base": "main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/awesome-borg-fb965d",
+            "tree": "unchanged"
           }
         ],
         "findings": [
@@ -584,36 +603,48 @@
             "id": "S1-R1-1",
             "severity": "Nit",
             "path": "debug/README.md",
-            "line": 7,
-            "defect": "The page is run with `npx vite debug`, but vite is not a declared devDependency. It only resolves because vitest pulls it in, hoisted into node_modules.",
-            "failure": "If vitest stops depending on vite, or the package manager stops hoisting it, the debug page stops starting with no clear reason. B1 is expected to add Vite properly.",
-            "requirement": "Debug page usable (step S1)",
-            "note": "Declare vite in devDependencies, or note the dependency in the README until B1 adds it.",
-            "status": "new"
+            "line": 10,
+            "defect": "vite is not a declared devDependency; the debug page and debug/tsconfig.json (types: vite/client) depend on it being hoisted via vitest.",
+            "failure": "If vitest stops pulling vite in, the page stops starting and the debug typecheck fails.",
+            "requirement": "Debug page must run.",
+            "note": "The README now says outright that vite comes in through vitest until B1 declares it, which was one of the two suggested fixes.",
+            "status": "fixed"
           },
           {
             "id": "S1-R1-2",
             "severity": "Nit",
             "path": "debug/main.ts",
-            "line": 109,
-            "defect": "setView is async and awaits loadAnatomy, with no guard against a later source change.",
-            "failure": "Switch to 'Heart model' and quickly back to 'Test solids': the slower anatomy load can finish last and replace the parts while the selector shows 'Test solids'. This needs A1 to exist and a fast double switch, and it only affects the throwaway page.",
-            "requirement": "Debug page shows any pose's slice (step S1)",
-            "note": "After the await, check that view.source is still 'anatomy' before assigning the parts.",
+            "line": 118,
+            "defect": "Async source load had no guard against being overtaken.",
+            "failure": "A slow anatomy load could replace parts after the user switched back to test solids.",
+            "requirement": "Debug page shows the selected source's slice.",
+            "note": "loadGeneration is bumped on every source load, and the result is dropped if a later load has started (gen !== loadGeneration). After the await it slices the current global view.",
+            "status": "fixed"
+          },
+          {
+            "id": "S1-R2-1",
+            "severity": "Nit",
+            "path": "debug/tsconfig.json",
+            "line": 1,
+            "defect": "The debug page is typechecked only by a separate `npx tsc -p debug/tsconfig.json`; `npm run check` covers src and tests but not debug/.",
+            "failure": "A later change to src/core or src/slice/geometry can break the debug page's types with check still green. The page is throwaway, so this costs little.",
+            "requirement": "Project checks cover changed code.",
+            "note": "Optional: add the debug tsc to the check script, or leave it until B1 replaces the page.",
             "status": "new"
           }
         ],
-        "state": "risk",
-        "head": "a20e4e9f7d37",
+        "state": "passed",
+        "head": "a75956d5fb83",
         "risk": [
           {"rule": "diff_size", "text": "1297 lines changed, over the 800 a change may bring in unseen"}
-        ]
+        ],
+        "risk_reviewed": ["1297 lines changed, over the 800 a change may bring in unseen"]
       }
     }
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-15 14:55",
+  "updated": "2026-12-15 14:56",
   "hours": {
     "updated": "2026-12-15 14:41",
     "days": {
