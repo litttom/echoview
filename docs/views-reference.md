@@ -24,7 +24,7 @@ The anatomy tests, chirality checks and triangle budget still pass.
 | View | Window | Marker | Rotation | Checks | Guideline |
 |---|---|---|---|---|---|
 | [PLAX](#plax) | parasternal | Towards the right shoulder (about 10 o'clock) | -42.2° | pass (9 shown, 5 not cut) | Agrees. |
-| [PSAX AV](#psax-av) | parasternal | Towards the left shoulder (about 2 o'clock) | 48.6° | pass (4 shown, 5 not cut) | Agrees, with one gap. |
+| [PSAX AV](#psax-av) | parasternal | Towards the left shoulder (about 2 o'clock) | 35.6° | pass (7 shown, 5 not cut) | Agrees. |
 | [PSAX MV](#psax-mv) | parasternal | Towards the left shoulder (about 2 o'clock) | 47.9° | pass (6 shown, 5 not cut) | Agrees. |
 | [PSAX PM](#psax-pm) | parasternal | Towards the left shoulder (about 2 o'clock) | 46.1° | pass (6 shown, 5 not cut) | Agrees. |
 | [PSAX apex](#psax-apex) | parasternal | Towards the left shoulder (about 2 o'clock) | 45.9° | pass (2 shown, 7 not cut) | Agrees. |
@@ -59,14 +59,14 @@ Rotation is the `poseFromAngles` index-marker rotation (0° = towards the head, 
 
 ![PSAX AV slice](views/psax-av.svg)
 
-- **Window:** Left sternal border, 3rd intercostal space; from PLAX rotate 90° clockwise and tilt towards the base. Probe at (13.9, 0.6, 80) mm, beam (-0.019, 0.994, -0.104).
-- **Index marker:** Towards the left shoulder (about 2 o'clock); rotation 48.6°.
+- **Window:** Left sternal border, 3rd intercostal space; from PLAX rotate 90° clockwise and tilt towards the base. Probe at (5.1, 0.2, 90) mm, beam (0.09, 0.97, -0.225).
+- **Index marker:** Towards the left shoulder (about 2 o'clock); rotation 35.6°.
 - **Guideline:** Aortic valve en face in the centre, with the left atrium behind it, the right atrium and tricuspid valve to its left on screen, and the RV outflow tract curving over the front to the pulmonary valve on the right.
-- **Slice:** Closed aortic valve in the centre (one dome in the model, so no three-cusp "Mercedes" sign), LA behind it, RA on the screen left with the interatrial septum between the atria, and the RVOT over the front to the pulmonary valve and trunk on the right, with the left pulmonary artery deeper. The tricuspid valve is not cut at this level in the model (the guideline shows it beside the RA); the IVC appears deep on the left, where the model's IVC joins the RA from behind.
-- **Agreement:** Agrees, with one gap.
-- **Must show:** Aortic valve (58 mm²), Left atrium (1106 mm²), Right atrium (920 mm²), Right ventricular outflow tract (529 mm²)
+- **Slice:** Closed aortic valve in the centre (one dome in the model, so no three-cusp "Mercedes" sign), LA behind it, RA and the tricuspid valve on the screen left with the interatrial septum between the atria, and the RVOT over the front to the pulmonary valve and trunk on the right. The IVC appears deep on the left, where the model's IVC joins the RA from behind.
+- **Agreement:** Agrees.
+- **Must show:** Aortic valve (48 mm²), Left atrium (1201 mm²), Right atrium (293 mm²), Tricuspid valve (61 mm²), Right ventricular outflow tract (512 mm²), Pulmonary valve (32 mm²), Pulmonary artery (857 mm²)
 - **Must not cut:** Left ventricle, Anterior mitral leaflet, Posterior mitral leaflet, Anterolateral papillary muscle, Posteromedial papillary muscle
-- **Debug link:** `#x=13.9&y=0.6&z=80&azimuth=-1.1&elevation=-6&rotation=48.6&source=anatomy`
+- **Debug link:** `#x=5.1&y=0.2&z=90&azimuth=5.3&elevation=-13&rotation=35.6&source=anatomy`
 
 <a id="psax-mv"></a>
 
@@ -222,5 +222,5 @@ Rotation is the `poseFromAngles` index-marker rotation (0° = towards the head, 
 
 - The model is stylised (see `docs/anatomy.md`): no ribs or lung shadowing, so windows are not limited by acoustic access; the lungs sit lateral to the heart.
 - Presets are derived from the model's landmarks, so they follow the model if it changes; the tests then say which view stopped agreeing.
-- The parasternal windows sit where the PLAX plane meets the chest wall: 13.9-48.5 mm left of the midline, 40-80 mm above the xiphisternal junction.
+- The parasternal windows sit where the PLAX plane meets the chest wall: 5.1-48.5 mm left of the midline, 40-90 mm above the xiphisternal junction.
 - Final judgement on view correctness is the first user's, at gate G1.

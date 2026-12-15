@@ -148,11 +148,16 @@ const SPECS: readonly Spec[] = [
     window: 'parasternal',
     windowNote: 'Left sternal border, 3rd intercostal space; from PLAX rotate 90° clockwise and tilt towards the base',
     markerNote: "Towards the left shoulder (about 2 o'clock)",
-    expected: ['aortic-valve', 'la-cavity', 'ra-cavity', 'rvot-lumen'],
+    expected: ['aortic-valve', 'la-cavity', 'ra-cavity', 'tricuspid-valve', 'rvot-lumen', 'pulmonary-valve', 'pa-lumen'],
     excluded: ['lv-cavity', 'mitral-anterior-leaflet', 'mitral-posterior-leaflet', 'papillary-anterolateral', 'papillary-posteromedial'],
     guideline:
       'Aortic valve en face in the centre, with the left atrium behind it, the right atrium and tricuspid valve to its left on screen, and the RV outflow tract curving over the front to the pulmonary valve on the right.',
-    aim: (c) => psaxAt(c, PLAX_Z + 10, AORTIC_VALVE),
+    aim: (c) => {
+      // the basal short-axis plane through the aortic and tricuspid valves, from one interspace above PLAX
+      const p = parasternalSkin(c, PLAX_Z + 20);
+      const n = planeNormal(p, AORTIC_VALVE, TRICUSPID_CENTRE);
+      return aimedPose(p, sub(AORTIC_VALVE, p), inPlane(sub(AORTIC_VALVE, TRICUSPID_CENTRE), n));
+    },
   },
   {
     id: 'psax-mv',
