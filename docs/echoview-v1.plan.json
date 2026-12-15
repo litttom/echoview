@@ -1236,7 +1236,107 @@
         "User decision: quiz is in v1.",
         "Phase 1 (engine) started before M1 merged, at the user's request"
       ],
-      "sessions": ["local_802edc06-8c4f-4d73-9513-348c38446f01"]
+      "sessions": ["local_802edc06-8c4f-4d73-9513-348c38446f01"],
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-15 17:18",
+            "head": "7be04af30eb4",
+            "verdict": "ready",
+            "summary": "The quiz engine builds every question only from the presets' expected parts and the model's part labels. Answers are checked against the same slice the echo image paints, and the shell hides the View row, labels, the 3D inset and the controls while a question is open. `npm run check` (lint, typecheck, 390 vitest tests including 20 quiz tests) is green. The Playwright quiz spec could not be launched in this sandbox; the worktree's test-results/.last-run.json records a passing run, and reading the spec it covers every preset with every question kind at 390x844, answered both right and wrong.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/858867207204/scratchpad/review/Q1/r1.json",
+            "report_sha": "c2ff5b507b709835",
+            "agent": "a0e91df5f8cbe853c",
+            "in_session": "e519915a-fd56-4c1a-973e-39d21389c2dc",
+            "head_time": "2026-12-15T17:16:42+01:00",
+            "branch": "claude/q1-quiz-fc2f23",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
+            "tree": "unchanged"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-15 17:22",
+            "head": "d8676e4d7829",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "Risk round on the files outside src/quiz. The shell, echo-view and paint changes are additive and needed by the step: highlightLabel defaults to the old behaviour, explore-mode setHighlight always passes highlightLabel true so the quiz's unnamed highlight cannot leak into explore, planeAt/screenAt only read the existing cache, quiz taps are gated on the pose the question was shown for, and exiting the quiz restores labels, highlight and the hidden rows. npm run check is green (lint, typecheck, 390 vitest tests); Playwright could not run in this sandbox, and only two small Nits remain.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/858867207204/scratchpad/review/Q1/r2.json",
+            "report_sha": "a8efcb5924adb3f2",
+            "agent": "a70e8b849928e4d61",
+            "in_session": "e519915a-fd56-4c1a-973e-39d21389c2dc",
+            "head_time": "2026-12-15T17:21:05+01:00",
+            "branch": "claude/q1-quiz-fc2f23",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "Q1-R1-1",
+            "severity": "Nit",
+            "path": "src/app/quiz.ts",
+            "line": 62,
+            "defect": "Quiz length hard-coded to 12.",
+            "failure": "Adding or removing a preset would change coverage.",
+            "requirement": "Spec §4 decision 5: quiz content derives from preset data.",
+            "note": "quizLength(data) = data.views.length is now the default and the Playwright deck uses it too.",
+            "status": "fixed"
+          },
+          {
+            "id": "Q1-R1-2",
+            "severity": "Nit",
+            "path": "src/quiz/check.ts",
+            "line": 56,
+            "defect": "The 3 mm tolerance ring applies to every target, also when the tap lands squarely on a different, large structure.",
+            "failure": "Lenient scoring near borders (a tap on the LV cavity edge counts for the septum).",
+            "requirement": "Accurate scoring of tap questions.",
+            "note": "No answer; still a design choice for the author (e.g. apply the ring only when the tap is on no structure or the target is thin).",
+            "status": "open"
+          },
+          {
+            "id": "Q1-R1-3",
+            "severity": "Nit",
+            "path": "src/app/quiz.ts",
+            "line": 71,
+            "defect": "lowerFirst duplicated.",
+            "failure": "Wording could drift.",
+            "requirement": "One source of truth.",
+            "note": "Now imported from src/quiz.",
+            "status": "fixed"
+          },
+          {
+            "id": "Q1-R2-1",
+            "severity": "Nit",
+            "path": "src/app/quiz.ts",
+            "line": 152,
+            "defect": "data-ready='true' on the quiz panel is cleared only by the Next button; stop() and start() leave it set, so after Exit and a new quiz the attribute claims ready before showView has resolved.",
+            "failure": "Only a test hook goes stale: the buttons are still disabled and the `ready` flag guards answers, so users see nothing wrong, but a test waiting on the attribute could act too early.",
+            "requirement": "Test hooks reflect panel state.",
+            "note": "Delete dataset.ready at the start of ask() (or in stop()).",
+            "status": "new"
+          }
+        ],
+        "state": "passed",
+        "head": "d8676e4d7829",
+        "risk": [
+          {"rule": "diff_size", "text": "1283 lines changed, over the 800 a change may bring in unseen"},
+          {
+            "rule": "outside_area",
+            "text": "changes files outside the step's area: src/app/quiz.ts, src/app/shell.ts, src/app/style.css, src/slice/paint.ts, src/slice/view.ts, tests/app/quiz.spec.ts"
+          }
+        ],
+        "risk_reviewed": [
+          "1283 lines changed, over the 800 a change may bring in unseen",
+          "changes files outside the step's area: src/app/quiz.ts, src/app/shell.ts, src/app/style.css, src/slice/paint.ts, src/slice/view.ts, tests/app/quiz.spec.ts"
+        ]
+      }
     },
     "G1": {
       "title": "Clinical review by first user",
@@ -1496,7 +1596,7 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-15 17:08",
+  "updated": "2026-12-15 17:22",
   "hours": {
     "updated": "2026-12-15 17:09",
     "days": {
