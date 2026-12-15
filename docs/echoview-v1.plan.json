@@ -1198,7 +1198,8 @@
         "risk_reviewed": [
           "886 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: tests/app/linked.spec.ts, tests/app/linking.test.ts"
-        ]
+        ],
+        "audit": {"on": "2026-12-15 17:09", "ok": true}
       },
       "outcome": "Views joined: 12-preset View row drives 3D + echo from one pose, tap-to-highlight in both, shared labels/colour; preview live",
       "outcome_detail": "src/app/linking.ts + shell.ts: the top View row lists all 12 A2 presets (two rows of six) and calls controls.setPreset; it follows the probe (selected only while on a preset). A tap in the main view (echo or 3D, per the B1 gesture map) highlights the structure in both: echo part-colour overlay with outline and its label first; 3D part on top in its colour (cavities too; see-through context stays see-through); a shared caption names it; tap again clears. The 3D view labels the echo slice's structures at their anchors on the fan (inset: highlight only); Labels and Color toggle both views (3D greys at equal luminance). Disclaimer made prominent. Tests: tests/app/linking.test.ts, tests/app/linked.spec.ts (390x844, every preset linked). Review: 2 rounds (2 a risk round on size and test files), 0 Important; round 1 Nits fixed. Merged in 8e92265, CI and Pages green; preview at https://litttom.github.io/echoview/preview/ (preview branch = 8e92265), checked at 390x844. Views: view-coverage (12/12 linked in app), architecture (9/10 modules) refreshed. Nit: plan JSON edit slipped into the code commit, resolved to main's version at merge."
@@ -1497,10 +1498,10 @@
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
   "updated": "2026-12-15 17:08",
   "hours": {
-    "updated": "2026-12-15 16:44",
+    "updated": "2026-12-15 17:09",
     "days": {
       "2026-12-15": {
-        "core": {"active": 0.38, "background": 0.06},
+        "core": {"active": 0.74, "background": 0.21},
         "anat": {"active": 1.04, "background": 0.17},
         "app": {"active": 1.1, "background": 0.67}
       }
