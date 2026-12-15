@@ -170,5 +170,6 @@
       "source": "Plan §3 D1"
     }
   },
-  "views": "docs/echoview-v1.views/views.json"
+  "views": "docs/echoview-v1.views/views.json",
+  "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT"
 }

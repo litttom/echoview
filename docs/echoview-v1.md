@@ -1,6 +1,163 @@
 # EchoView v1 — plan
 
-<!-- upkeep rules go here once the page is published -->
+> `PP` = `python3 ~/.claude/plugins/cache/der-jute-pluginladen/utils/<version>/skills/tracking-plans/scripts/plan_page.py` (the tracking-plans skill's `plan_page.py`).
+>
+> **Overview page (live status).** `docs/echoview-v1.plan.json` holds the steps,
+> dependencies and status of this plan; the tracking-plans skill builds it
+> into an interactive page, published at https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT. The JSON is the
+> source; the published page is never edited directly.
+>
+> - **Step started, finished or blocked:** update at once, before the next
+>   piece of work, not at the end of a turn: `PP set docs/echoview-v1.plan.json
+>   <ID> active|done|blocked [--note "…"]`. "Ready" and progress follow.
+>   **Started: always say which session:** `active --session` (bare: it
+>   records this session's own id), so the session's hours count.
+>   **Done: always say how it turned out:** `--outcome "<one line>"` for the
+>   card and `--outcome-detail "<a few sentences>"` for the pane (what was
+>   delivered, where it lives, what differs from the plan).
+>   **Blocked: always say what by**, a step or something outside the plan:
+>   `--by <ID>` or `--by "<person / approval / quota>"` (repeatable). The
+>   card shows it; a blocked card without a reason tells nobody anything.
+> - **Code review:** every task has a `track` (`none`, `quick`, `standard`,
+>   `full`). `standard` and `full` steps are done only after their review loop
+>   passed or the user settled it on the card (`PP review`; `PP set … done`
+>   refuses otherwise). The step session runs the loop with its own fresh
+>   reviewers; nothing of it goes to the coordinator.
+> - **Architect reviews:** `AR1` (before the work and before the user's
+>   sign-off) and `AR2` (before the deploy) are run by the coordinator with
+>   the `utils:plan-architect` subagent (the latest Fable): `PP arch` records
+>   each round, the coordinator changes the plan or contests each blocking
+>   concern (`PP respond`), and after four send-backs the user settles what is
+>   left on the card. The outcome goes into this doc's **Architecture decisions** section;
+>   step sessions follow those and hand back `blocked` if one has to break.
+> - **Plan changed** (new or dropped step, other deps, new order): change
+>   `steps`, `lanes`, `spine` and `critical` so they match this doc again, run
+>   `PP fmt`, and change this doc in the same commit.
+> - **Hours (mandatory):** every session working this plan is listed from
+>   the moment it starts, by id (nobody renames a session for this): step
+>   sessions record themselves with `PP set … <ID> active --session`; `PP
+>   hours` lists the coordinator and adopts every session started from a
+>   listed one (views reviews, Q&A, side threads); a session started any
+>   other way is added with `PP join docs/echoview-v1.plan.json <local_… id>`.
+>   The coordinator runs `PP hours
+>   docs/echoview-v1.plan.json` before committing each status update it
+>   publishes, after every handback and at least daily while steps are
+>   active, and checks that every session is counted and today's date is
+>   there; step sessions never run it. `PP check` warns about missing
+>   sessions or stale hours: fix that before publishing.
+> - **Views (the page's Views tab):** charts and diagrams of this plan's
+>   progress, findings, architecture changes and data, kept in
+>   `docs/echoview-v1.views/`. The session doing a step creates or refreshes the
+>   views showing its work before setting it done
+>   (`views_page.py refresh docs/echoview-v1.views <id> --step <ID>`,
+>   `views_page.py check`). A views review session runs only when the user
+>   agrees or asks; the coordinator offers one in one line when something
+>   interesting has changed.
+> - **Questions for the user go on the page, never only in chat:** a session
+>   that needs a decision writes it on its step with `PP ask docs/echoview-v1.plan.json
+>   <ID> --id <q> --question "…" --why "context, with the doc section" --option
+>   "Label | detail" … --recommended "Label"` (always a recommendation; the
+>   page adds the Other box), which blocks the step, then publishes and says
+>   so in one line of its handback. The user answers on the page ("Waiting on
+>   you"); the coordinator pulls the answers (`ArtifactData list`, collection
+>   `answers`, `out_dir`, then `PP answers docs/echoview-v1.plan.json <dir>`),
+>   commits, publishes, and forwards each to the session named in `send_to`.
+> - **Then, in this order and without asking:** commit this doc, the JSON
+>   and the views folder and push them (rejected: pull --rebase, push again); `git fetch`; only then
+>   build with `PP build … -o <own scratchpad>/plan-page/echoview-v1.html` and
+>   publish to the same URL (Artifact tool with `url`; read it first if this
+>   session has not). The page must always be rebuildable from data on the
+>   remote: `PP build` refuses uncommitted or unpushed data, and a
+>   `--allow-dirty` preview is never published. Never publish a build older
+>   than the live page's footer commit. A publish refused because another
+>   session published first hands back the live page: never read it; `PP
+>   live docs/echoview-v1.plan.json <saved page> --built <your page>` reads only
+>   its BUILD line (exit 0: publish yours; 1: pull, rebuild, publish).
+>
+> **Step sessions.** One session per step, plus the coordinator
+> (the coordinator session, local_cf50fa50-3622-4257-a251-e3c367daa9b9), which owns `lanes`, `spine`, `critical`, the spine steps
+> and this doc outside the step sections. Each step session changes only its
+> own step's `steps` entry and its own step's part here.
+> Conflicts in other people's lines: take theirs.
+> Edits go through a detached worktree in the session's **own scratchpad**,
+> never `$TMPDIR` (unsandboxed it is shared between sessions):
+>
+> ```bash
+> P=<own scratchpad>/plan-<stream>
+> git fetch origin && git worktree add --detach "$P" origin/main
+> PP set "$P/docs/echoview-v1.plan.json" <ID> done --outcome "…" --outcome-detail "…"
+> git -C "$P" commit -am "plan: <ID> done" && git -C "$P" push origin HEAD:main
+> git -C "$P" fetch origin
+> PP build "$P/docs/echoview-v1.plan.json" -o <own scratchpad>/plan-page/echoview-v1.html --label docs/echoview-v1.plan.json
+> git worktree remove "$P"
+> ```
+>
+> Each step session ends with a short handback to the coordinator (at most
+> about ten lines; detail goes into the step's note and this doc). Handoffs
+> across steps (A1 → B2, A2/B3/B4 → M1, M1 → Q1/G1) go through the coordinator,
+> which starts the unblocked steps. A handoff message does not replace the
+> page update.
+>
+> Starting steps (the user's rule: "Start any and all tasks that are (a) on
+> the plan and (b) are not waiting on my input. Don't ask permission."):
+> after every handback, every pulled answer and at every turn of its own,
+> the coordinator runs `PP ready docs/echoview-v1.plan.json` and starts a session
+> for every step under "start now" (deps done, not active, not a gate, no
+> open decisions, no unfinished step blocking it) in that turn, without
+> asking or proposing. Only the steps under "waiting on you" (gates, open
+> decisions, blockers naming a person or outside event) wait. Where the host
+> refuses a start in a turn another session's message began (Claude Desktop
+> allows only a proposal card there), it proposes one card per step, says so
+> in one line, and starts every pending card itself on the user's next
+> message of any kind, before answering it, without asking.
+>
+> One session per step, not per lane: the next step, even in the same lane,
+> gets a new session that reads this doc and the previous step's note; only a
+> follow-up within a still-open step goes to that step's session
+> (`SendMessage`). Session titles and names may name the step (e.g. "B4
+> Deploy dry run", `b4-deploy-run`); hours do not depend on them.
+> The coordinator archives a step session automatically, without asking, as
+> soon as its step is `done` and its work is committed and pushed or merged
+> with a clean worktree; never while it has uncommitted changes or its step
+> is open. A `standard`/`full` step is audited first: `PP audit
+> docs/echoview-v1.plan.json <ID>` (after `git fetch`); on FAILED the
+> coordinator sends the step session the audit's lines and does not archive;
+> on INCOMPLETE it fixes what it could not check (fetch, `--repo`, the step's
+> `sessions`) and reruns, and never passes it on to the user.
+>
+> Token budget: step sessions aim to finish under ~150k context and hand off
+> at ~200k (state into the note and this doc, commit, push, hand back). The
+> coordinator is one thread for the whole plan and never hands off to a new
+> coordinator: it stays lean (no walkthroughs, research or drafting of its
+> own; step notes and this doc, not whole files) and past ~250k asks the
+> user to run `/compact` in its thread. Its replies are a few lines (what
+> changed, what started, what waits on the user, a link): no plan recaps or
+> restated handbacks, since the page shows them. Small tool output
+> (slices, not whole files or logs); subagents only for short bounded jobs,
+> never for a whole step, and never nested. Details: the tracking-plans
+> skill's `references/token-efficiency.md`.
+>
+> Hours: every step session's first plan update is `PP set … <ID> active
+> --session` (its own id). Sessions the coordinator starts are adopted by
+> `PP hours` from the app's record of who started them; after each
+> handback the coordinator runs `PP hours` and checks that the session is counted (no "no transcript" or
+> unexplained "adopted session" lines); a session that did not record
+> itself is added at once.
+>
+> **Views.** The page's Views tab is built from `docs/echoview-v1.views/`
+> (`views.json` + one folder per view). Step sessions draw: a step whose
+> work produced a result, finding, structural change or dataset creates or
+> updates the view showing it (generator, `data.json`, fragment, registry
+> entry with a title and a one-sentence takeaway), runs `views_page.py
+> refresh docs/echoview-v1.views <id> --step <ID>` and `views_page.py check`,
+> looks at a local preview, and commits it with the step's `done` update.
+> The coordinator (the coordinator session, local_cf50fa50-3622-4257-a251-e3c367daa9b9) names the expected views on each step,
+> never draws, and starts a "Views review <date>" session only when the
+> user agrees or asks: it offers one in one line when something interesting
+> has changed (`PP check` prints a `note:` after 3 done steps or a week),
+> and does not start one on its own. The review fixes presentation, stamps
+> `views_page.py reviewed`, republishes, and hands back missing views or
+> wrong data, which the coordinator routes to the owning step.
 
 ## 1. Goal
 
