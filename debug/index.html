@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EchoView · slice debug</title>
+    <style>
+      body { margin: 0; font: 13px system-ui, sans-serif; background: #1b1b1f; color: #ddd; display: grid; grid-template-columns: minmax(0, 1fr) 340px; height: 100vh; }
+      #slice { width: 100%; height: 100%; display: block; }
+      aside { padding: 12px; overflow: auto; border-left: 1px solid #333; }
+      #controls label { display: grid; grid-template-columns: 1fr; margin-bottom: 6px; }
+      #controls label span { color: #aaa; }
+      #controls input[type='range'] { width: 100%; }
+      #controls input[type='number'] { width: 90px; background: #222; color: #ddd; border: 1px solid #444; }
+      ul { list-style: none; padding: 0; }
+      li i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: middle; border: 1px solid #555; }
+      small { color: #999; }
+      .warn { color: #f99; }
+      @media (max-width: 700px) { body { grid-template-columns: 1fr; grid-template-rows: 60vh auto; height: auto; } }
+    </style>
+  </head>
+  <body>
+    <main><canvas id="slice"></canvas></main>
+    <aside>
+      <h3>Slice debug (S1)</h3>
+      <p>
+        <select id="source">
+          <option value="demo">Test solids</option>
+          <option value="anatomy">Heart model (src/anatomy)</option>
+        </select>
+        <button id="reset">Reset pose</button>
+      </p>
+      <p>
+        <label><input id="outside" type="checkbox" checked /> show outside the sector</label>
+        <label><input id="labels" type="checkbox" checked /> labels</label>
+      </p>
+      <div id="controls"></div>
+      <div id="info"></div>
+      <p><small>Pose is in the URL: copy it to share a slice. Hover a region to pick it.</small></p>
+    </aside>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
