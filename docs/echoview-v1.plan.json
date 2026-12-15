@@ -458,6 +458,43 @@
             "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
             "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
             "tree": "unchanged"
+          },
+          {
+            "n": 4,
+            "on": "2026-12-15 15:08",
+            "head": "0163b453bde0",
+            "verdict": "ready",
+            "summary": "B1 still holds after merging S1: npm run check (lint, typecheck, 72 unit tests including tests/slice) and vite build pass locally, and CI on main at HEAD 0163b45 is green for both jobs (lint/typecheck/tests/build and the 390x844 viewport test); /preview/ answers 200. The architecture generator now reports 4/10 modules built including slice geometry, its output matches the committed data.json byte for byte, and moving the echo renderer path to src/slice/echo keeps it from being counted as built by mistake. Two Nits remain: debug/main.ts is outside the CI typecheck, and the debug README still s…",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/255767985614/scratchpad/review/B1/r4.json",
+            "report_sha": "d1a8609c445425bb",
+            "agent": "acd6282fe8b1fd8cc",
+            "in_session": "ff9b98e2-d149-4310-bf43-3d313be161a5",
+            "head_time": "2026-12-15T15:07:06+01:00",
+            "branch": "claude/hungry-diffie-4a1bb5",
+            "base": "92eda73",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
+          },
+          {
+            "n": 5,
+            "on": "2026-12-15 15:10",
+            "head": "0163b453bde0",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "The large diff hides nothing: the lockfile root matches package.json exactly, all 126 added/changed resolved URLs are registry.npmjs.org with integrity hashes, every new package traces to one of the eight new deps (e.g. rapier3d-compat, meshoptimizer, fflate, tween.js via @types/three; cacheable/hookified/qified/hashery via eslint's flat-cache), and the only install scripts are esbuild and fsevents, both already on main. The hand-written files (src/app, tests/app, workflows, configs, docs) are as reviewed in earlier rounds; npm run check (lint, typecheck, 72 tests) and npm run build pass, and…",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/255767985614/scratchpad/review/B1/r5.json",
+            "report_sha": "d6c30fa1f24469d3",
+            "agent": "ada5ed8bb539c293c",
+            "in_session": "ff9b98e2-d149-4310-bf43-3d313be161a5",
+            "head_time": "2026-12-15T15:07:06+01:00",
+            "branch": "claude/hungry-diffie-4a1bb5",
+            "base": "92eda73",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
           }
         ],
         "findings": [
@@ -466,11 +503,11 @@
             "severity": "Important",
             "path": ".github/workflows/pages.yml",
             "line": 12,
-            "defect": "Deploy job ran on pushes to preview, which the github-pages environment's default branch rule refuses.",
+            "defect": "Deploy job ran on pushes to preview, which the github-pages environment refuses.",
             "failure": "A push to preview built but never deployed /preview/.",
-            "requirement": "Plan doc section 3 B1: preview deploy URL works.",
-            "note": "Checked again. pages.yml triggers only on push to main and on workflow_dispatch. preview-dispatch.yml (push: preview, actions: write, contents: read) runs 'gh workflow run pages.yml --ref main' with the GITHUB_TOKEN, and that token is allowed to trigger workflow_dispatch. Both checkouts in pages.yml name their ref explicitly.",
-            "plain": "Earlier, updating the preview copy of the site would have failed silently. That is now fixed.",
+            "requirement": "Preview branch deployed at /preview/.",
+            "note": "pages.yml triggers on push to main and workflow_dispatch only; preview-dispatch.yml dispatches it with --ref main. /preview/ returns 200.",
+            "plain": "Earlier, updates to the preview copy of the app were built but never published; that is now fixed and the preview page is live.",
             "status": "fixed",
             "answer": "fixed",
             "answered_round": 1,
@@ -481,10 +518,10 @@
             "severity": "Nit",
             "path": ".github/workflows/pages.yml",
             "line": 39,
-            "defect": "ls-remote network or auth errors were treated as 'no preview branch'.",
+            "defect": "ls-remote errors were treated as 'no preview branch'.",
             "failure": "A transient error could publish main at /preview/.",
-            "requirement": "Correct preview deploy.",
-            "note": "Exit code 0 picks preview, 2 picks main, and any other code fails the job with an error annotation.",
+            "requirement": "Preview path serves the preview branch.",
+            "note": "Exit 0 picks preview, 2 picks main, anything else fails.",
             "status": "fixed"
           },
           {
@@ -492,11 +529,11 @@
             "severity": "Nit",
             "path": ".github/workflows/pages.yml",
             "line": 17,
-            "defect": "pages: write and id-token: write are granted to the whole workflow, so the build job, which runs npm ci and npm scripts from the preview branch, also holds them. The token also stays in the checkouts (persist-credentials defaults to true). Actions are pinned to major tags, not SHAs.",
-            "failure": "Only someone who can push to preview can exploit this, and that person can already change what gets deployed, so the real exposure is small. Moving the two permissions onto the deploy job and setting persist-credentials: false would follow least privilege.",
-            "requirement": "Workflow hardening for a public repo (risk round).",
-            "note": "Not blocking.",
-            "status": "new"
+            "defect": "pages: write and id-token: write granted workflow-wide, including the build job running preview-branch npm scripts; checkouts keep credentials; actions pinned to major tags.",
+            "failure": "Small exposure, only to someone who can already push to preview.",
+            "requirement": "Least privilege.",
+            "note": "Unchanged. Move the two permissions to the deploy job and set persist-credentials: false.",
+            "status": "open"
           },
           {
             "id": "B1-R3-2",
@@ -504,40 +541,64 @@
             "severity": "Nit",
             "path": "docs/echoview-v1.plan.json",
             "line": 316,
-            "defect": "The plan-tracking data records absolute local paths (git_dir and repo under /Users/<local user>/Documents/git_repos/...). They are already on main and in the history from earlier steps; this step adds more of the same.",
-            "failure": "Once the repo is public, anyone can read the owner's local macOS account name and folder layout. This is low-sensitivity, but it is personal detail that nothing needs.",
-            "requirement": "Plan section on hosting: nothing secret may be committed (the repo goes public after merge).",
-            "note": "This comes from the plan-tracking tooling, not from B1. Follow-up: have the tooling store repo-relative paths. Removing the paths from history would mean rewriting it, which is probably not worth doing.",
+            "defect": "Plan-tracking data records absolute local paths with the local account name (17 occurrences).",
+            "failure": "Once public, the owner's account name and folder layout are readable.",
+            "requirement": "No personal details in the repo.",
+            "note": "Comes from the plan-tracking tooling; follow-up there.",
+            "status": "open"
+          },
+          {
+            "id": "B1-R4-1",
+            "severity": "Nit",
+            "path": "tsconfig.json",
+            "line": 17,
+            "defect": "Root tsconfig include omits debug/, so typecheck never checks debug/main.ts.",
+            "failure": "A type error in the throwaway debug page would pass CI.",
+            "requirement": "CI typecheck.",
+            "note": "Unchanged; add `&& tsc -p debug --noEmit` to the typecheck script.",
+            "status": "open"
+          },
+          {
+            "id": "B1-R4-2",
+            "severity": "Nit",
+            "path": "debug/README.md",
+            "line": 10,
+            "defect": "README still says Vite comes in through vitest until B1 declares it.",
+            "failure": "Stale note misleads a reader.",
+            "requirement": "Docs accuracy.",
+            "note": "Unchanged; drop the line.",
+            "status": "open"
+          },
+          {
+            "id": "B1-R5-1",
+            "scope": "outside",
+            "severity": "Nit",
+            "path": "package-lock.json",
+            "line": 1,
+            "defect": "npm audit reports advisories in vitest 3.2.7's @vitest/mocker and tinypool (2 critical, 1 moderate, no fix in range).",
+            "failure": "Dev-only test tooling, not shipped in the Pages build; risk is limited to running the test runner on untrusted input.",
+            "requirement": "Dependency hygiene.",
+            "note": "vitest was already on main at this version and B1 did not change it; follow-up: bump vitest when a fixed release is available.",
             "status": "new"
           }
         ],
         "state": "passed",
-        "head": "6497b471d060",
+        "head": "0163b453bde0",
         "risk": [
-          {"rule": "risky_path", "text": "changes 3 files under risky paths (.github/**)"},
-          {"rule": "risky_path", "text": "changes package-lock.json under risky paths (**/package-lock.json)"},
-          {"rule": "risky_path", "text": "changes package.json under risky paths (**/package.json)"},
-          {"rule": "diff_size", "text": "2971 lines changed, over the 800 a change may bring in unseen"},
-          {"rule": "outside_area", "text": "changes files outside the step's area: .gitignore, docs/echoview-v1.md, eslint.config.js, playwright.config.ts"}
+          {"rule": "diff_size", "text": "3066 lines changed, over the 800 a change may bring in unseen"}
         ],
         "risk_reviewed": [
           "2971 lines changed, over the 800 a change may bring in unseen",
+          "3066 lines changed, over the 800 a change may bring in unseen",
           "changes 3 files under risky paths (.github/**)",
           "changes files outside the step's area: .gitignore, docs/echoview-v1.md, eslint.config.js, playwright.config.ts",
           "changes package-lock.json under risky paths (**/package-lock.json)",
           "changes package.json under risky paths (**/package.json)"
-        ],
-        "audit": {
-          "on": "2026-12-15 15:06",
-          "ok": false,
-          "problems": [
-            "commits after the reviewed one on claude/hungry-diffie-4a1bb5: 4616ce9, a75956d, a20e4e9, 1906bbb"
-          ]
-        }
+        ]
       },
       "sessions": ["local_bcc5be38-9731-4342-ab20-cdcd4c84f6c0"],
       "outcome": "Vite+Three.js phone shell, gesture map, CI (lint/typecheck/tests/390x844 Playwright), Pages live; repo now public",
-      "outcome_detail": "Shell in src/app (toggle rows, main view + inset that swaps on tap, controls panel with Rotation/Tilt readouts and horizontal/vertical sliders, disclaimer); gesture map in src/app/gestures.ts and plan doc §3 B1. CI: .github/workflows/ci.yml. Pages (Actions source): https://litttom.github.io/echoview/ serves main, /preview/ serves the preview branch (main until it exists); deploys always run on main, a push to preview dispatches them (preview-dispatch.yml); version.txt names the commits. Repo litttom/echoview made public (history scanned: no secrets; author email and local paths in plan JSON are visible). Review: 3 rounds (R1 deploy-from-preview fixed; R3 risk round). Follow-ups: Nit B1-R3-1 scope pages:write/id-token:write to the deploy job and persist-credentials:false; outside: plan JSON records absolute local paths (B1-R3-2); debug/README.md line 10 says Vite is not yet a devDependency (now it is). Merged at 4616ce9."
+      "outcome_detail": "Shell in src/app (toggle rows, main view + inset that swaps on tap, controls panel with Rotation/Tilt readouts and horizontal/vertical sliders, disclaimer); gesture map in src/app/gestures.ts and plan doc §3 B1. CI: .github/workflows/ci.yml. Pages (Actions source): https://litttom.github.io/echoview/ serves main, /preview/ serves the preview branch (main until it exists); deploys always run on main, a push to preview dispatches them (preview-dispatch.yml); version.txt names the commits. Repo litttom/echoview made public (history scanned: no secrets; author email and local paths in plan JSON are visible). Review: 5 rounds (R1 deploy-from-preview fixed; R3 risk round; R4 and R5 risk round on the merged head after S1 landed). Follow-ups: Nit B1-R3-1 scope pages:write/id-token:write to the deploy job and persist-credentials:false; outside: plan JSON records absolute local paths (B1-R3-2); debug/README.md line 10 says Vite is not yet a devDependency (now it is). Nit B1-R4-1: root tsconfig does not typecheck debug/ (S1 page). Merged at 4616ce9."
     },
     "B2": {
       "title": "3D scene with probe and fan",
