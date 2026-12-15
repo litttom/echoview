@@ -991,7 +991,8 @@
           "1225 lines changed, over the 800 a change may bring in unseen",
           "1336 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: playwright.config.ts, src/app/echo-placeholder.ts, src/app/shell.ts"
-        ]
+        ],
+        "audit": {"on": "2026-12-15 16:44", "ok": true}
       },
       "outcome": "Echo image in src/slice: S1 polygons shaded on a 2D canvas, worker slicing, pickable; frame 3.0 ms of 33, 31/60 calls, 29k/80k tris",
       "outcome_detail": "Canvas 2D painter maps S1 regions with C0's convention (apex top centre, marker right): grey fill per shade (dark blood, speckled tissue, bright valves/pericardium/sternum, lung haze; tinted when Color is on), one speckle multiply pass, sector mask, depth ticks, marker dot, greedy labels at S1 anchors; pickEcho/echo.pick give the topmost S1 region, nothing outside the sector. Slicing (~13 ms laptop, ~50 ms phone-speed) runs in a Web Worker, latest pose wins; shell.scene.setPose (used by B4's controls) drives both views; Labels/Color toggles wired. CI bench at 4x throttle, 390x844, echo main + scene inset: frame 3.0 ms median, echo alone 1.2 ms with no long tasks, 31 calls, 29k triangles; 2D canvas adds no draw calls, capped at 2x DPR; software raster on CI (paint+readback ~11-17 ms) reported, not asserted. Two own tests contested in commits (boundary pixel samples; scene long tasks under SwiftShader moved to an echo-only sweep), reviewers found no weakening. Review: 4 rounds (2 and 4 risk rounds on size/area; 3 after merging B4), 0 Important; Nits left: marker test comment, holes compared by count, one commit not building alone, no controls->echo browser test, a sliceParts throw would stall the slicer. Merged in 14156f6, main CI green. Views: render-perf refreshed."
@@ -1410,12 +1411,12 @@
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
   "updated": "2026-12-15 16:42",
   "hours": {
-    "updated": "2026-12-15 16:22",
+    "updated": "2026-12-15 16:44",
     "days": {
       "2026-12-15": {
-        "core": {"active": 0.37, "background": 0.06},
+        "core": {"active": 0.38, "background": 0.06},
         "anat": {"active": 1.04, "background": 0.17},
-        "app": {"active": 0.97, "background": 0.42}
+        "app": {"active": 1.1, "background": 0.67}
       }
     }
   }
