@@ -331,12 +331,12 @@ share-alike/non-commercial — any import records its licence in
 `docs/anatomy.md` (C6). Correctness authority beyond the first user is a
 question on the AR1 card (C3).
 
-## 5. Open decisions
+## 5. Decisions (answered 2026-12-15)
 
-Asked on the plan page after AR1:
-
-- **A1·anatomy** — stylised parametric heart vs openly licensed anatomical
-  mesh.
-- **B1·hosting** — where the static site is hosted (the GitHub repo is
-  private).
-- **Q1·scope** — quiz in v1 or deferred.
+- **AR1·C3 correctness:** check against the ASE comprehensive TTE guideline
+  plus the first user's review.
+- **A1·anatomy:** stylised parametric heart for v1; a licensed mesh may be
+  added later as a non-sliced 3D shell.
+- **B1·hosting:** GitHub Pages; the repo is made public when B1 sets up the
+  deploy, so nothing secret is ever committed.
+- **Q1·scope:** quiz is in v1.

@@ -33,7 +33,7 @@
       "what": "A different model reviews the drafted plan as the codebase owner would, before the sign-off questions go out.",
       "done_when": "A round is sound and its decisions are in the plan doc's Architecture decisions section.",
       "source": "Plan §3 Head",
-      "status": "blocked",
+      "status": "done",
       "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9"],
       "arch": {
         "rounds": [
@@ -181,10 +181,15 @@
           "other": true,
           "asked": "2026-12-15 14:22",
           "asked_by": "local_cf50fa50-3622-4257-a251-e3c367daa9b9",
-          "send_to": "local_cf50fa50-3622-4257-a251-e3c367daa9b9"
+          "send_to": "local_cf50fa50-3622-4257-a251-e3c367daa9b9",
+          "answer": {"choice": "Guideline-based check plus her review", "by": "page", "on": "2026-12-15 14:25"}
         }
       ],
-      "blocked_by": ["Your decisions on this card"]
+      "notes": [
+        "Decisions answered on the page 2026-12-15; forwarded to local_cf50fa50-3622-4257-a251-e3c367daa9b9."
+      ],
+      "outcome": "Plan sound after 2 rounds: added C0 shared contracts and S1 slice core; guideline-based correctness check",
+      "outcome_detail": "Round 1 sent the plan back (views authored blind; shared contracts unowned). Added C0 (src/core contracts) and S1 (slice geometry core + debug page), measurable phone criteria, quiz before the clinical review. Round 2 sound. Decisions are in the plan doc's Architecture decisions section. User chose a guideline-based check (ASE comprehensive TTE) plus the first user's review."
     },
     "A1": {
       "title": "Heart and chest model",
@@ -194,7 +199,11 @@
       "area": ["src/anatomy/", "public/models/", "docs/anatomy.md", "tests/anatomy/"],
       "what": "Named-part heart (chambers, great vessels, valves, septa, pericardium, IVC/SVC) and chest in the shared patient frame, each part a closed mesh with label and colour.",
       "done_when": "Model renders in a test page; every part labelled and coloured; meshes closed; docs/anatomy.md lists sources and simplifications. Triangle budget stated and met; licence and attribution of anything imported recorded. A chirality test on the real model passes (LV to patient left, aorta rightward of the pulmonary artery at the base).",
-      "notes": ["Slicing relies on closed meshes: check watertightness in tests."],
+      "notes": [
+        "Slicing relies on closed meshes: check watertightness in tests.",
+        "Decisions answered on the page 2026-12-15; forwarded to local_cf50fa50-3622-4257-a251-e3c367daa9b9.",
+        "User decision: stylised parametric heart for v1; a licensed mesh may come later as a non-sliced 3D shell."
+      ],
       "source": "Plan §3 A1",
       "views": ["anatomy-parts"],
       "decisions": [
@@ -220,11 +229,11 @@
           "other": true,
           "asked": "2026-12-15 14:25",
           "asked_by": "local_cf50fa50-3622-4257-a251-e3c367daa9b9",
-          "send_to": "local_cf50fa50-3622-4257-a251-e3c367daa9b9"
+          "send_to": "local_cf50fa50-3622-4257-a251-e3c367daa9b9",
+          "answer": {"choice": "Parametric now, real mesh later", "by": "page", "on": "2026-12-15 14:26"}
         }
       ],
-      "status": "blocked",
-      "blocked_by": ["Your decisions on this card"]
+      "status": "open"
     },
     "A2": {
       "title": "Standard view presets",
@@ -279,11 +288,15 @@
           "other": true,
           "asked": "2026-12-15 14:25",
           "asked_by": "local_cf50fa50-3622-4257-a251-e3c367daa9b9",
-          "send_to": "local_cf50fa50-3622-4257-a251-e3c367daa9b9"
+          "send_to": "local_cf50fa50-3622-4257-a251-e3c367daa9b9",
+          "answer": {"choice": "GitHub Pages, repo made public", "by": "page", "on": "2026-12-15 14:26"}
         }
       ],
-      "status": "blocked",
-      "blocked_by": ["Your decisions on this card"]
+      "status": "open",
+      "notes": [
+        "Decisions answered on the page 2026-12-15; forwarded to local_cf50fa50-3622-4257-a251-e3c367daa9b9.",
+        "User decision: GitHub Pages; B1 makes the repo litttom/echoview public (gh repo edit --visibility public --accept-visibility-change-consequences) when it sets up the deploy. Nothing secret may be committed."
+      ]
     },
     "B2": {
       "title": "3D scene with probe and fan",
@@ -356,11 +369,15 @@
           "other": true,
           "asked": "2026-12-15 14:25",
           "asked_by": "local_cf50fa50-3622-4257-a251-e3c367daa9b9",
-          "send_to": "local_cf50fa50-3622-4257-a251-e3c367daa9b9"
+          "send_to": "local_cf50fa50-3622-4257-a251-e3c367daa9b9",
+          "answer": {"choice": "Yes, in v1", "by": "page", "on": "2026-12-15 14:25"}
         }
       ],
-      "status": "blocked",
-      "blocked_by": ["Your decisions on this card"]
+      "status": "open",
+      "notes": [
+        "Decisions answered on the page 2026-12-15; forwarded to local_cf50fa50-3622-4257-a251-e3c367daa9b9.",
+        "User decision: quiz is in v1."
+      ]
     },
     "G1": {
       "title": "Clinical review by first user",
@@ -426,12 +443,12 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-15 14:25",
+  "updated": "2026-12-15 14:27",
   "hours": {
-    "updated": "2026-12-15 14:25",
+    "updated": "2026-12-15 14:27",
     "days": {
       "2026-12-15": {
-        "core": {"active": 0.09, "background": 0.03}
+        "core": {"active": 0.1, "background": 0.03}
       }
     }
   }
