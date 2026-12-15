@@ -9,7 +9,11 @@
       "color": 0,
       "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9", "local_e0932e52-a15c-4ea3-9f5d-1fca1b29df62"]
     },
-    "anat": {"label": "Anatomy and views", "color": 1},
+    "anat": {
+      "label": "Anatomy and views",
+      "color": 1,
+      "sessions": ["local_033442c1-ad63-4c10-87ed-9508fbe3705a"]
+    },
     "app": {"label": "App and rendering", "color": 2}
   },
   "head": ["AR1", "C0"],
@@ -545,12 +549,14 @@
       "what": "Pure module: plane + closed part meshes -> labelled 2D polygons in sector coordinates (holes, degenerate cuts handled), plus a throwaway debug page drawing flat coloured polygons for a given pose. No shading, no performance target.",
       "done_when": "Tests on known planes give the expected polygons; the debug page shows any pose's slice; A1 and A2 can look at their slices while they work.",
       "source": "Plan §3 S1",
-      "notes": ["From architect concern C1: slices must be visible before presets are written."]
+      "notes": ["From architect concern C1: slices must be visible before presets are written."],
+      "status": "active",
+      "sessions": ["local_033442c1-ad63-4c10-87ed-9508fbe3705a"]
     }
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-15 14:40",
+  "updated": "2026-12-15 14:43",
   "hours": {
     "updated": "2026-12-15 14:41",
     "days": {
