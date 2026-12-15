@@ -557,12 +557,63 @@
       "source": "Plan §3 S1",
       "notes": ["From architect concern C1: slices must be visible before presets are written."],
       "status": "active",
-      "sessions": ["local_033442c1-ad63-4c10-87ed-9508fbe3705a"]
+      "sessions": ["local_033442c1-ad63-4c10-87ed-9508fbe3705a"],
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-15 14:55",
+            "head": "a20e4e9f7d37",
+            "verdict": "ready",
+            "summary": "The slicer in src/slice/geometry builds only on src/core. Its rule that a vertex within eps of the plane counts as on the normal side makes cuts through vertices, edges and faces exact, and the resulting rings nest correctly into outers and holes. The debug page works with the test solids and picks up A1's parts automatically once they exist. npm run check is green (64 tests) and debug/tsconfig typechecks. The build commit did not touch tests/slice/ (git diff 1906bbb..HEAD -- tests/ is empty).",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/696877440087/scratchpad/review/S1/r1.json",
+            "report_sha": "2a50aafc2480d146",
+            "agent": "a57268aafab2166c8",
+            "in_session": "961649ae-0874-4259-a270-75d118a2f794",
+            "head_time": "2026-12-15T14:53:12+01:00",
+            "branch": "claude/elated-tu-2c56c6",
+            "base": "main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/awesome-borg-fb965d",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "S1-R1-1",
+            "severity": "Nit",
+            "path": "debug/README.md",
+            "line": 7,
+            "defect": "The page is run with `npx vite debug`, but vite is not a declared devDependency. It only resolves because vitest pulls it in, hoisted into node_modules.",
+            "failure": "If vitest stops depending on vite, or the package manager stops hoisting it, the debug page stops starting with no clear reason. B1 is expected to add Vite properly.",
+            "requirement": "Debug page usable (step S1)",
+            "note": "Declare vite in devDependencies, or note the dependency in the README until B1 adds it.",
+            "status": "new"
+          },
+          {
+            "id": "S1-R1-2",
+            "severity": "Nit",
+            "path": "debug/main.ts",
+            "line": 109,
+            "defect": "setView is async and awaits loadAnatomy, with no guard against a later source change.",
+            "failure": "Switch to 'Heart model' and quickly back to 'Test solids': the slower anatomy load can finish last and replace the parts while the selector shows 'Test solids'. This needs A1 to exist and a fast double switch, and it only affects the throwaway page.",
+            "requirement": "Debug page shows any pose's slice (step S1)",
+            "note": "After the await, check that view.source is still 'anatomy' before assigning the parts.",
+            "status": "new"
+          }
+        ],
+        "state": "risk",
+        "head": "a20e4e9f7d37",
+        "risk": [
+          {"rule": "diff_size", "text": "1297 lines changed, over the 800 a change may bring in unseen"}
+        ]
+      }
     }
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-15 14:43",
+  "updated": "2026-12-15 14:55",
   "hours": {
     "updated": "2026-12-15 14:41",
     "days": {
