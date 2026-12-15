@@ -305,7 +305,9 @@ detail.
   `preview` branch (or `main` while that branch does not exist). For G1, push
   the build under review to `preview` so `/preview/` stays fixed while
   `main` moves on; D1 decides what `/` serves at release. Every
-  deploy rebuilds both paths; `version.txt` in each names the commits. CI
+  deploy runs on `main` (the Pages environment accepts only the default
+  branch; a push to `preview` dispatches it, `preview-dispatch.yml`) and
+  rebuilds both paths; `version.txt` in each names the commits. CI
   (`.github/workflows/ci.yml`) runs lint, typecheck, unit tests and build,
   and the Playwright viewport test (`npm run test:e2e`) at 390x844.
 - **B2 3D scene with probe and fan.** Chest + heart from A1, orbit by touch,

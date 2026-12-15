@@ -296,7 +296,56 @@
       "notes": [
         "Decisions answered on the page 2026-12-15; forwarded to local_cf50fa50-3622-4257-a251-e3c367daa9b9.",
         "User decision: GitHub Pages; B1 makes the repo litttom/echoview public (gh repo edit --visibility public --accept-visibility-change-consequences) when it sets up the deploy. Nothing secret may be committed."
-      ]
+      ],
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-15 15:00",
+            "head": "352590c61542",
+            "verdict": "not ready",
+            "summary": "The shell, gesture map, lint, CI and the two-path Pages build are well built; npm run check (lint, typecheck, 50 unit tests) and the build pass locally, and the viewport spec covers the 390x844 layout, tap targets, sliders and the swap. One Important gap: the Pages workflow deploys from a push to `preview`, but the github-pages environment GitHub creates allows deploys from the default branch only, so the preview path the step is judged on fails at deploy, and nothing records the setting that has to change.",
+            "open_important": 1,
+            "report": "/private/tmp/claude-501/s/255767985614/scratchpad/review/B1/r1.json",
+            "report_sha": "8d8975412688d79b",
+            "agent": "ac57baca8ffa00968",
+            "in_session": "ff9b98e2-d149-4310-bf43-3d313be161a5",
+            "head_time": "2026-12-15T14:58:31+01:00",
+            "branch": "claude/hungry-diffie-4a1bb5",
+            "base": "main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "B1-R1-1",
+            "severity": "Important",
+            "path": ".github/workflows/pages.yml",
+            "line": 72,
+            "defect": "The deploy job targets the `github-pages` environment and runs on `push: branches: [main, preview]`. When Pages is set to deploy from GitHub Actions, GitHub creates that environment with a deployment-branch rule allowing the default branch (main) only. A run started by a push to `preview` has ref `preview`, so `deploy-pages` is refused (\"Branch preview is not allowed to deploy to github-pages due…",
+            "failure": "Pushing the build under review to `preview` (the G1 flow the plan doc describes) builds but does not deploy; /preview/ keeps the old build until someone pushes to main, which rebuilds /preview/ from `preview` as a side effect. The red run on `preview` is the only sign.",
+            "requirement": "Step B1 done-when: the preview deploy URL works (judge the workflow); plan doc §3 B1 Hosting: push to `preview` so /preview/ stays fixed while main moves on.",
+            "note": "Either fix is small: (a) record in the plan doc's Hosting paragraph (and the post-merge Pages setup) that `preview` must be added to the github-pages environment's allowed deployment branches, or (b) have the `preview` push only trigger a run on main (e.g. `gh workflow run pages.yml --ref main` from a small job with `actions: write`), so every deploy comes from main and no environment change is n…",
+            "plain": "When someone publishes a build for the clinical reviewer, the website's protection settings will refuse it, so the reviewer keeps seeing an older version until an unrelated update happens to refresh it. It is almost certain to happen the first time and is a small fix or a one-line setup note.",
+            "status": "new"
+          },
+          {
+            "id": "B1-R1-2",
+            "severity": "Nit",
+            "path": ".github/workflows/pages.yml",
+            "line": 34,
+            "defect": "`git ls-remote --exit-code` returns 2 for 'no such branch' but 128 for a network or auth error; both take the else branch.",
+            "failure": "A transient ls-remote failure silently publishes main at /preview/ while a `preview` branch exists, replacing the build under review; version.txt records it, but no one is told.",
+            "requirement": "Plan doc §3 B1 Hosting: /preview/ falls back to main only while no `preview` branch exists.",
+            "note": "Branch on the exit code: 0 -> preview, 2 -> main, anything else -> fail the job.",
+            "status": "new"
+          }
+        ],
+        "state": "open",
+        "head": "352590c61542"
+      }
     },
     "B2": {
       "title": "3D scene with probe and fan",
@@ -550,7 +599,7 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-15 14:40",
+  "updated": "2026-12-15 15:00",
   "hours": {
     "updated": "2026-12-15 14:41",
     "days": {

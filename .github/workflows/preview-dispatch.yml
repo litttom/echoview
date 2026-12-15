@@ -1,0 +1,21 @@
+name: Redeploy Pages for a preview push
+
+# The github-pages environment only accepts deploys from `main`, so a push to
+# `preview` does not deploy itself: it starts the Pages workflow on `main`,
+# which rebuilds / from main and /preview/ from the preview branch.
+
+on:
+  push:
+    branches: [preview]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

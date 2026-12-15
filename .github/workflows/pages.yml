@@ -5,10 +5,13 @@ name: Deploy to GitHub Pages
 #   /preview/  preview for the clinical review (G1): the `preview` branch,
 #              or `main` while no `preview` branch exists.
 # Every deploy rebuilds both paths, because a Pages deploy replaces the whole site.
+# It always runs on `main`: the github-pages environment only accepts deploys
+# from the default branch, so a push to `preview` dispatches this workflow on
+# `main` (preview-dispatch.yml) instead of deploying from `preview`.
 
 on:
   push:
-    branches: [main, preview]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -31,11 +34,17 @@ jobs:
       - name: Pick the preview ref
         id: refs
         run: |
-          if git -C prod ls-remote --exit-code --heads origin preview >/dev/null; then
-            echo "preview=preview" >> "$GITHUB_OUTPUT"
-          else
-            echo "preview=main" >> "$GITHUB_OUTPUT"
-          fi
+          # --exit-code: 0 = branch exists, 2 = no such branch; anything else
+          # (network, auth) fails the run rather than publishing main at /preview/.
+          set +e
+          git -C prod ls-remote --exit-code --heads origin preview >/dev/null
+          rc=$?
+          set -e
+          case $rc in
+            0) echo "preview=preview" >> "$GITHUB_OUTPUT" ;;
+            2) echo "preview=main" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::git ls-remote failed ($rc)"; exit 1 ;;
+          esac
       - uses: actions/checkout@v4
         with:
           ref: ${{ steps.refs.outputs.preview }}
