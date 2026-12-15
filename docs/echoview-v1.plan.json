@@ -698,7 +698,8 @@
         "risk_reviewed": [
           "898 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: playwright.config.ts, src/app/main.ts, src/app/scene-placeholder.ts, src/app/shell.ts"
-        ]
+        ],
+        "audit": {"on": "2026-12-15 15:40", "ok": true}
       },
       "outcome": "3D scene in src/scene: A1 chest+heart, probe glyph with index marker, fan following a C0 pose; 31 calls, 29k tris, 0.8 ms frame",
       "outcome_detail": "src/scene builds A1's parts, a probe glyph (orange index ridge on the marker side) and a translucent fan from src/core sectorOutline under one patient group (PATIENT_TO_THREE_MATRIX); the shell mounts it in place of B1's placeholder, orbit/zoom per the gesture map; start pose DEMO_POSE (left parasternal) until A2/B4 call setPose. Unit tests: fan and probe follow poses, static budget. Playwright benchmark in CI at 390x844, 4x CPU throttle: main-thread frame 0.8 ms median (budget 33), 31/60 draw calls, 29k/80k triangles drawn; SwiftShader raster (~160 ms on CI) reported, not asserted, since CDP does not throttle it (reading recorded in plan §3 B2). Review: 2 rounds (R2 risk round on size and app wiring), 0 Important; Nits left: frame reading only in test and plan doc, benchmark triangles count after culling. Merged in 9da5db2, main CI green. Views: render-perf (new), architecture refreshed."
@@ -1031,12 +1032,12 @@
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
   "updated": "2026-12-15 15:40",
   "hours": {
-    "updated": "2026-12-15 15:10",
+    "updated": "2026-12-15 15:40",
     "days": {
       "2026-12-15": {
-        "core": {"active": 0.32, "background": 0.06},
-        "anat": {"active": 0.58, "background": 0.1},
-        "app": {"active": 0.24, "background": 0.22}
+        "core": {"active": 0.33, "background": 0.06},
+        "anat": {"active": 0.98, "background": 0.14},
+        "app": {"active": 0.54, "background": 0.36}
       }
     }
   }
