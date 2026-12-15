@@ -12,14 +12,14 @@
     "anat": {"label": "Anatomy and views", "color": 1},
     "app": {"label": "App and rendering", "color": 2}
   },
-  "head": ["AR1"],
+  "head": ["AR1", "C0"],
   "lanes": [
-    {"stream": "anat", "blocks": [{"chain": ["A1", "A2"]}]},
+    {"stream": "anat", "blocks": [{"side": ["S1", "A1"], "cap": "in parallel"}, {"chain": ["A2"]}]},
     {"stream": "app", "blocks": [{"chain": ["B1", "B2"]}, {"fork": ["B3", "B4"], "cap": "then in parallel"}]}
   ],
   "spine": ["M1", "Q1", "G1", "F1", "AR2", "D1"],
   "critical": {
-    "path": ["AR1", "B1", "B2", "B3", "M1", "G1", "F1", "AR2", "D1"],
+    "path": ["AR1", "C0", "B1", "B2", "B3", "M1", "Q1", "G1", "F1", "AR2", "D1"],
     "text": [
       "The slice renderer (B3) is the longest and riskiest piece; the clinical review (G1) depends on a person's availability."
     ]
@@ -32,16 +32,152 @@
       "phase": "plan",
       "what": "A different model reviews the drafted plan as the codebase owner would, before the sign-off questions go out.",
       "done_when": "A round is sound and its decisions are in the plan doc's Architecture decisions section.",
-      "source": "Plan §3 Head"
+      "source": "Plan §3 Head",
+      "status": "blocked",
+      "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9"],
+      "arch": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-15 14:22",
+            "verdict": "not sound",
+            "summary": "The overall shape is right for what this is: a static, backend-free Vite + TypeScript + Three.js app, presets as tested data, one coordinate frame, the riskiest step on the full review track and a human clinical gate before release. Nothing here needs production rigour beyond that, and I would not add any. The weakness is in how the work is cut: the anatomy lane builds the heart and tunes twelve views without ever seeing a 2D slice, the first time anyone sees whether the model produces recognisable echo views is the join step after everything is built, and the shared contracts the two lanes d…",
+            "agent": "ad0dafb2cfb71ca10",
+            "blocking_open": 2,
+            "report": "/private/tmp/claude-501/s/367610798946/scratchpad/arch/AR1/a1.json"
+          }
+        ],
+        "concerns": [
+          {
+            "id": "C1",
+            "severity": "blocking",
+            "topic": "Views authored blind, validated last",
+            "concern": "The product's core hypothesis is that slicing this heart model at the preset poses gives images a learner recognises as PLAX, A4C and so on. In the plan, A1 (model) and A2 (presets) are finished before any slice can be looked at: A2 depends only on A1, B3 (the slicer) is in the other lane, and the first linked 3D+2D picture exists at M1. A2's only check is 'plane cuts expected structures and avoi…",
+            "why": "Very likely, not a tail risk: a hand-built or adapted heart almost never slices into convincing standard views on the first attempt, and the fix is to reshape the model and re-tune poses together while looking at the slice. As planned that loop happens in F1, labelled 'fixes', when it may really be 'rebuild A1 and A2' with B2/B3/M1/Q1 already built against the old model. It is the one place the p…",
+            "suggest": "Pull the pure geometry half of B3 forward: a small module (plane + closed meshes -> labelled 2D polygons in sector coordinates, no shading, no performance target) with a throwaway debug page that draws flat coloured polygons. It needs only the contracts from C2, not the app scaffold, so it can run at the head of the plan or inside A1. A1 and A2 then iterate against it, A2's done-criterion gains a…",
+            "plain": "As planned, nobody sees whether the model heart actually produces recognisable echo pictures until almost everything is built. If it does not, which is likely on a first attempt, the heart and all the views have to be reworked late, underneath finished features.",
+            "status": "open",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "Added S1 (slice geometry core + debug page) after C0, beside A1; A2 now depends on S1 and its done-criterion requires each preset's slice image beside the ASE guideline. B3 builds on S1."
+          },
+          {
+            "id": "C2",
+            "severity": "blocking",
+            "topic": "Shared contracts unwritten and unowned",
+            "concern": "Two lanes start in parallel from AR1 and five modules (src/anatomy, src/views, src/scene, src/slice, src/controls) each get their own step, but the things they all share have no definition and no home in any step's area. (a) The frame: 'x = patient left, y = anterior/posterior, z = head' leaves the sign of y open, and x = left, y = anterior, z = head is a left-handed frame; only y = posterior (th…",
+            "why": "Left to each step, these get decided three times, slightly differently, and reconciled at M1. The frame and orientation part is the dangerous one: a handedness or marker-side slip yields a mirror-image heart or a mirrored 2D image that passes every 'cuts expected structures' test and looks plausible to a non-expert, in an app whose whole purpose is teaching orientation. The part-semantics choice …",
+            "suggest": "Add a short step before A1 and B2 (or make it the first deliverable of B1 with A1 depending on that piece) that owns a small shared module, e.g. src/core/: the frame stated as a named right-handed convention with units and origin, one conversion to Three.js space used everywhere, the ProbePose type and its parameterisation, plane-from-pose and plane-to-screen (apex top, marker to screen right) wi…",
+            "plain": "The pieces built in parallel all rely on shared definitions, such as which way is left and what counts as heart wall versus blood, that nobody has written down. The likely result is pieces that do not fit, or worse a mirror-image heart that looks fine to a non-expert and teaches the wrong orientation.",
+            "status": "open",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "Added C0 (head, after AR1): src/core owns right-handed frame, Three.js conversion, ProbePose, plane-from-pose, plane-to-screen and part schema; A1, S1, B1 depend on it. Track full."
+          },
+          {
+            "id": "C3",
+            "severity": "advisory",
+            "for": "user",
+            "topic": "Who vouches for correctness",
+            "concern": "The only correctness authority in the plan is the first user, who is herself learning echo. The steps that author the anatomy and the views cite no reference standard, and A2's tests check the model against the plan's own expectations rather than against published views.",
+            "why": "A learner can report 'this looks wrong' for obvious errors but may not catch a subtly wrong view, and a teaching aid that is confidently wrong is worse than none. The cost of a stronger check is small.",
+            "suggest": "Have A2 write docs/views-reference.md from a named published standard (for example the ASE guideline for the comprehensive transthoracic examination) with what each view must show, and review slices against it; optionally ask an experienced echocardiographer for one look at the preview.",
+            "plain": "The person checking that the anatomy and views are right is still learning echo herself, so subtle mistakes could slip through and be learned as fact. A check against a published guideline, or a quick look by an experienced colleague, would close that gap cheaply.",
+            "status": "open",
+            "options": [
+              {
+                "label": "Guideline-based check plus her review",
+                "detail": "Each view is documented from a named published standard and checked against it during the build; she reviews the preview as planned. Little extra work, no extra people."
+              },
+              {
+                "label": "Also ask an experienced echocardiographer",
+                "detail": "As above, plus her supervisor or a colleague looks at the preview once before release. Strongest check; depends on someone's goodwill and time."
+              },
+              {
+                "label": "Her review only",
+                "detail": "As planned. Fastest; accepts that subtle errors may go unnoticed in v1."
+              }
+            ],
+            "recommended": "Guideline-based check plus her review"
+          },
+          {
+            "id": "C4",
+            "severity": "advisory",
+            "topic": "Slicing method locked in passing",
+            "concern": "Section 2 fixes the 2D image as CPU plane-mesh intersection into filled polygons, recomputed every frame at 30 fps on a phone. That means segment stitching into loops, holes, degenerate cuts through vertices and edges, and triangulation per frame, in the step already called the riskiest. Rendering the same closed meshes through a clipping plane with stencil-buffer caps into a second, plane-aligne…",
+            "why": "The plan's chosen method may be fine at a few thousand triangles, but the performance and robustness risk of B3 comes mostly from doing per-frame what only needs doing occasionally.",
+            "suggest": "State the requirement (filled, labelled, pickable cross-section, correct orientation, 30 fps) and let B3 choose; keep the CPU polygon path from C1 as the tested reference and for labels, computed on pose-settle rather than every frame. Give A1 a triangle budget either way.",
+            "status": "open"
+          },
+          {
+            "id": "C5",
+            "severity": "advisory",
+            "topic": "Phone criteria nobody can check",
+            "concern": "'Smooth on a mid-range phone', '>=30 fps on a phone' and 'usable one-handed' are done-criteria for B2, B3 and B4, but the sessions doing those steps have no phone, and the first real device is hers at G1. The layout also puts two touch surfaces (orbit the 3D heart, tap structures in both views, drag probe controls) on one small screen, and that gesture allocation is not decided anywhere before M1.",
+            "why": "Steps will be marked done on criteria that were not measured, and iOS Safari WebGL or gesture problems appear at the gate.",
+            "suggest": "Replace with something a session can measure (frame-time budget in a headless or CPU-throttled benchmark, triangle and draw-call budget, viewport tests at a named phone size), decide in B1's layout which gestures belong to which region, and ask the user for a two-minute real-phone check of the B1 shell and again of B2/B3, rather than waiting for G1.",
+            "status": "open"
+          },
+          {
+            "id": "C6",
+            "severity": "advisory",
+            "topic": "Framing the anatomy and hosting questions",
+            "concern": "Two of the open decisions carry consequences the question text should spell out. A1·anatomy: openly licensed heart meshes are typically surface scans or blood-pool casts, not watertight named parts with walls and valves, often heavy for a phone, and many carry share-alike or non-commercial terms that a public deployment has to honour; a parametric heart is less realistic but can be shaped until t…",
+            "why": "The anatomy choice is the one effectively irreversible decision in the plan, and the user should make it knowing that realism and correctness-of-views pull in different directions.",
+            "suggest": "Recommend the parametric model for v1 (optionally with a licensed mesh as a non-sliced visual shell later), record the licence and attribution of anything imported in docs/anatomy.md, and have B1 set up preview and production on the same host so M1's 'preview deployed for G1' and D1 use one pipeline.",
+            "status": "open"
+          },
+          {
+            "id": "C7",
+            "severity": "advisory",
+            "topic": "Quiz ships unreviewed",
+            "concern": "Q1 runs beside G1/F1 and joins only at AR2, so the quiz is built on presets and labels that F1 may change, and the first user never sees it before release.",
+            "why": "Small, but the quiz is the part most likely to state something wrong as a right answer.",
+            "suggest": "If the quiz stays in v1, either put Q1 before G1 so her review covers it, or derive quiz content strictly from preset data so F1's fixes carry through, and let D1's handover double as her first look.",
+            "status": "open"
+          }
+        ],
+        "state": "open"
+      },
+      "decisions": [
+        {
+          "id": "arch-C3",
+          "question": "The person checking that the anatomy and views are right is still learning echo herself, so subtle mistakes could slip through and be learned as fact. A check against a published guideline, or a quick look by an experienced colleague, would close that gap cheaply.",
+          "why": "The architect's reasoning is in this card's Architecture review section.",
+          "options": [
+            {
+              "label": "Guideline-based check plus her review",
+              "detail": "Each view is documented from a named published standard and checked against it during the build; she reviews the preview as planned. Little extra work, no extra people."
+            },
+            {
+              "label": "Also ask an experienced echocardiographer",
+              "detail": "As above, plus her supervisor or a colleague looks at the preview once before release. Strongest check; depends on someone's goodwill and time."
+            },
+            {
+              "label": "Her review only",
+              "detail": "As planned. Fastest; accepts that subtle errors may go unnoticed in v1."
+            }
+          ],
+          "recommended": "Guideline-based check plus her review",
+          "brief": {
+            "reviewer": "The person checking that the anatomy and views are right is still learning echo herself, so subtle mistakes could slip through and be learned as fact. A check against a published guideline, or a quick look by an experienced colleague, would close that gap cheaply."
+          },
+          "other": true,
+          "asked": "2026-12-15 14:22",
+          "asked_by": "local_cf50fa50-3622-4257-a251-e3c367daa9b9",
+          "send_to": "local_cf50fa50-3622-4257-a251-e3c367daa9b9"
+        }
+      ],
+      "blocked_by": ["Your decisions on this card"]
     },
     "A1": {
       "title": "Heart and chest model",
       "stream": "anat",
-      "deps": ["AR1"],
+      "deps": ["C0"],
       "track": "standard",
       "area": ["src/anatomy/", "public/models/", "docs/anatomy.md", "tests/anatomy/"],
       "what": "Named-part heart (chambers, great vessels, valves, septa, pericardium, IVC/SVC) and chest in the shared patient frame, each part a closed mesh with label and colour.",
-      "done_when": "Model renders in a test page; every part labelled and coloured; meshes closed; docs/anatomy.md lists sources and simplifications.",
+      "done_when": "Model renders in a test page; every part labelled and coloured; meshes closed; docs/anatomy.md lists sources and simplifications. Triangle budget stated and met; licence and attribution of anything imported recorded.",
       "notes": ["Slicing relies on closed meshes: check watertightness in tests."],
       "source": "Plan §3 A1",
       "views": ["anatomy-parts"]
@@ -49,18 +185,18 @@
     "A2": {
       "title": "Standard view presets",
       "stream": "anat",
-      "deps": ["A1"],
+      "deps": ["A1", "S1"],
       "track": "standard",
       "area": ["src/views/", "tests/views/", "docs/views-reference.md"],
       "what": "PLAX, PSAX (4 levels), A4C, A5C, A2C, A3C, subcostal 4C and IVC, suprasternal as data: window, probe pose, marker direction, expected and excluded structures.",
-      "done_when": "Tests pass for every preset (plane cuts expected structures, avoids excluded ones); docs/views-reference.md documents each view.",
+      "done_when": "Tests pass for every preset (cuts expected structures, avoids excluded ones); each preset's flat slice from the S1 debug page is committed as an image in docs/views-reference.md beside what the ASE comprehensive TTE guideline says the view must show, and they agree.",
       "source": "Plan §3 A2",
       "views": ["view-coverage"]
     },
     "B1": {
       "title": "App scaffold and deploy pipeline",
       "stream": "app",
-      "deps": ["AR1"],
+      "deps": ["C0"],
       "track": "standard",
       "area": [
         "package.json",
@@ -72,8 +208,8 @@
         ".github/",
         "tests/app/"
       ],
-      "what": "Vite + TypeScript + Three.js, phone-first layout modelled on AngioView, lint/typecheck/test in CI, static deploy of the shell.",
-      "done_when": "CI green; the empty shell opens on a phone from the deploy URL.",
+      "what": "Vite + Three.js on top of C0's tooling, phone-first layout modelled on AngioView with a decided gesture map (which region orbits, taps, drags), lint/typecheck/test in CI, preview and production deploys on one host.",
+      "done_when": "CI green; the shell renders at a 390x844 viewport test; preview deploy URL works.",
       "source": "Plan §3 B1",
       "views": ["architecture"]
     },
@@ -84,17 +220,17 @@
       "track": "standard",
       "area": ["src/scene/", "tests/scene/"],
       "what": "Chest and heart in a touch-orbit scene, probe glyph with index marker, scan sector drawn as a translucent fan following a probe pose.",
-      "done_when": "Fan follows a probe pose set in code; smooth on a mid-range phone.",
+      "done_when": "Fan follows a probe pose from C0; frame time and draw calls within the budget in a CPU-throttled benchmark.",
       "source": "Plan §3 B2"
     },
     "B3": {
-      "title": "Slice renderer (2D echo image)",
+      "title": "Echo image renderer",
       "stream": "app",
-      "deps": ["B2"],
+      "deps": ["B2", "S1"],
       "track": "full",
       "area": ["src/slice/", "tests/slice/"],
-      "what": "Plane-mesh intersection into labelled polygons, stylised echo shading (speckle, dark blood, bright valves), sector mask, standard screen orientation.",
-      "done_when": "Tests on known planes give the expected polygons; the image follows the screen convention; ≥30 fps on a phone.",
+      "what": "Turn the slice into the 2D echo image: stylised shading (speckle, dark blood, bright valves), sector mask, screen convention from C0. B3 chooses the method (S1 polygons, or GPU clipping-plane caps) as long as the image is filled, labelled, pickable and correctly oriented; S1 stays the tested reference and source of labels.",
+      "done_when": "Image matches S1's polygons on test poses; frame-time budget met in the throttled benchmark.",
       "notes": ["Geometry and orientation are easy to get subtly wrong: tests first."],
       "source": "Plan §3 B3",
       "views": ["render-perf"]
@@ -106,7 +242,7 @@
       "track": "standard",
       "area": ["src/controls/", "tests/controls/"],
       "what": "Touch controls for rotate, tilt/angle and slide between windows; degree readouts and nearest-standard-view readout, like AngioView's LAO/CRA panel.",
-      "done_when": "Each control moves the probe pose correctly; usable one-handed on a phone.",
+      "done_when": "Each control moves the probe pose correctly (tests); controls fit the B1 gesture map at a 390x844 viewport.",
       "source": "Plan §3 B4"
     },
     "M1": {
@@ -126,7 +262,7 @@
       "deps": ["M1"],
       "track": "standard",
       "area": ["src/quiz/", "tests/quiz/"],
-      "what": "Name-this-structure and which-view-is-this quizzes built on the presets.",
+      "what": "Name-this-structure and which-view-is-this quizzes built on the presets. Quiz content comes only from preset and label data, so later fixes carry through.",
       "done_when": "Both quiz types work on a phone with every preset.",
       "source": "Plan §3 Q1"
     },
@@ -134,8 +270,8 @@
       "title": "Clinical review by first user",
       "stream": "core",
       "kind": "gate",
-      "deps": ["M1"],
-      "what": "The first user (a doctor learning echo) uses the preview and reports anatomy, view and usability problems.",
+      "deps": ["Q1"],
+      "what": "The first user (a doctor learning echo) uses the preview and reports anatomy, view and usability problems. Includes the quiz.",
       "done_when": "Her findings are recorded in the plan doc.",
       "source": "Plan §3 G1",
       "views": ["review-findings"]
@@ -155,7 +291,7 @@
       "stream": "core",
       "kind": "arch",
       "phase": "release",
-      "deps": ["F1", "Q1"],
+      "deps": ["F1"],
       "what": "The combined change reviewed against the goal and the architecture decisions before deploy.",
       "done_when": "A round is sound; any fix steps are done.",
       "source": "Plan §3 Spine"
@@ -168,8 +304,39 @@
       "what": "Deploy the reviewed build to the production URL and hand over the link.",
       "done_when": "Link opens on her phone; README says how to deploy.",
       "source": "Plan §3 D1"
+    },
+    "C0": {
+      "title": "Shared contracts (frame, probe pose, planes)",
+      "stream": "core",
+      "deps": ["AR1"],
+      "track": "full",
+      "area": ["src/core/", "tests/core/", "package.json", "package-lock.json", "tsconfig.json", "vitest.config.ts"],
+      "what": "Minimal TypeScript + test tooling and src/core: the patient frame as a named right-handed convention (units, origin), one conversion to Three.js space, the ProbePose type and its parameters, plane-from-pose, plane-to-screen (sector apex top, index marker to screen right), and the part schema slicing relies on (id, label, colour, tissue vs blood, closed mesh, nesting such as wall around cavity).",
+      "done_when": "Tests pin the frame handedness, plane-from-pose and plane-to-screen on hand-worked cases; every later module imports these instead of defining its own.",
+      "source": "Plan §3 C0",
+      "notes": ["From architect concern C2: the shared contracts had no owner."]
+    },
+    "S1": {
+      "title": "Slice geometry core and debug page",
+      "stream": "anat",
+      "deps": ["C0"],
+      "track": "full",
+      "area": ["src/slice/geometry/", "tests/slice/", "debug/"],
+      "what": "Pure module: plane + closed part meshes -> labelled 2D polygons in sector coordinates (holes, degenerate cuts handled), plus a throwaway debug page drawing flat coloured polygons for a given pose. No shading, no performance target.",
+      "done_when": "Tests on known planes give the expected polygons; the debug page shows any pose's slice; A1 and A2 can look at their slices while they work.",
+      "source": "Plan §3 S1",
+      "notes": ["From architect concern C1: slices must be visible before presets are written."]
     }
   },
   "views": "docs/echoview-v1.views/views.json",
-  "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT"
+  "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
+  "updated": "2026-12-15 14:22",
+  "hours": {
+    "updated": "2026-12-15 14:23",
+    "days": {
+      "2026-12-15": {
+        "core": {"active": 0.07, "background": 0.03}
+      }
+    }
+  }
 }

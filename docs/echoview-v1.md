@@ -205,9 +205,10 @@ Educational aid only, not for clinical use. The app says so.
 
 - **Stack.** Static single-page app: Vite + TypeScript + Three.js. No
   backend. Builds to static files.
-- **One coordinate frame.** The heart model, probe poses and view presets all
-  live in one patient-anchored frame (x = patient left, y = anterior/posterior,
-  z = head). Every module uses it; the plan's tests check presets in it.
+- **One coordinate frame, one owner.** The heart model, probe poses and view
+  presets all live in one patient-anchored, right-handed frame defined in
+  `src/core` by step C0, with the only conversion to Three.js space. Every
+  module imports it; none defines its own.
 - **Anatomy model (A1).** A heart built from named parts (LV, RV, LA, RA,
   aorta/aortic root, pulmonary artery, mitral/tricuspid/aortic/pulmonary
   valves, IVC, SVC, pericardium, papillary muscles, interventricular and
@@ -215,10 +216,15 @@ Educational aid only, not for clinical use. The app says so.
   meshes with a label and colour each. Whether these come from a stylised,
   hand-built parametric model or from an openly licensed anatomical mesh is
   decision A1·anatomy (see §5).
-- **Slicing (B3).** The 2D image is computed by intersecting the scan plane
-  with each part's mesh, filling the resulting cross-section polygons,
-  then shading tissue vs blood with procedural speckle and masking to the
-  sector. Runs per frame on a phone; must stay above ~30 fps.
+- **Slicing (S1, B3).** S1 is a pure geometry core: plane + closed meshes ->
+  labelled 2D polygons, with a debug page, available early so anatomy and
+  presets are judged by their slices. B3 turns slices into the echo image
+  (shading, sector mask) and may use S1's polygons or a GPU clipping-plane
+  method, as long as the result is filled, labelled, pickable, correctly
+  oriented and inside the frame-time budget. S1 stays the tested reference.
+- **Measurable phone criteria.** Performance and layout are checked by a
+  CPU-throttled benchmark and viewport tests at 390x844, not "on a phone";
+  real-phone checks are the user's (optional quick looks, then G1).
 - **View presets (A2).** Each standard view is data: window, probe position
   on the chest, beam direction, rotation of the index marker, and the list
   of structures it must cut. Tests assert each preset's plane actually cuts
@@ -235,7 +241,17 @@ detail.
 - **AR1 Architect review of the plan.** Before any work and before the
   sign-off questions go to the user.
 
+- **C0 Shared contracts.** Minimal TS + test tooling and `src/core`: the
+  frame as a named right-handed convention with units and origin, the
+  Three.js conversion, the `ProbePose` type, plane-from-pose, plane-to-screen
+  (sector apex top, index marker to screen right), and the part schema
+  slicing relies on (tissue vs blood, closed mesh, nesting). Track full.
+
 ### Lane A — Anatomy and views
+
+- **S1 Slice geometry core and debug page.** Plane + closed meshes ->
+  labelled polygons in sector coordinates, holes and degenerate cuts
+  handled, plus a throwaway debug page. Runs beside A1. Track full.
 
 - **A1 Heart model.** Build the named-part heart and chest model in the
   shared frame, with labels and colours, loadable by the scene. Done when the
@@ -245,7 +261,8 @@ detail.
 - **A2 Standard view presets.** Define the presets listed in §1 as data, with
   per-view expected and excluded structures and the index-marker convention.
   Done when the tests pass for every preset and `docs/views-reference.md`
-  documents each view (window, marker direction, what should be seen).
+  shows each preset's flat slice (from S1's debug page) beside what the ASE
+  comprehensive TTE guideline says the view must show, and they agree.
   Track standard.
 
 ### Lane B — App and rendering
@@ -277,8 +294,9 @@ detail.
   between 3D and 2D; tap-to-highlight; Labels/Color toggles; disclaimer.
   Done when every preset shows a correct linked 3D+2D pair and structures
   highlight across both. Track standard.
-- **Q1 Quiz mode.** Structure-naming and view-identification quizzes built on
-  the presets. Track standard.
+- **Q1 Quiz mode.** Structure-naming and view-identification quizzes built
+  only from preset and label data, so fixes carry through. Runs before G1 so
+  the clinical review covers it. Track standard.
 - **G1 Gate: clinical review.** The requester's sister uses the deployed
   preview and reports anatomy or view errors and usability problems. A
   person decides; no session works this step.
@@ -289,7 +307,7 @@ detail.
 
 ## 4. Architecture decisions
 
-(Filled in after the architect review of the plan.)
+(Filled in once the architect review of the plan is sound.)
 
 ## 5. Open decisions
 
