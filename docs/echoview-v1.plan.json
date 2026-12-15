@@ -858,7 +858,7 @@
       "what": "Touch controls for rotate, tilt/angle and slide between windows; degree readouts and nearest-standard-view readout, like AngioView's LAO/CRA panel.",
       "done_when": "Each control moves the probe pose correctly (tests); controls fit the B1 gesture map at a 390x844 viewport.",
       "source": "Plan §3 B4",
-      "status": "active",
+      "status": "done",
       "sessions": ["local_e6467e6e-9c40-4a5f-aa2f-23c3e947b042"],
       "review": {
         "rounds": [
@@ -955,7 +955,9 @@
           "846 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: playwright.config.ts, src/app/shell.ts, src/app/style.css"
         ]
-      }
+      },
+      "outcome": "Probe controls in src/controls: rotate, tilt, angle (rock), 4 window buttons, degree + nearest-view readouts; drive the scene",
+      "outcome_detail": "src/controls: pure ProbeControlModel (tilt/rock = core tiltPose/rockPose from the window's home preset, rotation = rotatePose offset about the fanned beam, readout in the poseFromAngles convention of the home), nearestView over A2's src/views presets (max of beam/marker angle, skin distance weighted; 'on view' / 'N° off'), DOM panel (Rotation/Tilt/Angle readouts, PS/AP/SC/SSN window buttons, angle -/+ in 5° steps, horizontal rotation and vertical tilt sliders, ids kept). Shell builds it and drives B2's setPose; controls.setPreset(id) and onChange(listener) are ready for M1 (top View row) and B3 (echo image). A2 had merged, so no stub. Tests: tests/controls unit (all homes, range ends, full poses) + Playwright at 390x844 with real touch drags (7 tests; added to playwright.config testMatch). Review: 3 rounds; B4-1 (tilt/rock added hidden rotation) fixed; round 3 risk round on size and src/app files passed. Nit left: B4-2 duplicate .nearest rule in style.css. Merged in dffff71, main CI green."
     },
     "M1": {
       "title": "Join: linked views, presets, labels",
@@ -1258,7 +1260,7 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-15 16:19",
+  "updated": "2026-12-15 16:21",
   "hours": {
     "updated": "2026-12-15 15:46",
     "days": {
