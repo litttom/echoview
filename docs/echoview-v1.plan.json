@@ -620,7 +620,85 @@
         "Budget: whole scene ≤ 80k triangles and ≤ 60 draw calls; frame ≤ 33 ms under 4x CPU throttle at 390x844."
       ],
       "status": "active",
-      "sessions": ["local_36afbffd-5f4a-4dc3-b146-ed507d5b84e1"]
+      "sessions": ["local_36afbffd-5f4a-4dc3-b146-ed507d5b84e1"],
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-15 15:35",
+            "head": "7e04b5c460fd",
+            "verdict": "ready",
+            "summary": "The scene builds the A1 parts, a probe glyph and a translucent fan under one patient-frame group using only src/core maths (sectorOutline, planeFromPose, PATIENT_TO_THREE_MATRIX). Orbit and zoom go through the B1 gesture map, and the unit tests show the fan and probe follow C0 poses and that the static scene fits 80k triangles and 60 draw calls. Lint, typecheck and the 106 unit tests pass. The Playwright tests, including the throttled benchmark, could not run in this sandbox: Chromium is denied its Mach port at launch, so all 9 browser tests failed before loading a page. That is the sandbox, …",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/057060795926/scratchpad/review/B2/r1.json",
+            "report_sha": "63349fa2f8160f31",
+            "agent": "a24d08f5d7f7cbc88",
+            "in_session": "0067f2c8-5633-4495-9079-cec5175d8f72",
+            "head_time": "2026-12-15T15:33:06+01:00",
+            "branch": "claude/dreamy-margulis-fe31cc",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
+            "tree": "unchanged"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-15 15:37",
+            "head": "7e04b5c460fd",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "I checked each change outside the step's area. Each one is the smallest wiring the step needs and none is unsafe. The shell swaps the placeholder, which B1 had marked 'B2 replaces it', for mountScene, and SceneView keeps the placeholder's element/orbit/zoom surface. Playwright now looks in tests/ with explicit app/** and scene/** matches, and CI on 7e04b5c ran all 6 of B1's shell.spec tests plus the 3 scene specs (frame median 0.8 ms, 31 draw calls, 29,040 triangles). workers: 1 only serialises a 9-test e2e suite. The ?debug hook only puts the client-side shell object on window, which holds n…",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/057060795926/scratchpad/review/B2/r2.json",
+            "report_sha": "30fddeee953e902e",
+            "agent": "a64b4dcd6ed012cf1",
+            "in_session": "0067f2c8-5633-4495-9079-cec5175d8f72",
+            "head_time": "2026-12-15T15:33:06+01:00",
+            "branch": "claude/dreamy-margulis-fe31cc",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "B2-N1",
+            "severity": "Nit",
+            "path": "tests/scene/bench.spec.ts",
+            "line": 12,
+            "defect": "The benchmark reads 'frame <= 33 ms' in two ways the spec does not state: main-thread time only, and a median/p90 gate. Both are written down only in a test comment and a commit message.",
+            "failure": "B3 and G1 inherit the budget without knowing that the benchmark does not cover GPU fill cost. That cost is the likelier phone bottleneck: see-through layers, MSAA, and pixel ratio 2. CI shows SwiftShader raster near 161 ms, which is reported but not gated.",
+            "requirement": "Plan §2 performance budget; B2 done-when",
+            "note": "Still unanswered and unchanged. Suggest one line in plan §2 or the B2 step note recording both readings and naming GPU fill as G1's to check.",
+            "status": "open"
+          },
+          {
+            "id": "B2-N2",
+            "severity": "Nit",
+            "path": "tests/scene/bench.spec.ts",
+            "line": 98,
+            "defect": "The benchmark's triangle figure is renderer.info.render.triangles, which counts after frustum culling, so it is the triangles drawn in that frame, not the whole scene.",
+            "failure": "From some camera angles the benchmark would under-report against the whole-scene limit of 80k. The unit test 'scene budget' already checks the whole scene statically, so the budget itself is covered.",
+            "requirement": "Plan §2 budget (<= 80k triangles)",
+            "note": "Still unanswered and unchanged. Optional: label the figure 'drawn triangles', or point to the unit test.",
+            "status": "open"
+          }
+        ],
+        "state": "passed",
+        "head": "7e04b5c460fd",
+        "risk": [
+          {"rule": "diff_size", "text": "898 lines changed, over the 800 a change may bring in unseen"},
+          {
+            "rule": "outside_area",
+            "text": "changes files outside the step's area: playwright.config.ts, src/app/main.ts, src/app/scene-placeholder.ts, src/app/shell.ts"
+          }
+        ],
+        "risk_reviewed": [
+          "898 lines changed, over the 800 a change may bring in unseen",
+          "changes files outside the step's area: playwright.config.ts, src/app/main.ts, src/app/scene-placeholder.ts, src/app/shell.ts"
+        ]
+      }
     },
     "B3": {
       "title": "Echo image renderer",
@@ -948,7 +1026,7 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-15 15:14",
+  "updated": "2026-12-15 15:37",
   "hours": {
     "updated": "2026-12-15 15:10",
     "days": {
