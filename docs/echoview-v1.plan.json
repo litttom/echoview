@@ -17,7 +17,7 @@
     "app": {
       "label": "App and rendering",
       "color": 2,
-      "sessions": ["local_bcc5be38-9731-4342-ab20-cdcd4c84f6c0"]
+      "sessions": ["local_bcc5be38-9731-4342-ab20-cdcd4c84f6c0", "local_36afbffd-5f4a-4dc3-b146-ed507d5b84e1"]
     }
   },
   "head": ["AR1", "C0"],
@@ -612,7 +612,9 @@
       "source": "Plan §3 B2",
       "notes": [
         "Budget: whole scene ≤ 80k triangles and ≤ 60 draw calls; frame ≤ 33 ms under 4x CPU throttle at 390x844."
-      ]
+      ],
+      "status": "active",
+      "sessions": ["local_36afbffd-5f4a-4dc3-b146-ed507d5b84e1"]
     },
     "B3": {
       "title": "Echo image renderer",
@@ -940,7 +942,7 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-15 15:08",
+  "updated": "2026-12-15 15:14",
   "hours": {
     "updated": "2026-12-15 15:10",
     "days": {
