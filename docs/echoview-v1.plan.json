@@ -835,9 +835,15 @@
     "B3": {
       "title": "Echo image renderer",
       "stream": "app",
-      "deps": ["B2", "S1"],
+      "deps": [
+        "B2",
+        "S1"
+      ],
       "track": "full",
-      "area": ["src/slice/", "tests/slice/"],
+      "area": [
+        "src/slice/",
+        "tests/slice/"
+      ],
       "what": "Turn the slice into the 2D echo image: stylised shading (speckle, dark blood, bright valves), sector mask, screen convention from C0. B3 chooses the method (S1 polygons, or GPU clipping-plane caps) as long as the image is filled, labelled, pickable and correctly oriented; S1 stays the tested reference and source of labels.",
       "done_when": "Image matches S1's polygons on test poses; frame-time budget met in the throttled benchmark.",
       "notes": [
@@ -845,9 +851,105 @@
         "Budget: whole scene ≤ 80k triangles and ≤ 60 draw calls; frame ≤ 33 ms under 4x CPU throttle at 390x844."
       ],
       "source": "Plan §3 B3",
-      "views": ["render-perf"],
+      "views": [
+        "render-perf"
+      ],
       "status": "active",
-      "sessions": ["local_311c2113-7160-4ce9-ba3c-9c715fa4f050"]
+      "sessions": [
+        "local_311c2113-7160-4ce9-ba3c-9c715fa4f050"
+      ],
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-15 16:31",
+            "head": "e4efbc5ad9b3",
+            "verdict": "ready",
+            "summary": "The echo renderer maps S1's slice to the screen with C0's convention, shades and speckles it, masks it to the sector, labels and picks it, and follows the shell's single setPose; slicing runs in a worker with a main-thread fallback. npm run check is green (lint, typecheck, 345 unit tests); the browser tests could not launch Chromium in this sandbox (Mach port permission denied), so I relied on CI run 49575813803 for them. The two contested test corrections do not weaken a promised behaviour: the pixel test still requires more than 3 checked regions and every kept anchor to be pickable, and th…",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/760897362477/scratchpad/review/B3/r1.json",
+            "report_sha": "eca422a29dde7e1b",
+            "agent": "ae5bd99e94410cad5",
+            "in_session": "fbebed39-4875-4951-88b3-ab75d954ab7c",
+            "head_time": "2026-12-15T16:28:43+01:00",
+            "branch": "b3-echo-renderer",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-15 16:32",
+            "head": "e4efbc5ad9b3",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "Risk round. Size and every file outside the area checked: the change is 1138 insertions, of which about 390 are tests and about 120 are the step's own render-perf view data; the rest is a coherent renderer in src/slice. The three files outside the area are each needed by the step and safe: playwright.config.ts only adds tests/slice to the browser-test match so the step's browser tests run at all; echo-placeholder.ts is the placeholder B3 was meant to replace and nothing references it any more; shell.ts is minimal wiring (mount the echo, one setPose driving both views via a spread of the scene…",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/760897362477/scratchpad/review/B3/r2.json",
+            "report_sha": "817f999667e499e7",
+            "agent": "a823bea3f301b5c20",
+            "in_session": "fbebed39-4875-4951-88b3-ab75d954ab7c",
+            "head_time": "2026-12-15T16:28:43+01:00",
+            "branch": "b3-echo-renderer",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "B3-R1-1",
+            "severity": "Nit",
+            "path": "tests/slice/echo.spec.ts",
+            "line": 126,
+            "defect": "The comment still says 'the demo pose turned 90°' while the code rotates by 180°; the marker side is still checked only through the data-marker-side attribute, not the painted dot.",
+            "failure": "Misleading comment; a painter that drew the marker dot on the left would still pass this browser test.",
+            "requirement": "Spec §3 B3: oriented (marker right).",
+            "note": "No answer; code unchanged.",
+            "status": "open"
+          },
+          {
+            "id": "B3-R1-2",
+            "severity": "Nit",
+            "path": "tests/slice/image.test.ts",
+            "line": 40,
+            "defect": "Holes are still compared by count only, not mapped back and checked against S1's coordinates as the outer rings are.",
+            "failure": "A wrong mapping of hole rings would go unnoticed by the unit test.",
+            "requirement": "Done when the image matches S1's polygons on test poses.",
+            "note": "No answer; code unchanged.",
+            "status": "open"
+          },
+          {
+            "id": "B3-R1-3",
+            "severity": "Nit",
+            "path": "src/app/echo-placeholder.ts",
+            "line": 1,
+            "defect": "Commit 729f8ef (test-only by its message) deletes echo-placeholder.ts while shell.ts at that commit still imports it.",
+            "failure": "The intermediate commit does not typecheck, which hurts bisecting; the branch tip is fine.",
+            "requirement": "Commit hygiene.",
+            "note": "No answer; history unchanged. The deletion itself is intended and safe at the tip: no source, test or doc outside the plan's review record references the placeholder.",
+            "status": "open"
+          }
+        ],
+        "state": "passed",
+        "head": "e4efbc5ad9b3",
+        "risk": [
+          {
+            "rule": "diff_size",
+            "text": "1225 lines changed, over the 800 a change may bring in unseen"
+          },
+          {
+            "rule": "outside_area",
+            "text": "changes files outside the step's area: playwright.config.ts, src/app/echo-placeholder.ts, src/app/shell.ts"
+          }
+        ],
+        "risk_reviewed": [
+          "1225 lines changed, over the 800 a change may bring in unseen",
+          "changes files outside the step's area: playwright.config.ts, src/app/echo-placeholder.ts, src/app/shell.ts"
+        ]
+      }
     },
     "B4": {
       "title": "Probe controls",
