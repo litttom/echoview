@@ -44,7 +44,7 @@ export function mountScene(initialPose: ProbePose = DEMO_POSE): SceneView {
 
   let renderer: WebGLRenderer;
   try {
-    renderer = new WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' });
+    renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   } catch {
     host.textContent = '3D view needs WebGL';
     host.classList.add('no-webgl');
