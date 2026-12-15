@@ -7,7 +7,7 @@
     "core": {
       "label": "Coordination and integration",
       "color": 0,
-      "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9"]
+      "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9", "local_e0932e52-a15c-4ea3-9f5d-1fca1b29df62"]
     },
     "anat": {"label": "Anatomy and views", "color": 1},
     "app": {"label": "App and rendering", "color": 2}
@@ -427,7 +427,108 @@
       "what": "Minimal TypeScript + test tooling and src/core: the patient frame as a named right-handed convention (units, origin), one conversion to Three.js space, the ProbePose type and its parameters, plane-from-pose, plane-to-screen (sector apex top, index marker to screen right), and the part schema slicing relies on (id, label, colour, tissue vs blood, closed mesh, nesting such as wall around cavity). Also fixes the default sector angle and depth, and that v1 shows one static cardiac phase (end-diastole).",
       "done_when": "Tests pin the frame handedness, plane-from-pose and plane-to-screen on hand-worked cases; every later module imports these instead of defining its own.",
       "source": "Plan §3 C0",
-      "notes": ["From architect concern C2: the shared contracts had no owner."]
+      "notes": ["From architect concern C2: the shared contracts had no owner."],
+      "status": "active",
+      "sessions": ["local_e0932e52-a15c-4ea3-9f5d-1fca1b29df62"],
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-15 14:39",
+            "head": "06e2451218a8",
+            "verdict": "ready",
+            "summary": "C0 delivers every contract the step and spec (sections 2, 3 C0, 4 decision 1) ask for in src/core, behind one index, with no Three.js dependency. The red tests in tests/core are byte-identical to commit 6c34c46, npx tsc --noEmit is clean and npm test passes 42/42. I re-derived the hand-worked values and conventions independently: LPS handedness, the Three.js map (det +1, viewer on +Z sees the patient's left on screen right), clockwise rotation looking along the beam (+90 to patient left, -60 to right shoulder for PLAX), rock in plane towards the marker and tilt out of plane, and marker side o…",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/762353775982/scratchpad/review/C0/r1.json",
+            "report_sha": "6eebc69b3553770c",
+            "agent": "a0939b00f2d923ef3",
+            "in_session": "d43a398a-55a8-4e2d-94d9-1d788d6c100d",
+            "head_time": "2026-12-15T14:37:43+01:00",
+            "branch": "claude/awesome-borg-fb965d",
+            "base": "main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/awesome-borg-fb965d",
+            "tree": "unchanged"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-15 14:40",
+            "head": "06e2451218a8",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "Risk round on package.json, package-lock.json and size: the manifest adds only two devDependencies (typescript ^5.9.3, vitest ^3.2.7) and scripts for typecheck/test/check; the 1657-line lockfile is npm's generated tree for exactly those two (103 entries, all dev, all resolved from registry.npmjs.org with integrity hashes, install scripts only on esbuild and the optional fsevents, both standard for vite). The rest of the 2613 lines is src/core and its tests, which match the step; npm run check (tsc --noEmit plus 42 vitest tests) is green, npm ls reports no invalid or extraneous packages, and n…",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/762353775982/scratchpad/review/C0/r2.json",
+            "report_sha": "a7535e312e050034",
+            "agent": "ae339fd86656aaaa1",
+            "in_session": "d43a398a-55a8-4e2d-94d9-1d788d6c100d",
+            "head_time": "2026-12-15T14:37:43+01:00",
+            "branch": "claude/awesome-borg-fb965d",
+            "base": "main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/awesome-borg-fb965d",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "C0-1",
+            "severity": "Nit",
+            "path": "src/core/parts.ts",
+            "line": 69,
+            "defect": "An index array whose length is not a multiple of 3 is reported as 'index-out-of-range'; a positions array whose length is not a multiple of 3 is silently truncated by Math.floor.",
+            "failure": "A1 authors who see the trailing-index error get a misleading message. It still fails validation, so nothing bad gets through.",
+            "requirement": "Part schema validation (spec §3 C0).",
+            "note": "No answer; code unchanged. Consider a distinct 'bad-length' issue covering both arrays.",
+            "status": "open"
+          },
+          {
+            "id": "C0-2",
+            "severity": "Nit",
+            "path": "src/core/sector.ts",
+            "line": 31,
+            "defect": "planeFromPose trusts that beam and marker are unit length and orthogonal; a ProbePose literal bypasses makePose's normalisation.",
+            "failure": "A preset written as a literal with a non-unit beam yields scaled axes and a wrong normal, so slices and distances come out wrong silently.",
+            "requirement": "Plane-from-pose (spec §3 C0).",
+            "note": "No answer; doc-only mitigation remains. A2 could test that presets go through makePose, or ProbePose could be branded.",
+            "status": "open"
+          },
+          {
+            "id": "C0-3",
+            "severity": "Nit",
+            "path": "src/core/parts.ts",
+            "line": 79,
+            "defect": "checkMesh finds degenerate triangles by repeated index only; zero-area triangles with distinct indices and non-finite coordinates pass.",
+            "failure": "Such meshes pass validation; S1 must handle degenerate cuts anyway, so impact is low.",
+            "requirement": "Part schema validation (spec §3 C0).",
+            "note": "No answer; optional hardening for when A1 lands.",
+            "status": "open"
+          },
+          {
+            "id": "C0-4",
+            "severity": "Nit",
+            "path": "package.json",
+            "line": 8,
+            "defect": "engines.node is \">=20\", but the locked vite 7.3.8 (pulled in by vitest) declares node \"^20.19.0 || >=22.12.0\".",
+            "failure": "Someone on Node 20.0-20.18 or 22.0-22.11 is told the project supports their Node, then gets an engine warning or a vite start-up failure when running the tests.",
+            "requirement": "Minimal, working TS + vitest tooling (step C0).",
+            "note": "Tighten engines to \"^20.19.0 || >=22.12.0\" to match the dependency tree.",
+            "status": "new"
+          }
+        ],
+        "state": "passed",
+        "head": "06e2451218a8",
+        "risk": [
+          {"rule": "risky_path", "text": "changes package-lock.json under risky paths (**/package-lock.json)"},
+          {"rule": "risky_path", "text": "changes package.json under risky paths (**/package.json)"},
+          {"rule": "diff_size", "text": "2613 lines changed, over the 800 a change may bring in unseen"}
+        ],
+        "risk_reviewed": [
+          "2613 lines changed, over the 800 a change may bring in unseen",
+          "changes package-lock.json under risky paths (**/package-lock.json)",
+          "changes package.json under risky paths (**/package.json)"
+        ]
+      }
     },
     "S1": {
       "title": "Slice geometry core and debug page",
@@ -443,7 +544,7 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-15 14:27",
+  "updated": "2026-12-15 14:40",
   "hours": {
     "updated": "2026-12-15 14:27",
     "days": {
