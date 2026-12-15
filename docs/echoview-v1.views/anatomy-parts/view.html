@@ -1,0 +1,36 @@
+<div class="u-stack-y"></div>
+<script>
+export default (root, data, ui) => {
+  const box = root.querySelector(".u-stack-y");
+  const groups = [...new Set(data.parts.map((p) => p.group))];
+  const share = data.triangles / data.model_budget;
+  box.append(ui.kpis([
+    { label: "Parts", value: ui.num(data.part_count), sub: `${data.parts.filter((p) => p.kind === "blood").length} blood, ${data.parts.filter((p) => p.kind === "tissue").length} tissue`, color: 1 },
+    { label: "Triangles", value: ui.num(data.triangles), sub: `of ${ui.num(data.model_budget)} model budget (${ui.pct(share)})`, color: share <= 1 ? "ok" : "bad" },
+    { label: "Scene budget", value: ui.num(data.scene_budget), sub: `${ui.num(data.scene_budget - data.triangles)} left for probe, fan, labels`, color: 2 },
+    { label: "Schema problems", value: ui.num(data.schema_problems), sub: "closed, outward, labelled, coloured", color: data.schema_problems === 0 ? "ok" : "bad" },
+  ]));
+  box.append(ui.h("div", { class: "u-h" }, "Triangles per group"));
+  box.append(ui.bars(groups.map((g, i) => {
+    const ps = data.parts.filter((p) => p.group === g);
+    return {
+      label: g,
+      value: ps.reduce((n, p) => n + p.triangles, 0),
+      color: i + 1,
+      note: `${ps.length} parts`,
+      detail: { eyebrow: "Group", title: g, text: ps.map((p) => p.label).join(", "), facts: [["Parts", ui.num(ps.length)], ["Triangles", ui.num(ps.reduce((n, p) => n + p.triangles, 0))]] },
+    };
+  }), { format: (v) => ui.num(v), sort: true }));
+  box.append(ui.h("div", { class: "u-h" }, "Every part"));
+  box.append(ui.table({
+    columns: [
+      { key: "label", label: "Part" },
+      { key: "id", label: "Id" },
+      { key: "kind", label: "Kind" },
+      { key: "group", label: "Group" },
+      { key: "triangles", label: "Triangles", align: "right", format: (v) => ui.num(v) },
+    ],
+    rows: data.parts,
+  }));
+};
+</script>

@@ -1,0 +1,133 @@
+# Anatomy model (v1)
+
+The heart and chest EchoView slices and renders: a **stylised parametric
+model** built in code (`src/anatomy/`), not an imported mesh (plan §5,
+decision A1·anatomy). One static phase, **end-diastole** (`CARDIAC_PHASE`),
+in the shared patient frame of `src/core` (DICOM LPS, mm, origin on the
+anterior skin at the xiphisternal junction, midline).
+
+- **Model:** `buildHeartModel()` from `src/anatomy` returns 37 `Part`s
+  (id, label, colour, `tissue`/`blood`, `inside`, closed mesh). Deterministic,
+  built once (~0.5 s, mostly the pericardium envelope) and cached.
+- **Test page:** `npx vite`, then open `/src/anatomy/viewer.html` (plain
+  WebGL, drag to orbit, pinch or wheel to zoom, parts on and off).
+- **Tests:** `tests/anatomy/` (part schema, closed meshes, nesting, blood
+  pools, chirality, sizes, triangle budget).
+- **Plan view:** `anatomy-parts`, data from
+  `npx vite-node src/anatomy/report-cli.ts`.
+
+## Parts
+
+| Group | Parts (ids) |
+|---|---|
+| Chambers | `lv-wall`/`lv-cavity`, `rv-wall`/`rv-cavity`, `la-wall`/`la-cavity`, `ra-wall`/`ra-cavity` |
+| Great vessels and veins | `aorta-*` (root with sinuses, ascending, arch, descending to the diaphragm), `rvot-*` (RV outflow tract), `pa-*` (pulmonary trunk), `rpa-*`, `lpa-*`, `svc-*`, `ivc-*`; each a `-wall` (tissue) and `-lumen` (blood) |
+| Valves | `mitral-anterior-leaflet`, `mitral-posterior-leaflet`, `tricuspid-valve` (open, end-diastole), `aortic-valve`, `pulmonary-valve` (closed) |
+| Septa and papillary muscles | `iv-septum`, `ia-septum`, `papillary-anterolateral`, `papillary-posteromedial` |
+| Pericardium and chest | `pericardium` (a 2 mm hollow sac), `chest` (torso, the root part), `sternum`, `lung-left`, `lung-right`, `liver` |
+
+## How slices are painted
+
+The model is built for the slicer's painting order (`drawOrder`: shallower
+nesting first, ties in list order):
+
+1. `chest` (depth 0), then everything `inside: 'chest'` (depth 1): lungs,
+   liver, pericardium, then all walls, then the septa, which paint over the
+   walls they lie in.
+2. Cavities and lumens (depth 2, `inside` their wall) paint over all tissue.
+3. Valves and papillary muscles (depth 3, `inside` the blood they sit in)
+   paint last.
+
+Walls are solid bodies, not hollow shells: a cut through a wall and its
+cavity shows the wall as the ring the cavity leaves uncovered. Where two
+chambers meet at an open valve (LA to LV, RA to RV) or a vessel leaves a
+chamber (LV to aorta, RV to RVOT to pulmonary trunk), the upstream wall and
+blood poke a few mm into the downstream chamber, so the blood pools join and
+no wall is left across the orifice. Tests check that each `inside` part lies
+within its parent, and that blood pools touch only at those listed
+connections (`BLOOD_CONNECTIONS`).
+
+## Geometry and sizes (adult, end-diastole)
+
+Built in a cardiac frame (`cardiac(t, s, w)`): `t` along the LV long axis
+from the mitral plane to the apex (left, anterior, inferior), `s` towards
+the septum and RV (right, anterior), `w` the third axis (mostly superior).
+
+| Structure | Model | Reference (normal adult) |
+|---|---|---|
+| LV internal diameter | 46 mm | LVIDd 42-58 mm (men), 38-52 mm (women) [1] |
+| LV wall | 8.5-9 mm | septum and posterior wall 6-10 mm (men) [1] |
+| LV length, mitral plane to endocardial apex | 82 mm | ~ 70-90 mm in apical 4-chamber [1] |
+| RV basal width | ~ 31 mm crescent depth, wraps ±80° round the septum | RV basal diameter 25-41 mm [1] |
+| Tricuspid offset | tricuspid annulus 6-7 mm towards the apex from the mitral | apical displacement < 8 mm/m² normal [2] |
+| Aortic annulus / sinuses (lumen) | 22 mm / 31 mm | annulus 20-26 mm; sinuses 31-37 mm (men) [1] |
+| Ascending aorta, arch, descending (lumen) | 27-28 / 25-26 / 20-22 mm | ascending < 37 mm [1] |
+| Left atrium | ellipsoid 42 × 38 × 40 mm | LA AP diameter 27-40 mm [1] |
+| Right atrium | ellipsoid 46 × 42 × 42 mm | RA minor axis ~ 30-45 mm [1] |
+| Pulmonary trunk (lumen) | 21-22 mm | ~ 15-29 mm [3] |
+| IVC / SVC | 22 / 20 mm outer, 19 / 17 mm lumen | IVC ≤ 21 mm [1] |
+| Pericardium | 2 mm sac, ~ 3 mm off the chambers | normal pericardium 1-2 mm [3] |
+
+Position: mitral-plane centre at (20, 88, 62) mm; LV apex at about
+(71, 32, 11) mm, behind the 5th intercostal space at the mid-clavicular
+line; aortic valve near the left sternal border, behind the 3rd
+intercostal space; the right atrium right of the sternum. Chirality is
+tested on the meshes: LV left of and posterior to the RV, apex left /
+anterior / inferior, aortic valve right of, posterior to and below the
+pulmonary valve, the arteries crossing, LA most posterior, RA right of LA,
+SVC from above and IVC from below, descending aorta left of the midline and
+behind the LA.
+
+## Simplifications
+
+- **Shapes are stylised:** the LV is a half-prolate body on a short
+  cylinder; the RV is a crescent swept along the LV axis; the atria are
+  ellipsoids; vessels are round tubes on smooth centrelines. Trabeculae,
+  moderator band, chordae, atrial appendages, pulmonary veins, coronary
+  arteries and sinus, and the fossa ovalis are left out.
+- **Valves are simple sheets:** the mitral leaflets are two open funnel
+  sectors, the tricuspid one open funnel (300° of the annulus, no separate
+  leaflets), the aortic and pulmonary valves each one shallow closed dome
+  (no separate cusps or commissures).
+- **Septa are separate plates** over the walls: the interventricular septum
+  is the septal sector of the LV wall; the interatrial septum a disc between
+  the atria.
+- **The pericardium** is a star-shaped envelope of the four chambers
+  (3 mm out, 2 mm thick); the great vessels pass through it, with no
+  reflections or sinuses.
+- **The chest** is a smooth torso (330 × 230 mm section) with a sternum,
+  two lung ellipsoids and a liver; no ribs, spine, diaphragm or skin layers.
+  The lungs are placed lateral to the heart and do not cover the windows.
+- **One phase:** end-diastole only (mitral and tricuspid open, aortic and
+  pulmonary closed).
+- **Sizes** are typical normal adult values, not one person; A2 may adjust
+  the model once its view slices are compared with the guideline.
+
+## Triangle budget
+
+Whole scene ≤ 80 000 triangles (plan §2). The model's own budget is
+**60 000** (`MODEL_TRIANGLE_BUDGET`), leaving 20 000 for the probe, the
+scan-plane fan, labels and anything else B2 adds. The model uses about
+43 000 (tested). Each part is one mesh, so one draw call each: 37 parts, under
+the 60-draw-call budget, but B2 should merge or skip see-through context parts
+if it needs calls back.
+
+## Sources and licences
+
+Nothing is imported: no meshes, images or data files from elsewhere; all
+geometry is generated by the code in `src/anatomy/`, which is the project's
+own. Dimensions and relations come from:
+
+1. Lang RM, Badano LP, Mor-Avi V, et al. *Recommendations for cardiac
+   chamber quantification by echocardiography in adults: an update from the
+   American Society of Echocardiography and the European Association of
+   Cardiovascular Imaging.* J Am Soc Echocardiogr 2015;28:1-39.
+2. Mitchell C, Rahko PS, Blauwet LA, et al. *Guidelines for performing a
+   comprehensive transthoracic echocardiographic examination in adults:
+   recommendations from the American Society of Echocardiography.*
+   J Am Soc Echocardiogr 2019;32:1-64 (the plan's correctness reference).
+3. Standard anatomy texts (relations of the great vessels, pericardium and
+   mediastinum), used for qualitative placement only.
+
+No text, figures or tables are copied from these sources; only published
+normal ranges are cited.

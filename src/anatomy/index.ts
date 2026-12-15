@@ -1,0 +1,44 @@
+/**
+ * EchoView anatomy (plan step A1): the stylised parametric heart and chest
+ * as `src/core` parts. `buildHeartModel()` is the model; everything else is
+ * for tests, tools and view presets. See docs/anatomy.md.
+ */
+export {
+  buildHeartModel,
+  triangleCount,
+  cardiac,
+  LV_BASE,
+  LV_AXIS,
+  SEPTAL,
+  CARDIAC_W,
+  MITRAL_CENTRE,
+  TRICUSPID_CENTRE,
+  AORTIC_VALVE,
+  PULMONARY_VALVE,
+} from './heart';
+export { pointInMesh, verticesInside, vertexCentroid, bounds } from './geometry';
+
+/**
+ * Triangle budget of the anatomy model. The whole scene must stay within
+ * 80 000 triangles (plan §2); the model may use 60 000, leaving 20 000 for
+ * the probe, scan-plane fan, labels and anything B2 adds.
+ */
+export const MODEL_TRIANGLE_BUDGET = 60_000;
+export const SCENE_TRIANGLE_BUDGET = 80_000;
+
+/**
+ * Blood pools that are meant to join (a valve or a vessel opening). Any
+ * other pair of blood parts must stay apart.
+ */
+export const BLOOD_CONNECTIONS: readonly (readonly [string, string])[] = [
+  ['la-cavity', 'lv-cavity'],
+  ['lv-cavity', 'aorta-lumen'],
+  ['ra-cavity', 'rv-cavity'],
+  ['rv-cavity', 'rvot-lumen'],
+  ['rvot-lumen', 'pa-lumen'],
+  ['pa-lumen', 'rpa-lumen'],
+  ['pa-lumen', 'lpa-lumen'],
+  ['rpa-lumen', 'lpa-lumen'], // they meet at the bifurcation
+  ['svc-lumen', 'ra-cavity'],
+  ['ivc-lumen', 'ra-cavity'],
+];

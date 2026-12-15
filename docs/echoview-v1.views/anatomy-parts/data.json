@@ -1,0 +1,305 @@
+{
+ "parts": [
+  {
+   "id": "chest",
+   "label": "Chest wall",
+   "kind": "tissue",
+   "group": "Pericardium and chest",
+   "triangles": 3920,
+   "vertices": 1962
+  },
+  {
+   "id": "sternum",
+   "label": "Sternum",
+   "kind": "tissue",
+   "group": "Pericardium and chest",
+   "triangles": 416,
+   "vertices": 210
+  },
+  {
+   "id": "lung-right",
+   "label": "Right lung",
+   "kind": "tissue",
+   "group": "Pericardium and chest",
+   "triangles": 1064,
+   "vertices": 534
+  },
+  {
+   "id": "lung-left",
+   "label": "Left lung",
+   "kind": "tissue",
+   "group": "Pericardium and chest",
+   "triangles": 1064,
+   "vertices": 534
+  },
+  {
+   "id": "liver",
+   "label": "Liver",
+   "kind": "tissue",
+   "group": "Pericardium and chest",
+   "triangles": 952,
+   "vertices": 478
+  },
+  {
+   "id": "pericardium",
+   "label": "Pericardium",
+   "kind": "tissue",
+   "group": "Pericardium and chest",
+   "triangles": 3024,
+   "vertices": 1516
+  },
+  {
+   "id": "lv-wall",
+   "label": "Left ventricular wall",
+   "kind": "tissue",
+   "group": "Chambers",
+   "triangles": 2080,
+   "vertices": 1042
+  },
+  {
+   "id": "rv-wall",
+   "label": "Right ventricular wall",
+   "kind": "tissue",
+   "group": "Chambers",
+   "triangles": 1844,
+   "vertices": 924
+  },
+  {
+   "id": "la-wall",
+   "label": "Left atrial wall",
+   "kind": "tissue",
+   "group": "Chambers",
+   "triangles": 952,
+   "vertices": 478
+  },
+  {
+   "id": "ra-wall",
+   "label": "Right atrial wall",
+   "kind": "tissue",
+   "group": "Chambers",
+   "triangles": 952,
+   "vertices": 478
+  },
+  {
+   "id": "aorta-wall",
+   "label": "Aorta wall",
+   "kind": "tissue",
+   "group": "Great vessels and veins",
+   "triangles": 3640,
+   "vertices": 1822
+  },
+  {
+   "id": "rvot-wall",
+   "label": "Right ventricular outflow tract wall",
+   "kind": "tissue",
+   "group": "Great vessels and veins",
+   "triangles": 756,
+   "vertices": 380
+  },
+  {
+   "id": "pa-wall",
+   "label": "Pulmonary artery wall",
+   "kind": "tissue",
+   "group": "Great vessels and veins",
+   "triangles": 1116,
+   "vertices": 560
+  },
+  {
+   "id": "rpa-wall",
+   "label": "Right pulmonary artery wall",
+   "kind": "tissue",
+   "group": "Great vessels and veins",
+   "triangles": 756,
+   "vertices": 380
+  },
+  {
+   "id": "lpa-wall",
+   "label": "Left pulmonary artery wall",
+   "kind": "tissue",
+   "group": "Great vessels and veins",
+   "triangles": 644,
+   "vertices": 324
+  },
+  {
+   "id": "svc-wall",
+   "label": "Superior vena cava wall",
+   "kind": "tissue",
+   "group": "Great vessels and veins",
+   "triangles": 800,
+   "vertices": 402
+  },
+  {
+   "id": "ivc-wall",
+   "label": "Inferior vena cava wall",
+   "kind": "tissue",
+   "group": "Great vessels and veins",
+   "triangles": 800,
+   "vertices": 402
+  },
+  {
+   "id": "iv-septum",
+   "label": "Interventricular septum",
+   "kind": "tissue",
+   "group": "Septa and papillary muscles",
+   "triangles": 1136,
+   "vertices": 570
+  },
+  {
+   "id": "ia-septum",
+   "label": "Interatrial septum",
+   "kind": "tissue",
+   "group": "Septa and papillary muscles",
+   "triangles": 416,
+   "vertices": 210
+  },
+  {
+   "id": "lv-cavity",
+   "label": "Left ventricle",
+   "kind": "blood",
+   "group": "Chambers",
+   "triangles": 2080,
+   "vertices": 1042
+  },
+  {
+   "id": "rv-cavity",
+   "label": "Right ventricle",
+   "kind": "blood",
+   "group": "Chambers",
+   "triangles": 1844,
+   "vertices": 924
+  },
+  {
+   "id": "la-cavity",
+   "label": "Left atrium",
+   "kind": "blood",
+   "group": "Chambers",
+   "triangles": 952,
+   "vertices": 478
+  },
+  {
+   "id": "ra-cavity",
+   "label": "Right atrium",
+   "kind": "blood",
+   "group": "Chambers",
+   "triangles": 952,
+   "vertices": 478
+  },
+  {
+   "id": "aorta-lumen",
+   "label": "Aorta",
+   "kind": "blood",
+   "group": "Great vessels and veins",
+   "triangles": 3640,
+   "vertices": 1822
+  },
+  {
+   "id": "rvot-lumen",
+   "label": "Right ventricular outflow tract",
+   "kind": "blood",
+   "group": "Great vessels and veins",
+   "triangles": 756,
+   "vertices": 380
+  },
+  {
+   "id": "pa-lumen",
+   "label": "Pulmonary artery",
+   "kind": "blood",
+   "group": "Great vessels and veins",
+   "triangles": 1116,
+   "vertices": 560
+  },
+  {
+   "id": "rpa-lumen",
+   "label": "Right pulmonary artery",
+   "kind": "blood",
+   "group": "Great vessels and veins",
+   "triangles": 756,
+   "vertices": 380
+  },
+  {
+   "id": "lpa-lumen",
+   "label": "Left pulmonary artery",
+   "kind": "blood",
+   "group": "Great vessels and veins",
+   "triangles": 644,
+   "vertices": 324
+  },
+  {
+   "id": "svc-lumen",
+   "label": "Superior vena cava",
+   "kind": "blood",
+   "group": "Great vessels and veins",
+   "triangles": 800,
+   "vertices": 402
+  },
+  {
+   "id": "ivc-lumen",
+   "label": "Inferior vena cava",
+   "kind": "blood",
+   "group": "Great vessels and veins",
+   "triangles": 800,
+   "vertices": 402
+  },
+  {
+   "id": "mitral-anterior-leaflet",
+   "label": "Anterior mitral leaflet",
+   "kind": "tissue",
+   "group": "Valves",
+   "triangles": 304,
+   "vertices": 154
+  },
+  {
+   "id": "mitral-posterior-leaflet",
+   "label": "Posterior mitral leaflet",
+   "kind": "tissue",
+   "group": "Valves",
+   "triangles": 304,
+   "vertices": 154
+  },
+  {
+   "id": "tricuspid-valve",
+   "label": "Tricuspid valve",
+   "kind": "tissue",
+   "group": "Valves",
+   "triangles": 304,
+   "vertices": 154
+  },
+  {
+   "id": "aortic-valve",
+   "label": "Aortic valve",
+   "kind": "tissue",
+   "group": "Valves",
+   "triangles": 596,
+   "vertices": 300
+  },
+  {
+   "id": "pulmonary-valve",
+   "label": "Pulmonary valve",
+   "kind": "tissue",
+   "group": "Valves",
+   "triangles": 596,
+   "vertices": 300
+  },
+  {
+   "id": "papillary-anterolateral",
+   "label": "Anterolateral papillary muscle",
+   "kind": "tissue",
+   "group": "Septa and papillary muscles",
+   "triangles": 252,
+   "vertices": 128
+  },
+  {
+   "id": "papillary-posteromedial",
+   "label": "Posteromedial papillary muscle",
+   "kind": "tissue",
+   "group": "Septa and papillary muscles",
+   "triangles": 252,
+   "vertices": 128
+  }
+ ],
+ "part_count": 37,
+ "triangles": 43280,
+ "model_budget": 60000,
+ "scene_budget": 80000,
+ "schema_problems": 0
+}
