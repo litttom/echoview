@@ -301,7 +301,7 @@
           "answer": {"choice": "GitHub Pages, repo made public", "by": "page", "on": "2026-12-15 14:26"}
         }
       ],
-      "status": "active",
+      "status": "done",
       "notes": [
         "Decisions answered on the page 2026-12-15; forwarded to local_cf50fa50-3622-4257-a251-e3c367daa9b9.",
         "User decision: GitHub Pages; B1 makes the repo litttom/echoview public (gh repo edit --visibility public --accept-visibility-change-consequences) when it sets up the deploy. Nothing secret may be committed."
@@ -432,7 +432,9 @@
           "changes package.json under risky paths (**/package.json)"
         ]
       },
-      "sessions": ["local_bcc5be38-9731-4342-ab20-cdcd4c84f6c0"]
+      "sessions": ["local_bcc5be38-9731-4342-ab20-cdcd4c84f6c0"],
+      "outcome": "Vite+Three.js phone shell, gesture map, CI (lint/typecheck/tests/390x844 Playwright), Pages live; repo now public",
+      "outcome_detail": "Shell in src/app (toggle rows, main view + inset that swaps on tap, controls panel with Rotation/Tilt readouts and horizontal/vertical sliders, disclaimer); gesture map in src/app/gestures.ts and plan doc §3 B1. CI: .github/workflows/ci.yml. Pages (Actions source): https://litttom.github.io/echoview/ serves main, /preview/ serves the preview branch (main until it exists); deploys always run on main, a push to preview dispatches them (preview-dispatch.yml); version.txt names the commits. Repo litttom/echoview made public (history scanned: no secrets; author email and local paths in plan JSON are visible). Review: 3 rounds (R1 deploy-from-preview fixed; R3 risk round). Follow-ups: Nit B1-R3-1 scope pages:write/id-token:write to the deploy job and persist-credentials:false; outside: plan JSON records absolute local paths (B1-R3-2); debug/README.md line 10 says Vite is not yet a devDependency (now it is). Merged at 4616ce9."
     },
     "B2": {
       "title": "3D scene with probe and fan",
@@ -773,7 +775,7 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-15 14:56",
+  "updated": "2026-12-15 15:06",
   "hours": {
     "updated": "2026-12-15 14:57",
     "days": {
