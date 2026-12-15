@@ -2,12 +2,14 @@ import { viewAction, type Content, type Slot } from './gestures';
 import { bindPointer } from './pointer';
 import { createEchoPlaceholder } from './echo-placeholder';
 import { mountScene, type SceneView } from '../scene';
+import { createProbeControls, ProbeControlModel, type ProbeControls } from '../controls';
+import { viewPresets } from '../views';
 
 /**
  * The phone-first app shell, laid out like AngioView: toggle rows on top, a
  * main view with a small inset in its corner, and a controls panel with large
- * angle readouts, a horizontal and a vertical slider. Content is placeholder;
- * later steps fill the regions (ids below are the contract with them).
+ * angle readouts, a horizontal and a vertical slider (B4, `src/controls`). Later
+ * steps fill the other regions (ids below are the contract with them).
  */
 
 const PRESETS = ['PLAX', 'PSAX', 'A4C', 'A2C', 'SC4C', 'SSN'] as const;
@@ -42,6 +44,8 @@ export interface Shell {
   swap(): void;
   /** The 3D scene (B2). */
   readonly scene: SceneView;
+  /** The probe controls (B4); their pose drives the scene. */
+  readonly controls: ProbeControls;
 }
 
 export function mountShell(root: HTMLElement): Shell {
@@ -93,37 +97,13 @@ export function mountShell(root: HTMLElement): Shell {
   wire(echo, 'echo');
   wire(scene.element, 'scene');
 
-  const readout = (id: string, label: string): HTMLElement =>
-    el('div', { class: 'readout' }, el('span', { class: 'readout-label' }, label), el('output', { id, class: 'readout-value' }, '0°'));
-  const rotation = el('input', {
-    id: 'slider-rotation', type: 'range', min: '-180', max: '180', step: '1', value: '0', 'aria-label': 'Rotation',
-  });
-  const tilt = el('input', {
-    id: 'slider-tilt', type: 'range', min: '-60', max: '60', step: '1', value: '0', 'aria-label': 'Tilt', class: 'vertical',
-  });
-  const controls = el(
-    'section',
-    { id: 'controls', 'data-region': 'controls' },
-    el(
-      'div',
-      { class: 'controls-main' },
-      el('div', { class: 'readouts' }, readout('readout-rotation', 'Rotation'), readout('readout-tilt', 'Tilt')),
-      el('div', { class: 'nearest' }, el('span', { class: 'readout-label' }, 'Nearest view'), el('strong', { id: 'nearest-view' }, 'PLAX')),
-      rotation,
-    ),
-    el('div', { class: 'tilt-wrap' }, tilt),
-  );
-  const bindReadout = (input: HTMLInputElement, outId: string): void => {
-    const out = controls.querySelector<HTMLOutputElement>(`#${outId}`);
-    input.addEventListener('input', () => {
-      if (out) out.value = `${input.value}°`;
-    });
-  };
-  bindReadout(rotation, 'readout-rotation');
-  bindReadout(tilt, 'readout-tilt');
+  const presets = viewPresets();
+  const controls = createProbeControls(new ProbeControlModel(presets, 'plax'), presets);
+  scene.setPose(controls.pose());
+  controls.onChange((pose) => scene.setPose(pose));
 
   const footer = el('footer', { id: 'disclaimer' }, 'Educational aid only. Not for clinical use.');
 
-  root.replaceChildren(toggles, viewArea, controls, footer);
-  return { mainContent: () => content, swap, scene };
+  root.replaceChildren(toggles, viewArea, controls.element, footer);
+  return { mainContent: () => content, swap, scene, controls };
 }

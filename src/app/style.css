@@ -143,8 +143,8 @@ body {
 }
 .readouts {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
 }
 .readout {
   display: grid;
@@ -156,7 +156,7 @@ body {
   letter-spacing: 0.04em;
 }
 .readout-value {
-  font-size: 34px;
+  font-size: 28px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
@@ -169,6 +169,36 @@ body {
 .nearest strong {
   font-size: 16px;
   color: var(--accent);
+}
+.nearest-off {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.nearest {
+  align-items: center;
+}
+.rock-steps {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+button.step {
+  width: var(--tap);
+  height: var(--tap);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 22px;
+  font-weight: 700;
+}
+button.step:disabled {
+  opacity: 0.4;
+}
+.seg.windows button {
+  min-height: var(--tap);
 }
 input[type='range'] {
   width: 100%;
