@@ -4,7 +4,7 @@ import { buildHeartModel } from '../../src/anatomy';
 import { sliceParts, type Slice } from '../../src/slice/geometry';
 import { VIEW_IDS, viewPresets, type ViewId } from '../../src/views';
 import { QUESTION_KINDS, buildDeck, checkTap, pointOnPart, quizData, tapQuestion, quizView, type Question } from '../../src/quiz';
-import { QUIZ_LENGTH } from '../../src/app/quiz';
+import { quizLength } from '../../src/app/quiz';
 
 /**
  * Step Q1 in the browser at 390x844: the quiz opens from the echo view,
@@ -80,7 +80,7 @@ function coveringSeeds(): number[] {
   const want = new Set(VIEW_IDS.flatMap((v) => QUESTION_KINDS.map((k) => `${v}:${k}`)));
   const seeds: number[] = [];
   for (let seed = 1; want.size > 0 && seed < 200; seed++) {
-    const got = buildDeck(data, { seed, length: QUIZ_LENGTH }).map((q) => `${q.viewId}:${q.kind}`);
+    const got = buildDeck(data, { seed, length: quizLength(data) }).map((q) => `${q.viewId}:${q.kind}`);
     if (got.some((k) => want.has(k))) {
       seeds.push(seed);
       for (const k of got) want.delete(k);
@@ -124,7 +124,7 @@ for (const seed of coveringSeeds()) {
   test(`quiz with seed ${seed}: every question answered on screen, right and wrong, matches the engine`, async ({ page }) => {
     test.setTimeout(90_000);
     const errors = await open(page, seed);
-    const expected = buildDeck(data, { seed, length: QUIZ_LENGTH });
+    const expected = buildDeck(data, { seed, length: quizLength(data) });
     await page.locator('#quiz-open').tap();
     let right = 0;
     for (let i = 0; i < expected.length; i++) {

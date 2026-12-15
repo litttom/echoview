@@ -6,6 +6,7 @@ import {
   buildDeck,
   checkAnswer,
   emptyScore,
+  lowerFirst,
   weakest,
   type AnswerResult,
   type Question,
@@ -59,7 +60,7 @@ export interface QuizPanelState {
 }
 
 /** Questions per quiz: one round, every preset once. */
-export const QUIZ_LENGTH = 12;
+export const quizLength = (data: QuizData): number => data.views.length;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -68,9 +69,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string,
   return e;
 }
 
-const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
-
-export function createQuizPanel(data: QuizData, host: QuizHost, length = Math.min(QUIZ_LENGTH, data.views.length * 3)): QuizPanel {
+export function createQuizPanel(data: QuizData, host: QuizHost, length = quizLength(data)): QuizPanel {
   const progress = el('span', { id: 'quiz-progress' });
   const scoreLine = el('span', { id: 'quiz-score' });
   const exit = el('button', { type: 'button', id: 'quiz-exit', class: 'quiz-small' }, 'Exit quiz');

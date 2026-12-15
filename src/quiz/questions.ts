@@ -68,7 +68,7 @@ export function shuffled<T>(items: readonly T[], rand: () => number): T[] {
 }
 
 /** "Left ventricle" -> "left ventricle" in a sentence; leaves acronyms ("LV cavity", "IVC") alone. */
-const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+export const lowerFirst = (s: string): string => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 
 /** The view, by id; throws for an id the data lacks. */
 export function quizView(data: QuizData, id: ViewId): QuizView {
