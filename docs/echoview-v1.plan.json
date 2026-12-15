@@ -1230,7 +1230,7 @@
           "answer": {"choice": "Yes, in v1", "by": "page", "on": "2026-12-15 14:25"}
         }
       ],
-      "status": "active",
+      "status": "done",
       "notes": [
         "Decisions answered on the page 2026-12-15; forwarded to local_cf50fa50-3622-4257-a251-e3c367daa9b9.",
         "User decision: quiz is in v1.",
@@ -1336,7 +1336,9 @@
           "1283 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: src/app/quiz.ts, src/app/shell.ts, src/app/style.css, src/slice/paint.ts, src/slice/view.ts, tests/app/quiz.spec.ts"
         ]
-      }
+      },
+      "outcome": "Quiz mode on main and preview: tap/name structure and which-view questions from preset+label data, every preset, 390x844",
+      "outcome_detail": "src/quiz (engine, UI-independent): quizData from presets' expected parts and model labels only; seeded deck of tap / name / view questions (every view once per round, kind rotated by seed), confusability-tiered distractors, tap checking on the shown S1 slice via pickRegion with a 3 mm tolerance, pointOnPart, scoring with per-view/structure tallies. src/app: Quiz button over the echo image opens a 12-question panel in the controls' place; while asking, the View row, readouts, labels, 3D inset and caption are hidden; afterwards the target is highlighted and named. src/slice gained EchoView.planeAt/screenAt and a highlightLabel paint option. Tests: 20 vitest, 4 Playwright at 390x844 (three seeded decks cover every preset x kind, right and wrong answers, cross-checked against the engine). Review: 2 rounds (2 = risk round on size and files outside src/quiz), 0 Important; 2 Nits fixed; Nits left: tolerance applies to large targets too, data-ready marker stays set after Exit and a new quiz. Merged in cd09327, pushed to main and preview, CI and Pages green."
     },
     "G1": {
       "title": "Clinical review by first user",
@@ -1596,7 +1598,7 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-15 17:22",
+  "updated": "2026-12-15 17:26",
   "hours": {
     "updated": "2026-12-15 17:09",
     "days": {
