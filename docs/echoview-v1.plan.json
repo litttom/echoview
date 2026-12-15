@@ -556,7 +556,7 @@
       "done_when": "Tests on known planes give the expected polygons; the debug page shows any pose's slice; A1 and A2 can look at their slices while they work.",
       "source": "Plan §3 S1",
       "notes": ["From architect concern C1: slices must be visible before presets are written."],
-      "status": "active",
+      "status": "done",
       "sessions": ["local_033442c1-ad63-4c10-87ed-9508fbe3705a"],
       "review": {
         "rounds": [
@@ -639,7 +639,9 @@
           {"rule": "diff_size", "text": "1297 lines changed, over the 800 a change may bring in unseen"}
         ],
         "risk_reviewed": ["1297 lines changed, over the 800 a change may bring in unseen"]
-      }
+      },
+      "outcome": "Slice geometry core in src/slice/geometry (plane + closed parts -> labelled polygons in sector coordinates) and debug page in debug/, 22 tests",
+      "outcome_detail": "sliceMesh/sliceParts give polygons with outer rings CCW in (lateral, depth) and holes CW, nested by containment parity; vertices within 1e-7 mm count as on the normal side, so cuts through vertices/edges are exact and sliver-free, touching planes give nothing. Regions follow drawOrder, carry id/label/colour/kind and a label anchor that avoids parts inside them; pickRegion gives the topmost part; open meshes warn instead of throwing. Debug page: npx vite debug, test solids now, src/anatomy/index.ts (first export that is or returns Part[]) once A1 lands, pose in the URL hash. Review: 2 rounds (round 2 the risk round on size), both passed with 0 Important; Nits left: vite not a declared devDependency (B1), debug/ not in npm run check (separate tsc -p debug)."
     }
   },
   "views": "docs/echoview-v1.views/views.json",
