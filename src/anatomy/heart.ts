@@ -62,6 +62,13 @@ const MV_CENTRE_CARDIAC = [0, -7, -5] as const;
 /** Centre of the mitral annulus. */
 export const MITRAL_CENTRE: Vec3 = cardiac(...MV_CENTRE_CARDIAC);
 const MV_RADIUS = 14.5;
+/**
+ * Start angle (degrees about the LV axis from SEPTAL) of the anterior mitral
+ * leaflet's 125° sector: centred on the aortic valve, which it is continuous
+ * with (aorto-mitral continuity). The posterior leaflet takes the opposite
+ * 195°, with 10° commissures between them. Set by A2 from the PLAX and A3C slices.
+ */
+const AML_FROM = -99;
 
 /** RV crescent: from t = 6 (tricuspid offset below the mitral plane) to t = 68. */
 const RV_T0 = 6;
@@ -104,6 +111,14 @@ const LA_R: readonly [number, number, number] = [21, 19, 20];
 /** Right atrium: over the tricuspid annulus, right of the left atrium. */
 const RA_FRAME = axisFrame(add(TRICUSPID_CENTRE, add(scale(LV_AXIS, -21), scale(SEPTAL, 3))), LV_AXIS, SEPTAL);
 const RA_R: readonly [number, number, number] = [23, 21, 21];
+
+/** Chamber centres and vessel centrelines, landmarks for the view presets (A2). */
+export const LA_CENTRE: Vec3 = LA_FRAME.origin;
+export const RA_CENTRE: Vec3 = RA_FRAME.origin;
+/** Aorta centreline control points: LVOT, valve, sinuses, ascending, arch, descending to the diaphragm. */
+export const AORTA_CENTRELINE: readonly Vec3[] = AORTA_CTRL;
+/** IVC centreline control points, from the right atrium down through the liver. */
+export const IVC_CENTRELINE: readonly Vec3[] = [add(RA_CENTRE, [2, 6, -14]), add(RA_CENTRE, [4, 14, -38]), [-12, 112, -30], [-10, 128, -110]];
 
 // ---------------------------------------------------------------------------
 
@@ -218,7 +233,7 @@ function specs(): Spec[] {
 
   const raCentre = RA_FRAME.origin;
   const svc = vessel('svc', 'Superior vena cava', [add(raCentre, [-4, 4, 14]), add(raCentre, [-6, 2, 40]), [-42, 80, 150], [-40, 84, 185]], [10, 10, 10, 10], 1.5, [C.vein, C.bloodR], 16, 24);
-  const ivc = vessel('ivc', 'Inferior vena cava', [add(raCentre, [2, 6, -14]), add(raCentre, [4, 14, -38]), [-12, 112, -30], [-10, 128, -110]], [11, 11, 11, 11], 1.5, [C.vein, C.bloodR], 16, 24);
+  const ivc = vessel('ivc', 'Inferior vena cava', [...IVC_CENTRELINE], [11, 11, 11, 11], 1.5, [C.vein, C.bloodR], 16, 24);
 
   const vessels = [aorta, rvot, pa, rpa, lpa, svc, ivc];
   const aoValveP = 1 / (AORTA_CTRL.length - 1);
@@ -252,7 +267,8 @@ function specs(): Spec[] {
     { id: 'sternum', label: 'Sternum', colour: C.sternum, kind: 'tissue', inside: 'chest', mesh: () => revolve(axisFrame([0, 12, 70], [0, 0, 1], [1, 0, 0]), -75, 105, (z) => { const k = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(z - 15) / 90, 8))); return [15 * k, 5.5 * k]; }, 14, 16) },
     { id: 'lung-right', label: 'Right lung', colour: C.lung, kind: 'tissue', inside: 'chest', mesh: () => ellipsoid(axisFrame([-95, 115, 85], [0, 0, 1], [1, 0, 0]), [115, 55, 80], 20, 28) },
     { id: 'lung-left', label: 'Left lung', colour: C.lung, kind: 'tissue', inside: 'chest', mesh: () => ellipsoid(axisFrame([102, 118, 95], [0, 0, 1], [1, 0, 0]), [105, 50, 78], 20, 28) },
-    { id: 'liver', label: 'Liver', colour: C.liver, kind: 'tissue', inside: 'chest', mesh: () => ellipsoid(axisFrame([-35, 95, -75], [1, 0, 0.12], [0, 0, 1]), [110, 58, 72], 18, 28) },
+    // liver: its left lobe reaches forward under the xiphisternum, so the subcostal views look through it (A2)
+    { id: 'liver', label: 'Liver', colour: C.liver, kind: 'tissue', inside: 'chest', mesh: () => ellipsoid(axisFrame([-20, 70, -62], [1, 0, 0.12], [0, 0, 1]), [100, 58, 66], 18, 28) },
     {
       id: 'pericardium',
       label: 'Pericardium',
@@ -320,7 +336,7 @@ function specs(): Spec[] {
       colour: C.valve,
       kind: 'tissue',
       inside: 'lv-cavity',
-      mesh: () => openLeaflet(MITRAL_CENTRE, mvAxis, lvU, MV_RADIUS - 2, -10, 115, 23, 8.5, 2.5),
+      mesh: () => openLeaflet(MITRAL_CENTRE, mvAxis, lvU, MV_RADIUS - 2, AML_FROM, AML_FROM + 125, 23, 8.5, 2.5),
     },
     {
       id: 'mitral-posterior-leaflet',
@@ -328,7 +344,7 @@ function specs(): Spec[] {
       colour: C.valve,
       kind: 'tissue',
       inside: 'lv-cavity',
-      mesh: () => openLeaflet(MITRAL_CENTRE, mvAxis, lvU, MV_RADIUS - 2, 135, 330, 14, 10, 2.5),
+      mesh: () => openLeaflet(MITRAL_CENTRE, mvAxis, lvU, MV_RADIUS - 2, AML_FROM + 145, AML_FROM + 340, 14, 10, 2.5),
     },
     {
       id: 'tricuspid-valve',

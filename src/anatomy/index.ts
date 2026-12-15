@@ -15,6 +15,10 @@ export {
   TRICUSPID_CENTRE,
   AORTIC_VALVE,
   PULMONARY_VALVE,
+  LA_CENTRE,
+  RA_CENTRE,
+  AORTA_CENTRELINE,
+  IVC_CENTRELINE,
 } from './heart';
 export { pointInMesh, verticesInside, vertexCentroid, bounds } from './geometry';
 

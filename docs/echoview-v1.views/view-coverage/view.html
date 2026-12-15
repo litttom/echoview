@@ -1,0 +1,61 @@
+<style>
+  .vc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.6rem; }
+  .vc-card { border: 1px solid var(--line); border-radius: 0.5rem; padding: 0.35rem; display: flex; flex-direction: column; gap: 0.3rem; }
+  .vc-card img { width: 100%; height: auto; display: block; border-radius: 0.3rem; }
+  .vc-name { font-weight: 600; font-size: 0.85rem; }
+  .vc-win { color: var(--muted); font-size: 0.75rem; }
+</style>
+<div class="u-stack-y"></div>
+<script>
+export default (root, data, ui) => {
+  const box = root.querySelector(".u-stack-y");
+  const views = data.views;
+  const shown = (v) => v.expected.filter((e) => e.ok).length;
+  const clear = (v) => v.excluded.filter((e) => e.ok).length;
+  box.append(ui.kpis([
+    { label: "Presets defined", value: ui.num(views.length), sub: "standard views of plan §1", color: 1 },
+    { label: "Checks passing", value: `${ui.num(data.passing)} / ${ui.num(data.total)}`, sub: "shows every expected part, cuts no excluded one", color: data.passing === data.total ? "ok" : "bad" },
+    { label: "Agree with ASE", value: `${ui.num(data.agreeing)} / ${ui.num(data.total)}`, sub: "slice beside the guideline's description", color: data.agreeing === data.total ? "ok" : "warn" },
+    {
+      label: "Model corrections",
+      value: ui.num(data.corrections.length),
+      sub: data.corrections.map((c) => c.title.toLowerCase()).join("; "),
+      color: 2,
+      detail: { eyebrow: "Anatomy", title: "Corrections made by A2", text: data.corrections.map((c) => `${c.title}: ${c.text}`).join(" "), steps: ["A1", "A2"] },
+    },
+  ]));
+  box.append(ui.h("div", { class: "u-h" }, "Each preset's slice (apex at the top, index marker on the right)"));
+  const grid = ui.h("div", { class: "vc-grid" });
+  for (const v of views) {
+    const card = ui.h("div", { class: "vc-card" },
+      ui.h("img", { src: v.thumb, alt: `${v.short} slice of the heart model` }),
+      ui.h("div", { class: "vc-name" }, v.short),
+      ui.h("div", { class: "vc-win" }, v.window),
+      ui.chips([
+        { label: v.pass ? "checks pass" : "checks fail", color: v.pass ? "ok" : "bad" },
+        { label: v.agrees ? "agrees" : "differs", color: v.agrees ? "ok" : "warn" },
+      ]),
+    );
+    ui.mark(card, {
+      k: v.id,
+      tip: `${v.name}: ${shown(v)} of ${v.expected.length} expected parts shown, ${clear(v)} of ${v.excluded.length} excluded parts clear`,
+      detail: {
+        eyebrow: `${v.window} window`,
+        title: v.name,
+        text: `${v.verdict} ${v.slice}`,
+        facts: [
+          ["Window", v.windowNote],
+          ["Index marker", `${v.markerNote}; rotation ${v.rotationDeg}°`],
+          ["Guideline", v.guideline],
+          ["Must show", v.expected.map((e) => `${e.label} (${ui.num(e.visibleMm2)} mm²)`).join(", ")],
+          ["Must not cut", v.excluded.map((e) => e.label).join(", ")],
+          ["Debug link", v.debugHash],
+        ],
+        steps: ["A2"],
+      },
+    });
+    grid.append(card);
+  }
+  box.append(ui.group(grid));
+};
+</script>
