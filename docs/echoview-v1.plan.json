@@ -858,8 +858,107 @@
       "what": "Touch controls for rotate, tilt/angle and slide between windows; degree readouts and nearest-standard-view readout, like AngioView's LAO/CRA panel.",
       "done_when": "Each control moves the probe pose correctly (tests); controls fit the B1 gesture map at a 390x844 viewport.",
       "source": "Plan §3 B4",
-      "status": "active",
-      "sessions": ["local_e6467e6e-9c40-4a5f-aa2f-23c3e947b042"]
+      "status": "done",
+      "sessions": ["local_e6467e6e-9c40-4a5f-aa2f-23c3e947b042"],
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-15 16:16",
+            "head": "9a0004fddcc5",
+            "verdict": "not ready",
+            "summary": "The panel, wiring to setPose, window homes and nearest-view readout are sound, the controls fit the B1 gesture map, and npm run check is green (346 tests). But tilt and angle (rock) do not move the pose as fan and rock: the model re-derives the marker from a fixed 'towards the head' rotation after each tilt or rock, so both controls also spin the image plane about the beam, by tens of degrees at the ends of their ranges. The unit tests check only the beam for these two controls, so they pass.",
+            "open_important": 1,
+            "report": "/private/tmp/claude-501/s/348587214731/scratchpad/review/B4/r1.json",
+            "report_sha": "2a101a4584ec9aaa",
+            "agent": "afdf7c1ef750050e9",
+            "in_session": "5f99cf01-dc16-4f6e-9d9f-ac491b18fa7b",
+            "head_time": "2026-12-15T16:14:06+01:00",
+            "branch": "claude/distracted-mclaren-449a5a",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-15 16:18",
+            "head": "cf99ac09565c",
+            "verdict": "ready",
+            "summary": "The B4-1 fix is correct: poseOfState is now rotatePose(rockPose(tiltPose(home.pose, tilt), rock), rotation - home.rotationDeg), so tilt and rock are pure src/core fan/rock manoeuvres that keep the marker, and rotation only turns about the current beam. New tests compare the full pose (marker included) with tiltPose/rockPose at every window home to the range ends, and npm run check (lint, typecheck, 347 tests) is green. No new defects found in the model, nearest-view readout, panel or shell wiring.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/348587214731/scratchpad/review/B4/r2.json",
+            "report_sha": "2bb42bc6de4bdc5b",
+            "agent": "a9e1f770b3d69e40a",
+            "in_session": "5f99cf01-dc16-4f6e-9d9f-ac491b18fa7b",
+            "head_time": "2026-12-15T16:17:40+01:00",
+            "branch": "claude/distracted-mclaren-449a5a",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
+            "tree": "unchanged"
+          },
+          {
+            "n": 3,
+            "on": "2026-12-15 16:19",
+            "head": "cf99ac09565c",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "Risk round: the three files outside src/controls are each intended, needed by the step and safe. playwright.config.ts only adds tests/controls to testMatch (required for the done-when spec); src/app/shell.ts swaps the placeholder sliders for the B4 panel and wires its pose to scene.setPose, keeping every id the existing shell specs rely on (#controls, #slider-rotation, #slider-tilt, #readout-rotation, #readout-tilt, #nearest-view); src/app/style.css only reflows the readouts to three columns and styles the new buttons at the 44 px tap size. npm run check (lint, typecheck, 347 unit tests) is g…",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/348587214731/scratchpad/review/B4/r3.json",
+            "report_sha": "b6a66cd9eee7edba",
+            "agent": "a993d4dbf10345871",
+            "in_session": "5f99cf01-dc16-4f6e-9d9f-ac491b18fa7b",
+            "head_time": "2026-12-15T16:17:40+01:00",
+            "branch": "claude/distracted-mclaren-449a5a",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "B4-1",
+            "severity": "Important",
+            "path": "src/controls/model.ts",
+            "line": 57,
+            "defect": "poseOfState used to rebuild the marker with poseFromAngles after tilt/rock, which added a hidden rotation about the beam.",
+            "failure": "None now. poseOfState is rotatePose(rockPose(tiltPose(home, tilt), rock), rotation - home.rotationDeg). Tilt and rock are pure core poses, and rotation is an offset about the fanned beam.",
+            "requirement": "Each control moves the probe pose correctly (plan §3 B4).",
+            "note": "Re-checked at this head. The code is unchanged since round 2's fix, and tests/controls/model.test.ts passes in npm run check.",
+            "plain": "Tilting or angling the probe used to turn it a little as well. That no longer happens.",
+            "status": "fixed",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "poseOfState is now rotatePose(rockPose(tiltPose(home,tilt),rock), rotation-homeRotation); tests compare full poses vs tiltPose/rockPose at every window home to the range ends"
+          },
+          {
+            "id": "B4-2",
+            "severity": "Nit",
+            "path": "src/app/style.css",
+            "line": 176,
+            "defect": "The .nearest rule is declared twice. The new block sets align-items: center, which overrides the earlier align-items: baseline.",
+            "failure": "Nothing breaks. It just makes the stylesheet harder to read.",
+            "requirement": "Code clarity.",
+            "note": "Change the original rule instead of adding a second one.",
+            "status": "new"
+          }
+        ],
+        "state": "passed",
+        "head": "cf99ac09565c",
+        "risk": [
+          {"rule": "diff_size", "text": "846 lines changed, over the 800 a change may bring in unseen"},
+          {"rule": "outside_area", "text": "changes files outside the step's area: playwright.config.ts, src/app/shell.ts, src/app/style.css"}
+        ],
+        "risk_reviewed": [
+          "846 lines changed, over the 800 a change may bring in unseen",
+          "changes files outside the step's area: playwright.config.ts, src/app/shell.ts, src/app/style.css"
+        ],
+        "audit": {"on": "2026-12-15 16:22", "ok": true}
+      },
+      "outcome": "Probe controls in src/controls: rotate, tilt, angle (rock), 4 window buttons, degree + nearest-view readouts; drive the scene",
+      "outcome_detail": "src/controls: pure ProbeControlModel (tilt/rock = core tiltPose/rockPose from the window's home preset, rotation = rotatePose offset about the fanned beam, readout in the poseFromAngles convention of the home), nearestView over A2's src/views presets (max of beam/marker angle, skin distance weighted; 'on view' / 'N° off'), DOM panel (Rotation/Tilt/Angle readouts, PS/AP/SC/SSN window buttons, angle -/+ in 5° steps, horizontal rotation and vertical tilt sliders, ids kept). Shell builds it and drives B2's setPose; controls.setPreset(id) and onChange(listener) are ready for M1 (top View row) and B3 (echo image). A2 had merged, so no stub. Tests: tests/controls unit (all homes, range ends, full poses) + Playwright at 390x844 with real touch drags (7 tests; added to playwright.config testMatch). Review: 3 rounds; B4-1 (tilt/rock added hidden rotation) fixed; round 3 risk round on size and src/app files passed. Nit left: B4-2 duplicate .nearest rule in style.css. Merged in dffff71, main CI green."
     },
     "M1": {
       "title": "Join: linked views, presets, labels",
@@ -1162,14 +1261,14 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-15 16:08",
+  "updated": "2026-12-15 16:21",
   "hours": {
-    "updated": "2026-12-15 15:46",
+    "updated": "2026-12-15 16:22",
     "days": {
       "2026-12-15": {
-        "core": {"active": 0.35, "background": 0.06},
+        "core": {"active": 0.37, "background": 0.06},
         "anat": {"active": 1.04, "background": 0.17},
-        "app": {"active": 0.55, "background": 0.36}
+        "app": {"active": 0.97, "background": 0.42}
       }
     }
   }
