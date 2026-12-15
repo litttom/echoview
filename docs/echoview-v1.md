@@ -225,6 +225,8 @@ Educational aid only, not for clinical use. The app says so.
 - **Measurable phone criteria.** Performance and layout are checked by a
   CPU-throttled benchmark and viewport tests at 390x844, not "on a phone";
   real-phone checks are the user's (optional quick looks, then G1).
+  Budget: whole scene ≤ 80k triangles and ≤ 60 draw calls; frame ≤ 33 ms
+  under 4x CPU throttle at 390x844.
 - **View presets (A2).** Each standard view is data: window, probe position
   on the chest, beam direction, rotation of the index marker, and the list
   of structures it must cut. Tests assert each preset's plane actually cuts
@@ -267,25 +269,23 @@ detail.
 
 ### Lane B — App and rendering
 
-- **B1 App scaffold and deploy pipeline.** Vite + TS + Three.js project,
-  phone-first layout modelled on AngioView (top toggles, main view, inset,
-  controls panel), lint/typecheck/test in CI, a static deploy of the empty
-  shell to the chosen host. Done when CI is green and the shell opens on a
-  phone from the deploy URL. Track standard.
+- **B1 App scaffold and deploy pipeline.** Vite + Three.js on top of C0's
+  tooling; phone-first layout modelled on AngioView with a decided gesture
+  map (which region orbits, taps, drags); lint/typecheck/test in CI; preview
+  and production deploys on one host. Done when CI is green, the shell
+  passes a 390x844 viewport test, and the preview URL works. Track standard.
 - **B2 3D scene with probe and fan.** Chest + heart from A1, orbit by touch,
-  probe glyph on the chest, sector plane rendered as a translucent fan,
-  index-marker indicator on the probe. Done when the fan follows a probe pose
-  passed in code and the scene runs smoothly on a mid-range phone.
-  Track standard.
-- **B3 Slice renderer (2D echo image).** Plane–mesh intersection to labelled
-  polygons, stylised echo shading, sector mask, screen orientation
-  convention. Done when tests on known planes produce the expected polygons
-  and the rendered image matches the convention. Track full (geometry is easy
-  to get subtly wrong; tests first).
-- **B4 Probe controls.** Touch controls for rotate, tilt/angle and slide
-  between windows, with degree readouts and nearest-view readout. Done when
-  every control moves the probe pose correctly and is usable one-handed on a
-  phone. Track standard.
+  probe glyph with index marker, sector drawn as a translucent fan following
+  a C0 probe pose. Done when the fan follows the pose and the frame budget
+  (§2) holds in the throttled benchmark. Track standard.
+- **B3 Echo image renderer.** Slice -> echo image: stylised shading, sector
+  mask, screen convention from C0. Method is B3's choice (S1 polygons or GPU
+  clipping-plane caps); S1 stays the reference and the source of labels.
+  Done when the image matches S1 on test poses within the frame budget.
+  Track full.
+- **B4 Probe controls.** Rotate, tilt/angle and slide between windows, degree
+  and nearest-view readouts. Done when control tests pass and the controls
+  fit the B1 gesture map at 390x844. Track standard.
 
 ### Spine
 
@@ -307,7 +307,29 @@ detail.
 
 ## 4. Architecture decisions
 
-(Filled in once the architect review of the plan is sound.)
+From the architect review of the plan (AR1, sound in round 2):
+
+1. **`src/core` owns the shared contracts** (C0): one right-handed patient
+   frame with units and origin, the only conversion to Three.js space,
+   `ProbePose`, plane-from-pose, plane-to-screen, the part schema, default
+   sector angle/depth, and one static cardiac phase (end-diastole) for v1.
+   Rules out any module defining its own frame or pose maths.
+2. **Slices are visible before presets are written** (S1 before A2): the
+   pure geometry slicer and its debug page come first; A2 is judged on its
+   slice images against the ASE comprehensive TTE guideline, and may correct
+   the model. Rules out validating views only at M1/G1.
+3. **B3 chooses the rendering method** against a stated requirement (filled,
+   labelled, pickable, oriented, within budget); S1 stays the tested
+   reference. Rules out locking in per-frame CPU slicing up front.
+4. **Phone criteria are measurable** (throttled benchmark, 390x844 viewport
+   tests, triangle and draw-call budget). Real-phone checks are the user's.
+5. **Quiz content derives from preset and label data only**, and the quiz is
+   built before the clinical review so G1 covers it.
+
+Advisory notes: licensed meshes are often non-watertight, heavy, or
+share-alike/non-commercial — any import records its licence in
+`docs/anatomy.md` (C6). Correctness authority beyond the first user is a
+question on the AR1 card (C3).
 
 ## 5. Open decisions
 
