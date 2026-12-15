@@ -355,7 +355,118 @@
       "source": "Plan §3 A2",
       "views": ["view-coverage"],
       "status": "active",
-      "sessions": ["local_1d14fbc9-7dae-46b7-bf8c-6011226f544c"]
+      "sessions": ["local_1d14fbc9-7dae-46b7-bf8c-6011226f544c"],
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-15 15:40",
+            "head": "9b85bc732327",
+            "verdict": "not ready",
+            "summary": "The twelve presets are clean data built through poseFromAngles. Their tests check every expected and excluded structure, the marker convention and the screen layout, and npm run check is green (318 tests). The two anatomy fixes are small and documented. One problem holds the step: the done criterion is that each slice agrees with the guideline, and the reference itself records that the PSAX aortic-valve view does not show the tricuspid valve, yet it is graded 'Agrees'.",
+            "open_important": 1,
+            "report": "/private/tmp/claude-501/s/266196027440/scratchpad/review/A2/r1.json",
+            "report_sha": "da14704d4b05c4f6",
+            "agent": "ac241e8a9fdf0e719",
+            "in_session": "e3501119-e2a5-4ac4-ab7d-afec1f880fb9",
+            "head_time": "2026-12-15T15:36:40+01:00",
+            "branch": "claude/happy-cori-2712e0",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-15 15:42",
+            "head": "121297a991e0",
+            "verdict": "ready",
+            "summary": "The PSAX AV preset now aims through both the aortic and tricuspid valves. Tricuspid valve, pulmonary valve and pulmonary artery are in its expected list, so the test enforces them, and the reference grades it 'Agrees.' with the slice description matching. npm run check (lint, typecheck, 321 tests including the committed-image and data currency checks) is green.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/266196027440/scratchpad/review/A2/r2.json",
+            "report_sha": "76d8e086b8db42bf",
+            "agent": "a992967af96fd45d3",
+            "in_session": "e3501119-e2a5-4ac4-ab7d-afec1f880fb9",
+            "head_time": "2026-12-15T15:41:16+01:00",
+            "branch": "claude/happy-cori-2712e0",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
+          },
+          {
+            "n": 3,
+            "on": "2026-12-15 15:44",
+            "head": "cf83f43dce22",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "I checked the large size and each file outside the step's area. Every one is intended, needed and safe. The 12 SVGs and views-reference.md are generated reference images that a test keeps current. The anatomy edits (mitral leaflet sectors, liver position, exported landmarks) are the corrections the step allows, and the anatomy tests, the triangle budget and the A1 anatomy-parts data test all still pass. views.json changes only formatting and adds the step's own view-coverage entry. `npm run check` is green (321 tests), A2-1 and A2-3 are fixed, and only Nit A2-2 is still open.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/266196027440/scratchpad/review/A2/r3.json",
+            "report_sha": "4b40f2a99e0213b7",
+            "agent": "a52d79fcda82982cf",
+            "in_session": "e3501119-e2a5-4ac4-ab7d-afec1f880fb9",
+            "head_time": "2026-12-15T15:42:40+01:00",
+            "branch": "claude/happy-cori-2712e0",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "A2-1",
+            "severity": "Important",
+            "path": "src/views/presets.ts",
+            "line": 151,
+            "defect": "PSAX AV did not cut the tricuspid valve, yet the reference graded it as agreeing.",
+            "failure": "The PSAX AV slice the app teaches would have lacked a standard landmark while the page claimed it agreed with the guideline.",
+            "requirement": "Step A2: each preset's slice must agree with the ASE guideline, and tests must enforce its expected structures.",
+            "note": "The plane now runs through AORTIC_VALVE and TRICUSPID_CENTRE via planeNormal/aimedPose. tricuspid-valve, pulmonary-valve and pa-lumen are in the expected list, and the presets tests pass.",
+            "plain": "The aortic-valve short-axis view now shows the tricuspid valve as the guideline requires, and a test enforces it.",
+            "status": "fixed",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "PSAX AV now uses the plane through the aortic and tricuspid valves (from z=90 on the PLAX line); it shows TV (61 mm²), PV and PA, and tricuspid-valve, pulmonary-valve and pa-lumen are in its expected list, so the test enforces it. Commit 121297a."
+          },
+          {
+            "id": "A2-2",
+            "severity": "Nit",
+            "path": "src/views/presets.ts",
+            "line": 262,
+            "defect": "Going from subcostal 4C to subcostal IVC takes a turn of about 131 degrees on this model, against about 90 in the guideline. This suggests the model's IVC meets the RA at the wrong angle.",
+            "failure": "In the app, the turn from subcostal 4C to the IVC view is further than the guideline teaches.",
+            "requirement": "Agreement with the guideline (disclosed).",
+            "note": "No answer from the step session. The windowNote and the reference still disclose it, so it does not hold the step. It could become an anatomy follow-up.",
+            "status": "open"
+          },
+          {
+            "id": "A2-3",
+            "severity": "Nit",
+            "path": "src/views/presets.ts",
+            "line": 149,
+            "defect": "The PSAX AV windowNote did not match the probe position: one interspace above PLAX, 5 mm left of the midline.",
+            "failure": "To reach PSAX AV from PLAX, the probe has to move in a way the note did not describe.",
+            "requirement": "The window must be described accurately.",
+            "note": "Commit cf83f43: the windowNote now says 'one interspace above PLAX' and states that on this model the probe sits 5 mm left of the midline over the sternal edge, where no bone is modelled.",
+            "status": "fixed"
+          }
+        ],
+        "state": "passed",
+        "head": "cf83f43dce22",
+        "risk": [
+          {"rule": "diff_size", "text": "3040 lines changed, over the 800 a change may bring in unseen"},
+          {
+            "rule": "outside_area",
+            "text": "changes files outside the step's area: docs/anatomy.md, docs/views/a2c.svg, docs/views/a3c.svg, docs/views/a4c.svg, docs/views/a5c.svg, docs/views/plax.svg, docs/views/psax-apex.svg, docs/views/psax-av.svg, …"
+          }
+        ],
+        "risk_reviewed": [
+          "3040 lines changed, over the 800 a change may bring in unseen",
+          "changes files outside the step's area: docs/anatomy.md, docs/views/a2c.svg, docs/views/a3c.svg, docs/views/a4c.svg, docs/views/a5c.svg, docs/views/plax.svg, docs/views/psax-apex.svg, docs/views/psax-av.svg, …"
+        ]
+      }
     },
     "B1": {
       "title": "App scaffold and deploy pipeline",
@@ -1030,7 +1141,7 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-15 15:40",
+  "updated": "2026-12-15 15:44",
   "hours": {
     "updated": "2026-12-15 15:40",
     "days": {
