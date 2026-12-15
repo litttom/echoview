@@ -30,19 +30,21 @@
       "refreshed_by": "A1"
     },
     "render-perf": {
-      "title": "Does the 3D scene stay within the phone frame budget?",
-      "takeaway": "Under 4x CPU throttle at 390x844 a frame takes 0.8 ms of main-thread time (budget 33 ms), with 31 of 60 draw calls and 29k of 80k triangles.",
+      "title": "Do the echo image and the 3D scene stay within the phone frame budget?",
+      "takeaway": "With the echo image in the main view and the 3D scene in the inset, a frame takes 3.0 ms of main-thread time under 4x CPU throttle (budget 33 ms); 31 of 60 draw calls, 29k of 80k triangles.",
       "section": "data",
       "status": "current",
       "caveats": [
-        "Frame = main-thread work (orbit, pose, render), which CPU throttling slows. The software-GPU raster time on the CI runner (~160 ms) is shown but not a phone figure.",
+        "Frame = main-thread work (pose, echo paint, scene render), which CPU throttling slows. Software-raster times on the CI runner (SwiftShader for WebGL, software 2D canvas) are shown but are not phone figures.",
+        "The echo image is a 2D canvas: no draw calls or triangles of its own. Slicing runs in a Web Worker, which CDP does not throttle; S1 takes ~13 ms per pose on a laptop, ~50 ms at phone speed, so on a phone the image follows a drag at about 20 updates per second without blocking frames.",
+        "Long tasks of 50 ms or more appear while the 3D scene changes pose under SwiftShader (also with the echo off); the echo image alone makes none.",
         "Triangles and calls are what the renderer drew in a frame (after culling); the unit test checks the whole scene's static count, also under budget."
       ],
       "source": {
         "data": "docs/echoview-v1.views/render-perf/data.json",
         "script": "gh run view <run-id> --log | python3 docs/echoview-v1.views/render-perf/generate.py --step <ID> --source \"CI run <run-id>\""
       },
-      "refreshed_by": "B2"
+      "refreshed_by": "B3"
     },
     "view-coverage": {
       "title": "Does every standard TTE view have a preset that cuts the right structures?",

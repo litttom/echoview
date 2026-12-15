@@ -19,6 +19,41 @@
       },
       "draw_calls": 31,
       "triangles": 29040
+    },
+    {
+      "step": "B3",
+      "date": "2026-12-15",
+      "source": "CI run 49575813803 (ubuntu runner)",
+      "main_view": "echo",
+      "throttle": 4,
+      "canvas_px": [
+        780,
+        1004
+      ],
+      "frame_ms": {
+        "median": 3,
+        "p90": 4.100000000005821
+      },
+      "raster_ms": {
+        "median": 108.40000000000873,
+        "p90": 115.19999999999709
+      },
+      "draw_calls": 31,
+      "triangles": 29040,
+      "echo_only_frame_ms": {
+        "median": 1.1999999999825377,
+        "p90": 1.7000000000116415
+      },
+      "echo_paint_readback_ms": {
+        "median": 10.5,
+        "p90": 11.199999999982538
+      },
+      "slices_during_sweep": 90,
+      "frames": 90,
+      "long_tasks": {
+        "withScene": 93,
+        "echoOnly": 0
+      }
     }
   ],
   "budget": {
