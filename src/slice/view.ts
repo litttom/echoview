@@ -1,0 +1,173 @@
+import { buildHeartModel } from '../anatomy';
+import { DEFAULT_SECTOR, planeFromPose, type Part, type ProbePose, type SectorSettings } from '../core';
+import type { Slice } from './geometry';
+import { echoDrawList, echoLayout, pickEcho, type EchoItem, type EchoLayout } from './image';
+import { paintEcho, prepareItems, type PaintOptions, type PreparedItem } from './paint';
+import type { Shade } from './shading';
+import { createSlicer } from './slicer';
+
+/** What the shell and tests see of the echo image. */
+export interface EchoView {
+  readonly element: HTMLCanvasElement;
+  /** Show the slice of this pose (sliced off the main thread; painted when it arrives). */
+  setPose(pose: ProbePose, sector?: SectorSettings): void;
+  /** Paint now instead of at the next animation frame (benchmark, tests). */
+  renderNow(): void;
+  /** Resolves once the newest pose asked for has been sliced. */
+  settled(): Promise<void>;
+  /** The topmost part under a point, CSS px relative to the canvas; nothing outside the sector. */
+  pick(x: number, y: number): EchoPick | undefined;
+  setOptions(o: Partial<PaintOptions>): void;
+  /** Plain-data snapshot for tests and the benchmark. */
+  state(): EchoState;
+}
+
+export interface EchoPick {
+  readonly partId: string;
+  readonly label: string;
+  readonly shade: Shade;
+}
+
+export interface EchoState {
+  /** Pose of the slice on screen; `null` before the first slice arrives. */
+  readonly pose: ProbePose | null;
+  readonly regions: { partId: string; shade: Shade; anchor: { x: number; y: number }; inSector: boolean }[];
+  /** Labels drawn in the last frame. */
+  readonly labels: number;
+  readonly frames: number;
+  /** Slices received so far. */
+  readonly slices: number;
+  /** Slicing time of the last slice, ms (worker or main thread). */
+  readonly sliceMs: number;
+  readonly inWorker: boolean;
+  /** Device pixels per CSS pixel of the canvas (capped at 2: real phones rasterise this). */
+  readonly pixelRatio: number;
+}
+
+/** Canvas resolution cap: 2 device px per CSS px keeps the raster cost small at DPR 3. */
+export const MAX_PIXEL_RATIO = 2;
+
+/**
+ * The 2D echo image (plan step B3): S1's slice of the heart model at the
+ * probe pose, shaded (speckled myocardium, dark blood, bright valves and
+ * pericardium), masked to the sector and drawn with C0's screen convention
+ * (apex top centre, index-marker side right). Paints on demand, at most once
+ * per animation frame; slicing runs in a worker so pose changes never block
+ * the main thread.
+ */
+export function mountEcho(
+  initialPose: ProbePose,
+  sector: SectorSettings = DEFAULT_SECTOR,
+  parts: () => readonly Part[] = buildHeartModel,
+): EchoView {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'view-canvas';
+  canvas.dataset['content'] = 'echo';
+  canvas.dataset['markerSide'] = 'right';
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', 'Echo image: the scan plane through the heart');
+
+  let options: PaintOptions = { labels: true, colour: true };
+  let shown: { slice: Slice; pose: ProbePose; sector: SectorSettings } | null = null;
+  const requested = new Map<number, { pose: ProbePose; sector: SectorSettings }>();
+  let slices = 0;
+  let sliceMs = 0;
+  let frames = 0;
+  let labels = 0;
+  let ratio = 1;
+  // cache: draw list and paths for the slice and layout on screen
+  let cache: { slice: Slice; w: number; h: number; layout: EchoLayout; items: EchoItem[]; prepared: PreparedItem[] } | null =
+    null;
+
+  const slicer = createSlicer(parts, (r) => {
+    const req = requested.get(r.seq);
+    for (const k of requested.keys()) if (k <= r.seq) requested.delete(k);
+    if (!req) return;
+    shown = { slice: r.slice, pose: req.pose, sector: req.sector };
+    slices++;
+    sliceMs = r.ms;
+    request();
+  });
+
+  const current = (): typeof cache => {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!shown || w === 0 || h === 0) return null;
+    if (!cache || cache.slice !== shown.slice || cache.w !== w || cache.h !== h || cache.layout.sector !== shown.sector) {
+      const layout = echoLayout({ width: w, height: h }, shown.sector);
+      const items = echoDrawList(shown.slice, layout);
+      cache = { slice: shown.slice, w, h, layout, items, prepared: prepareItems(items) };
+    }
+    return cache;
+  };
+
+  const draw = (): void => {
+    const c = current();
+    if (!c) return;
+    ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+    const pw = Math.round(c.w * ratio);
+    const ph = Math.round(c.h * ratio);
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+    const g = canvas.getContext('2d');
+    if (!g) return;
+    g.setTransform(pw / c.w, 0, 0, ph / c.h, 0, 0);
+    labels = paintEcho(g, c.layout, c.prepared, options);
+    frames++;
+  };
+
+  let queued = 0;
+  const request = (): void => {
+    if (queued) return;
+    queued = requestAnimationFrame(() => {
+      queued = 0;
+      draw();
+    });
+  };
+  new ResizeObserver(request).observe(canvas);
+
+  const setPose = (pose: ProbePose, s: SectorSettings = sector): void => {
+    sector = s;
+    const seq = slicer.request(planeFromPose(pose));
+    requested.set(seq, { pose, sector: s });
+  };
+  setPose(initialPose);
+
+  return {
+    element: canvas,
+    setPose,
+    renderNow() {
+      // a paint queued for the next frame would only repeat this one
+      if (queued) cancelAnimationFrame(queued);
+      queued = 0;
+      draw();
+    },
+    settled: () => slicer.settled(),
+    pick(x, y) {
+      const c = current();
+      if (!c) return undefined;
+      const r = pickEcho(c.slice, c.layout, { x, y });
+      if (!r) return undefined;
+      return { partId: r.partId, label: r.label, shade: c.items.find((i) => i.partId === r.partId)!.shade };
+    },
+    setOptions(o) {
+      options = { ...options, ...o };
+      request();
+    },
+    state() {
+      const c = current();
+      return {
+        pose: shown?.pose ?? null,
+        regions: (c?.items ?? []).map((i) => ({ partId: i.partId, shade: i.shade, anchor: { ...i.anchor }, inSector: i.inSector })),
+        labels,
+        frames,
+        slices,
+        sliceMs,
+        inWorker: slicer.inWorker,
+        pixelRatio: ratio,
+      };
+    },
+  };
+}
