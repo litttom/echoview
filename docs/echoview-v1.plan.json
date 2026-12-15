@@ -835,15 +835,9 @@
     "B3": {
       "title": "Echo image renderer",
       "stream": "app",
-      "deps": [
-        "B2",
-        "S1"
-      ],
+      "deps": ["B2", "S1"],
       "track": "full",
-      "area": [
-        "src/slice/",
-        "tests/slice/"
-      ],
+      "area": ["src/slice/", "tests/slice/"],
       "what": "Turn the slice into the 2D echo image: stylised shading (speckle, dark blood, bright valves), sector mask, screen convention from C0. B3 chooses the method (S1 polygons, or GPU clipping-plane caps) as long as the image is filled, labelled, pickable and correctly oriented; S1 stays the tested reference and source of labels.",
       "done_when": "Image matches S1's polygons on test poses; frame-time budget met in the throttled benchmark.",
       "notes": [
@@ -851,13 +845,9 @@
         "Budget: whole scene ≤ 80k triangles and ≤ 60 draw calls; frame ≤ 33 ms under 4x CPU throttle at 390x844."
       ],
       "source": "Plan §3 B3",
-      "views": [
-        "render-perf"
-      ],
+      "views": ["render-perf"],
       "status": "active",
-      "sessions": [
-        "local_311c2113-7160-4ce9-ba3c-9c715fa4f050"
-      ],
+      "sessions": ["local_311c2113-7160-4ce9-ba3c-9c715fa4f050"],
       "review": {
         "rounds": [
           {
@@ -896,6 +886,43 @@
             "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
             "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
             "tree": "unchanged"
+          },
+          {
+            "n": 3,
+            "on": "2026-12-15 16:36",
+            "head": "ea8f18b101e8",
+            "verdict": "ready",
+            "summary": "The merge of main (B4 probe controls) into B3 is resolved cleanly: shell.ts keeps B4's controls, presets and onChange wiring, and routes them through the wrapped scene.setPose, which drives both the 3D scene and the echo image; playwright.config.ts includes both tests/controls and tests/slice, and nothing of B4 (controls, style.css, tests) differs from main. npm run check is green (lint, typecheck, 361 unit tests); the browser tests could not run here because the sandbox stops Chromium from launching (mach port Permission denied), so I rely on the author's local 23/23 run for them. Only Nits …",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/760897362477/scratchpad/review/B3/r3.json",
+            "report_sha": "4a95309092d0a6ff",
+            "agent": "ad257cdb70ba55b6b",
+            "in_session": "fbebed39-4875-4951-88b3-ab75d954ab7c",
+            "head_time": "2026-12-15T16:34:24+01:00",
+            "branch": "b3-echo-renderer",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
+          },
+          {
+            "n": 4,
+            "on": "2026-12-15 16:40",
+            "head": "ea8f18b101e8",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "Risk round on size (1245 insertions after merging B4). I read every source hunk and the merge resolution: the merge only joins B4's controls to the wrapped scene.setPose that also drives the echo image, and `git diff origin/main HEAD` touches only B3's files, so nothing from main was dropped. The renderer, slicer, worker, shell wiring, perf-view script and data hold up. npm run check is green (lint, typecheck, 361 unit tests). The browser tests could not launch Chromium in this sandbox (Mach port rendezvous: Permission denied), so for those I relied on CI run 49577664512 on this head.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/760897362477/scratchpad/review/B3/r4.json",
+            "report_sha": "a6775e7e4a65d0a9",
+            "agent": "a2593606108af5573",
+            "in_session": "fbebed39-4875-4951-88b3-ab75d954ab7c",
+            "head_time": "2026-12-15T16:34:24+01:00",
+            "branch": "b3-echo-renderer",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
           }
         ],
         "findings": [
@@ -904,10 +931,10 @@
             "severity": "Nit",
             "path": "tests/slice/echo.spec.ts",
             "line": 126,
-            "defect": "The comment still says 'the demo pose turned 90°' while the code rotates by 180°; the marker side is still checked only through the data-marker-side attribute, not the painted dot.",
-            "failure": "Misleading comment; a painter that drew the marker dot on the left would still pass this browser test.",
+            "defect": "The comment says 'the demo pose turned 90°' but the code rotates by 180°. The marker side is checked only through the data-marker-side attribute, not the painted dot.",
+            "failure": "The comment misleads, and a painter that drew the marker dot on the left would still pass.",
             "requirement": "Spec §3 B3: oriented (marker right).",
-            "note": "No answer; code unchanged.",
+            "note": "Unchanged at this head.",
             "status": "open"
           },
           {
@@ -915,10 +942,10 @@
             "severity": "Nit",
             "path": "tests/slice/image.test.ts",
             "line": 40,
-            "defect": "Holes are still compared by count only, not mapped back and checked against S1's coordinates as the outer rings are.",
-            "failure": "A wrong mapping of hole rings would go unnoticed by the unit test.",
+            "defect": "Holes are compared by count only. They are not mapped back and checked against S1's coordinates the way outer rings are.",
+            "failure": "The unit test would not catch a wrong mapping of hole rings.",
             "requirement": "Done when the image matches S1's polygons on test poses.",
-            "note": "No answer; code unchanged.",
+            "note": "Unchanged at this head.",
             "status": "open"
           },
           {
@@ -926,27 +953,43 @@
             "severity": "Nit",
             "path": "src/app/echo-placeholder.ts",
             "line": 1,
-            "defect": "Commit 729f8ef (test-only by its message) deletes echo-placeholder.ts while shell.ts at that commit still imports it.",
-            "failure": "The intermediate commit does not typecheck, which hurts bisecting; the branch tip is fine.",
+            "defect": "Commit 729f8ef, test-only by its message, deletes echo-placeholder.ts while shell.ts at that commit still imports it.",
+            "failure": "That intermediate commit does not typecheck, which hurts bisecting. The branch tip is fine.",
             "requirement": "Commit hygiene.",
-            "note": "No answer; history unchanged. The deletion itself is intended and safe at the tip: no source, test or doc outside the plan's review record references the placeholder.",
+            "note": "History unchanged. At the tip nothing references the placeholder.",
             "status": "open"
+          },
+          {
+            "id": "B3-R3-1",
+            "severity": "Nit",
+            "path": "tests/controls/controls.spec.ts",
+            "line": 94,
+            "defect": "No browser test checks that moving a B4 control changes the echo image. controls.spec checks only scene.content.pose(), and echo.spec drives app.scene.setPose directly.",
+            "failure": "If a later change wired the controls past the wrapper (to scene3d or scene.content), the echo image would stop following the controls and no test would notice. Today the wiring is correct: in shell.ts, controls.onChange calls the wrapped scene.setPose, which calls echoView.setPose.",
+            "requirement": "Spec §3 B3: the image follows setPose.",
+            "note": "Unchanged. A single assertion would close it: after a control drag, app.echo.state().pose equals controls.pose().",
+            "status": "open"
+          },
+          {
+            "id": "B3-R4-1",
+            "severity": "Nit",
+            "path": "src/slice/slicer.ts",
+            "line": 56,
+            "defect": "If sliceParts throws for some pose, the in-flight request never completes. In the worker, the error triggers onerror and the main-thread fallback re-slices the same plane, which throws again inside setTimeout. done() is never called, so inFlight stays true.",
+            "failure": "Every later request then only replaces `pending` and is never sent. The echo image freezes on the last good slice and settled() never resolves. This only happens if S1 throws on a pose; no known pose does.",
+            "requirement": "Robustness of the echo view following setPose.",
+            "note": "Suggested fix: catch around sliceParts in sliceHere (and in the worker), then reply with an empty slice or clear inFlight and send `pending`.",
+            "status": "new"
           }
         ],
         "state": "passed",
-        "head": "e4efbc5ad9b3",
+        "head": "ea8f18b101e8",
         "risk": [
-          {
-            "rule": "diff_size",
-            "text": "1225 lines changed, over the 800 a change may bring in unseen"
-          },
-          {
-            "rule": "outside_area",
-            "text": "changes files outside the step's area: playwright.config.ts, src/app/echo-placeholder.ts, src/app/shell.ts"
-          }
+          {"rule": "diff_size", "text": "1336 lines changed, over the 800 a change may bring in unseen"}
         ],
         "risk_reviewed": [
           "1225 lines changed, over the 800 a change may bring in unseen",
+          "1336 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: playwright.config.ts, src/app/echo-placeholder.ts, src/app/shell.ts"
         ]
       }
@@ -1363,7 +1406,7 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-15 16:21",
+  "updated": "2026-12-15 16:40",
   "hours": {
     "updated": "2026-12-15 16:22",
     "days": {
