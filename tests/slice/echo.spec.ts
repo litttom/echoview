@@ -214,6 +214,9 @@ test('echo image in the main view stays within the frame budget under 4x CPU thr
       maxTriangles = Math.max(maxTriangles, s?.triangles ?? 0);
     }
     const slicesDuring = app.echo.state().slices - slices0;
+    // let the scene sweep's last frames finish before the echo-only sweep, so neither is charged for the other
+    await app.echo.settled();
+    await new Promise((r) => setTimeout(r, 300));
     const sceneLongTasks = longTasks.splice(0);
     // the echo image alone (no 3D scene work): pose changes and paints must not block the page
     const echoMs: number[] = [];
