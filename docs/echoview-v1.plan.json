@@ -14,7 +14,11 @@
       "color": 1,
       "sessions": ["local_033442c1-ad63-4c10-87ed-9508fbe3705a", "local_90fbd9a5-0916-4cf2-b62f-8cc39645edcb"]
     },
-    "app": {"label": "App and rendering", "color": 2}
+    "app": {
+      "label": "App and rendering",
+      "color": 2,
+      "sessions": ["local_bcc5be38-9731-4342-ab20-cdcd4c84f6c0"]
+    }
   },
   "head": ["AR1", "C0"],
   "lanes": [
@@ -297,11 +301,12 @@
           "answer": {"choice": "GitHub Pages, repo made public", "by": "page", "on": "2026-12-15 14:26"}
         }
       ],
-      "status": "open",
+      "status": "active",
       "notes": [
         "Decisions answered on the page 2026-12-15; forwarded to local_cf50fa50-3622-4257-a251-e3c367daa9b9.",
         "User decision: GitHub Pages; B1 makes the repo litttom/echoview public (gh repo edit --visibility public --accept-visibility-change-consequences) when it sets up the deploy. Nothing secret may be committed."
-      ]
+      ],
+      "sessions": ["local_bcc5be38-9731-4342-ab20-cdcd4c84f6c0"]
     },
     "B2": {
       "title": "3D scene with probe and fan",
