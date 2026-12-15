@@ -12,7 +12,7 @@
     "anat": {
       "label": "Anatomy and views",
       "color": 1,
-      "sessions": ["local_033442c1-ad63-4c10-87ed-9508fbe3705a"]
+      "sessions": ["local_033442c1-ad63-4c10-87ed-9508fbe3705a", "local_90fbd9a5-0916-4cf2-b62f-8cc39645edcb"]
     },
     "app": {"label": "App and rendering", "color": 2}
   },
@@ -237,7 +237,8 @@
           "answer": {"choice": "Parametric now, real mesh later", "by": "page", "on": "2026-12-15 14:26"}
         }
       ],
-      "status": "open"
+      "status": "active",
+      "sessions": ["local_90fbd9a5-0916-4cf2-b62f-8cc39645edcb"]
     },
     "A2": {
       "title": "Standard view presets",
