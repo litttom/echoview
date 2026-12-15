@@ -1,7 +1,7 @@
 import { viewAction, type Content, type Slot } from './gestures';
 import { bindPointer } from './pointer';
 import { createEchoPlaceholder } from './echo-placeholder';
-import { createScenePlaceholder } from './scene-placeholder';
+import { mountScene, type SceneView } from '../scene';
 
 /**
  * The phone-first app shell, laid out like AngioView: toggle rows on top, a
@@ -40,6 +40,8 @@ export interface Shell {
   /** Which content is in the main view now. */
   mainContent(): Content;
   swap(): void;
+  /** The 3D scene (B2). */
+  readonly scene: SceneView;
 }
 
 export function mountShell(root: HTMLElement): Shell {
@@ -56,7 +58,7 @@ export function mountShell(root: HTMLElement): Shell {
   const viewArea = el('div', { id: 'view-area' }, main, inset);
 
   const echo = createEchoPlaceholder();
-  const scene = createScenePlaceholder();
+  const scene = mountScene();
   main.append(echo);
   inset.append(scene.element);
 
@@ -123,5 +125,5 @@ export function mountShell(root: HTMLElement): Shell {
   const footer = el('footer', { id: 'disclaimer' }, 'Educational aid only. Not for clinical use.');
 
   root.replaceChildren(toggles, viewArea, controls, footer);
-  return { mainContent: () => content, swap };
+  return { mainContent: () => content, swap, scene };
 }
