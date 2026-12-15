@@ -427,8 +427,11 @@
       "what": "Minimal TypeScript + test tooling and src/core: the patient frame as a named right-handed convention (units, origin), one conversion to Three.js space, the ProbePose type and its parameters, plane-from-pose, plane-to-screen (sector apex top, index marker to screen right), and the part schema slicing relies on (id, label, colour, tissue vs blood, closed mesh, nesting such as wall around cavity). Also fixes the default sector angle and depth, and that v1 shows one static cardiac phase (end-diastole).",
       "done_when": "Tests pin the frame handedness, plane-from-pose and plane-to-screen on hand-worked cases; every later module imports these instead of defining its own.",
       "source": "Plan §3 C0",
-      "notes": ["From architect concern C2: the shared contracts had no owner."],
-      "status": "active",
+      "notes": [
+        "From architect concern C2: the shared contracts had no owner.",
+        "Import only from src/core (index). Conventions table: src/core/README.md. A2 presets should build poses with makePose/poseFromAngles, not raw literals (planeFromPose trusts unit, orthogonal vectors)."
+      ],
+      "status": "done",
       "sessions": ["local_e0932e52-a15c-4ea3-9f5d-1fca1b29df62"],
       "review": {
         "rounds": [
@@ -528,7 +531,9 @@
           "changes package-lock.json under risky paths (**/package-lock.json)",
           "changes package.json under risky paths (**/package.json)"
         ]
-      }
+      },
+      "outcome": "src/core shared contracts on main: LPS mm frame, Three.js map, ProbePose, scan plane, screen convention, part schema, 42 tests",
+      "outcome_detail": "Patient frame is DICOM LPS (right-handed, mm, origin midline on the anterior skin at the xiphisternal junction); Three.js X=left, Y=superior, Z=anterior, 1 unit = 1 mm. ProbePose = position (sector apex), unit beam, unit marker; poseFromAngles uses 0 deg = marker to the head, + = clockwise looking along the beam; rotate/tilt/rock manoeuvres included. planeFromPose, patient<->plane, sector (default 90 deg, 160 mm), screen layout with apex top centre and marker side right, Part schema with closed-mesh checks and nesting, CARDIAC_PHASE end-diastole. Review: 2 rounds (round 2 the risk round on manifests and size), both passed with 0 Important; 4 Nits left open (non-multiple-of-3 arrays, pose literals bypassing makePose, zero-area triangles not caught, loose node engines range)."
     },
     "S1": {
       "title": "Slice geometry core and debug page",
