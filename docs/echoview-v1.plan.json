@@ -241,8 +241,103 @@
           "answer": {"choice": "Parametric now, real mesh later", "by": "page", "on": "2026-12-15 14:26"}
         }
       ],
-      "status": "active",
-      "sessions": ["local_90fbd9a5-0916-4cf2-b62f-8cc39645edcb"]
+      "status": "done",
+      "sessions": ["local_90fbd9a5-0916-4cf2-b62f-8cc39645edcb"],
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-15 15:06",
+            "head": "b5e214aee22a",
+            "verdict": "ready",
+            "summary": "The parametric heart and chest meet the A1 done-when: 37 labelled, coloured parts validate against the src/core schema with closed outward meshes, nesting is checked geometrically, chirality and ASE-range sizes are tested on the real model, the budget is stated (80k scene, 60k model) and met at 43,280 triangles, and docs/anatomy.md covers sources, simplifications and the licence position. `npm run check` is green (66 tests). The parts also fit the S1 slicer now on main: it chains by vertex index and handles hollow shells. I found no Important defects, only three Nits.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/463506717070/scratchpad/review/A1/r1.json",
+            "report_sha": "0443f3c54f586e48",
+            "agent": "a19e38b1b5e9655e7",
+            "in_session": "836d18ab-961a-44d1-9e3f-3fd2333b19e7",
+            "head_time": "2026-12-15T15:02:20+01:00",
+            "branch": "claude/laughing-feynman-8227dd",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
+            "tree": "unchanged"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-15 15:07",
+            "head": "b5e214aee22a",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "Risk round on the 2,090-line diff: every file is intended and needed by A1 (model code in src/anatomy, its tests, the WebGL test page, docs/anatomy.md, and the plan's anatomy-parts view with generated data and a formatter); nothing touches src/core, package.json or tooling, and nothing unsafe was found. npm run check is green (66 tests, typecheck clean), the model validates against the part schema, the chirality and size tests measure the real meshes, and 43,280 triangles sit inside the 60k model / 80k scene budget. The three earlier Nits are still open and none blocks.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/463506717070/scratchpad/review/A1/r2.json",
+            "report_sha": "1d3aba68fbf132c3",
+            "agent": "ae5e98342fe9acbc9",
+            "in_session": "836d18ab-961a-44d1-9e3f-3fd2333b19e7",
+            "head_time": "2026-12-15T15:02:20+01:00",
+            "branch": "claude/laughing-feynman-8227dd",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "A1-R1-1",
+            "severity": "Nit",
+            "path": "src/anatomy/heart.ts",
+            "line": 61,
+            "defect": "The mitral ring (centre cardiac s=-7, w=-5, MV_RADIUS 14.5) still does not line up with the opening the left-atrial ellipsoid cuts through the LV base (LA_FRAME at s=-11, w=-10).",
+            "failure": "In long-axis slices one leaflet hinge can sit under closed base wall and the orifice looks narrower than the annulus; cosmetic only.",
+            "requirement": "Plan §3 A1 (realistic stylised anatomy)",
+            "note": "Unchanged and unanswered; worth aligning when A2 compares slices with the guideline.",
+            "status": "open"
+          },
+          {
+            "id": "A1-R1-2",
+            "severity": "Nit",
+            "path": "src/anatomy/heart.ts",
+            "line": 384,
+            "defect": "buildHeartModel runs synchronously for about 0.5 s in Node, mostly in the pericardium envelope.",
+            "failure": "On a phone the first load could block the main thread for a second or two; no load-time budget applies to this step.",
+            "requirement": "None for A1; relevant to B2 performance",
+            "note": "Unchanged and unanswered; B2 can precompute at build time or use a worker.",
+            "status": "open"
+          },
+          {
+            "id": "A1-R1-3",
+            "severity": "Nit",
+            "path": "tests/anatomy/model.test.ts",
+            "line": 103,
+            "defect": "The 'is deterministic' test only checks that the cached array is returned again (toBe).",
+            "failure": "A build that differed between runs would still pass; low risk since the model has no randomness.",
+            "requirement": "Test names should match what they check",
+            "note": "Unchanged and unanswered; rename to 'is cached' or compare against a fresh build.",
+            "status": "open"
+          },
+          {
+            "id": "A1-R2-1",
+            "severity": "Nit",
+            "path": "src/anatomy/viewer.ts",
+            "line": 6,
+            "defect": "The test page and the view's refresh script rely on `npx vite` and `npx vite-node`, which are only present as transitive dependencies of vitest, not declared in package.json.",
+            "failure": "If vitest ever stops pulling them in, the test page and the data regeneration command stop working without any check going red.",
+            "requirement": "Reproducible tooling",
+            "note": "Both binaries are installed today (node_modules/.bin), so nothing is broken now; B2 will add vite as a direct dependency anyway.",
+            "status": "new"
+          }
+        ],
+        "state": "passed",
+        "head": "b5e214aee22a",
+        "risk": [
+          {"rule": "diff_size", "text": "2107 lines changed, over the 800 a change may bring in unseen"}
+        ],
+        "risk_reviewed": ["2107 lines changed, over the 800 a change may bring in unseen"]
+      },
+      "outcome": "Parametric heart + chest: 37 closed, labelled parts, 43k triangles (model budget 60k of 80k scene); chirality and ASE size tests pass",
+      "outcome_detail": "src/anatomy/ builds the model (buildHeartModel) in the src/core LPS frame at end-diastole: four chambers as wall + cavity, aorta root to descending, RVOT, pulmonary trunk and branches, SVC/IVC, open mitral/tricuspid and closed aortic/pulmonary valves, both septa, two papillary muscles, 2 mm pericardium, torso with sternum, lungs, liver. Parts are laid out for the slicer's drawOrder (walls, then septa, then blood, then valves); tests check schema, closure, nesting, blood-pool connections (BLOOD_CONNECTIONS), chirality on the meshes and ASE normal sizes. Test page src/anatomy/viewer.html (plain WebGL, npx vite). Landmarks (cardiac(), MITRAL_CENTRE, AORTIC_VALVE, PULMONARY_VALVE, TRICUSPID_CENTRE, LV_AXIS) exported for A2. docs/anatomy.md has sources and simplifications; nothing imported. Review: 2 rounds (second a size-risk round), 0 Important; Nits left: mitral ring slightly off the LA opening, ~0.5 s build (pericardium), determinism test only checks the cache. Merged to main in 9cedd6e."
     },
     "A2": {
       "title": "Standard view presets",
@@ -782,7 +877,7 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-15 15:06",
+  "updated": "2026-12-15 15:08",
   "hours": {
     "updated": "2026-12-15 15:06",
     "days": {
