@@ -954,7 +954,8 @@
         "risk_reviewed": [
           "846 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: playwright.config.ts, src/app/shell.ts, src/app/style.css"
-        ]
+        ],
+        "audit": {"on": "2026-12-15 16:22", "ok": true}
       },
       "outcome": "Probe controls in src/controls: rotate, tilt, angle (rock), 4 window buttons, degree + nearest-view readouts; drive the scene",
       "outcome_detail": "src/controls: pure ProbeControlModel (tilt/rock = core tiltPose/rockPose from the window's home preset, rotation = rotatePose offset about the fanned beam, readout in the poseFromAngles convention of the home), nearestView over A2's src/views presets (max of beam/marker angle, skin distance weighted; 'on view' / 'N° off'), DOM panel (Rotation/Tilt/Angle readouts, PS/AP/SC/SSN window buttons, angle -/+ in 5° steps, horizontal rotation and vertical tilt sliders, ids kept). Shell builds it and drives B2's setPose; controls.setPreset(id) and onChange(listener) are ready for M1 (top View row) and B3 (echo image). A2 had merged, so no stub. Tests: tests/controls unit (all homes, range ends, full poses) + Playwright at 390x844 with real touch drags (7 tests; added to playwright.config testMatch). Review: 3 rounds; B4-1 (tilt/rock added hidden rotation) fixed; round 3 risk round on size and src/app files passed. Nit left: B4-2 duplicate .nearest rule in style.css. Merged in dffff71, main CI green."
@@ -1262,12 +1263,12 @@
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
   "updated": "2026-12-15 16:21",
   "hours": {
-    "updated": "2026-12-15 15:46",
+    "updated": "2026-12-15 16:22",
     "days": {
       "2026-12-15": {
-        "core": {"active": 0.35, "background": 0.06},
+        "core": {"active": 0.37, "background": 0.06},
         "anat": {"active": 1.04, "background": 0.17},
-        "app": {"active": 0.55, "background": 0.36}
+        "app": {"active": 0.97, "background": 0.42}
       }
     }
   }
