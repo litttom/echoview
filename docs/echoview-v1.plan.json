@@ -594,7 +594,8 @@
           "changes files outside the step's area: .gitignore, docs/echoview-v1.md, eslint.config.js, playwright.config.ts",
           "changes package-lock.json under risky paths (**/package-lock.json)",
           "changes package.json under risky paths (**/package.json)"
-        ]
+        ],
+        "audit": {"on": "2026-12-15 15:10", "ok": true}
       },
       "sessions": ["local_bcc5be38-9731-4342-ab20-cdcd4c84f6c0"],
       "outcome": "Vite+Three.js phone shell, gesture map, CI (lint/typecheck/tests/390x844 Playwright), Pages live; repo now public",
@@ -941,12 +942,12 @@
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
   "updated": "2026-12-15 15:08",
   "hours": {
-    "updated": "2026-12-15 15:08",
+    "updated": "2026-12-15 15:10",
     "days": {
       "2026-12-15": {
-        "core": {"active": 0.31, "background": 0.06},
+        "core": {"active": 0.32, "background": 0.06},
         "anat": {"active": 0.58, "background": 0.1},
-        "app": {"active": 0.23, "background": 0.21}
+        "app": {"active": 0.24, "background": 0.22}
       }
     }
   }
