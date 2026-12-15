@@ -530,7 +530,8 @@
           "2613 lines changed, over the 800 a change may bring in unseen",
           "changes package-lock.json under risky paths (**/package-lock.json)",
           "changes package.json under risky paths (**/package.json)"
-        ]
+        ],
+        "audit": {"on": "2026-12-15 14:41", "ok": true}
       },
       "outcome": "src/core shared contracts on main: LPS mm frame, Three.js map, ProbePose, scan plane, screen convention, part schema, 42 tests",
       "outcome_detail": "Patient frame is DICOM LPS (right-handed, mm, origin midline on the anterior skin at the xiphisternal junction); Three.js X=left, Y=superior, Z=anterior, 1 unit = 1 mm. ProbePose = position (sector apex), unit beam, unit marker; poseFromAngles uses 0 deg = marker to the head, + = clockwise looking along the beam; rotate/tilt/rock manoeuvres included. planeFromPose, patient<->plane, sector (default 90 deg, 160 mm), screen layout with apex top centre and marker side right, Part schema with closed-mesh checks and nesting, CARDIAC_PHASE end-diastole. Review: 2 rounds (round 2 the risk round on manifests and size), both passed with 0 Important; 4 Nits left open (non-multiple-of-3 arrays, pose literals bypassing makePose, zero-area triangles not caught, loose node engines range)."
@@ -551,10 +552,10 @@
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
   "updated": "2026-12-15 14:40",
   "hours": {
-    "updated": "2026-12-15 14:27",
+    "updated": "2026-12-15 14:41",
     "days": {
       "2026-12-15": {
-        "core": {"active": 0.1, "background": 0.03}
+        "core": {"active": 0.26, "background": 0.06}
       }
     }
   }
