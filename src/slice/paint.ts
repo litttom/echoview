@@ -20,6 +20,8 @@ export interface PaintOptions {
    * outline, and its label drawn first, also when `labels` is off.
    */
   readonly highlight?: string | null;
+  /** Whether the highlighted part's label is drawn when `labels` is off (default true). Q1: the quiz highlights without naming. */
+  readonly highlightLabel?: boolean;
 }
 
 /** Opacity of the part-colour overlay on a highlighted region. */
@@ -161,7 +163,7 @@ export function paintEcho(
   g.fill();
 
   if (o.labels) return paintLabels(g, layout, items, drawn, hi?.item.partId);
-  return hi ? paintLabels(g, layout, [hi], drawn, hi.item.partId) : 0;
+  return hi && o.highlightLabel !== false ? paintLabels(g, layout, [hi], drawn, hi.item.partId) : 0;
 }
 
 const LABEL_PRIORITY: Readonly<Record<Shade, number>> = { blood: 0, bright: 1, tissue: 2, air: 3 };

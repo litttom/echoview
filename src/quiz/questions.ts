@@ -152,9 +152,9 @@ export interface DeckOptions {
 /**
  * A deck of questions. The views come round in shuffled rounds, so every
  * chosen view appears before any appears twice; the kind moves on by one
- * each round, so over `kinds.length` rounds every view gets every kind; a
- * view's targets come round the same way, so no structure repeats in a view
- * before all of them have been asked.
+ * each round (from a seeded start), so over `kinds.length` rounds every view
+ * gets every kind; a view's targets come round the same way, so no
+ * structure repeats in a view before all of them have been asked.
  */
 export function buildDeck(data: QuizData, options: DeckOptions = {}): Question[] {
   const kinds = options.kinds ?? QUESTION_KINDS;
@@ -175,6 +175,8 @@ export function buildDeck(data: QuizData, options: DeckOptions = {}): Question[]
     return q.shift()!;
   };
 
+  // which kind a view starts on depends on the seed, so a one-round deck does not always ask PLAX the same kind
+  const shift = Math.floor(rand() * kinds.length);
   const deck: Question[] = [];
   let order: QuizView[] = [];
   for (let i = 0; i < length; i++) {
@@ -183,7 +185,7 @@ export function buildDeck(data: QuizData, options: DeckOptions = {}): Question[]
     if (slot === 0) order = shuffled(views, rand);
     const view = order[slot]!;
     // a view's kind in a round: its fixed place in `views` plus the round, so each view cycles through all kinds
-    const kind = kinds[(views.indexOf(view) + round) % kinds.length]!;
+    const kind = kinds[(views.indexOf(view) + round + shift) % kinds.length]!;
     if (kind === 'view' || view.targets.length === 0) deck.push(viewQuestion(data, view, rand, choices));
     else if (kind === 'tap') deck.push(tapQuestion(view, nextTarget(view)));
     else deck.push(nameQuestion(data, view, nextTarget(view), rand, choices));

@@ -1,5 +1,5 @@
 import { buildHeartModel } from '../anatomy';
-import { DEFAULT_SECTOR, planeFromPose, type Part, type ProbePose, type SectorSettings, type Vec3 } from '../core';
+import { DEFAULT_SECTOR, planeFromPose, planeToScreen, screenToPlane, type Part, type PlanePoint, type ProbePose, type SectorSettings, type Vec3 } from '../core';
 import type { Slice } from './geometry';
 import { echoDrawList, echoLayout, pickEcho, type EchoItem, type EchoLayout } from './image';
 import { labelOrder, paintEcho, prepareItems, type PaintOptions, type PreparedItem } from './paint';
@@ -19,6 +19,14 @@ export interface EchoView {
   pick(x: number, y: number): EchoPick | undefined;
   setOptions(o: Partial<PaintOptions>): void;
   /**
+   * Q1: what a point (CSS px relative to the canvas) is on the shown image:
+   * the image-plane point (mm), the slice painted and the pose it was sliced
+   * for. `undefined` before the first paint.
+   */
+  planeAt(x: number, y: number): EchoPlaneHit | undefined;
+  /** Q1: where an image-plane point (mm) is on the canvas, CSS px; `undefined` before the first paint. */
+  screenAt(q: PlanePoint): { x: number; y: number } | undefined;
+  /**
    * The structures this slice labels, in the echo image's label order
    * (`labelOrder`: highlight first, only in-sector anchors), placed in the
    * patient frame at their S1 anchors on the scan plane. M1: the 3D scene
@@ -30,6 +38,13 @@ export interface EchoView {
   onPaint(listener: () => void): () => void;
   /** Plain-data snapshot for tests and the benchmark. */
   state(): EchoState;
+}
+
+export interface EchoPlaneHit {
+  readonly point: PlanePoint;
+  readonly slice: Slice;
+  readonly pose: ProbePose;
+  readonly sector: SectorSettings;
 }
 
 export interface EchoPick {
@@ -177,6 +192,15 @@ export function mountEcho(
       const r = pickEcho(c.slice, c.layout, { x, y });
       if (!r) return undefined;
       return { partId: r.partId, label: r.label, shade: c.items.find((i) => i.partId === r.partId)!.shade };
+    },
+    planeAt(x, y) {
+      const c = current();
+      if (!c || !shown) return undefined;
+      return { point: screenToPlane({ x, y }, c.layout), slice: c.slice, pose: shown.pose, sector: shown.sector };
+    },
+    screenAt(q) {
+      const c = current();
+      return c ? planeToScreen(q, c.layout) : undefined;
     },
     setOptions(o) {
       options = { ...options, ...o };

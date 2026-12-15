@@ -4,7 +4,10 @@ import { mountScene, type SceneView } from '../scene';
 import { mountEcho, type EchoView } from '../slice';
 import { createProbeControls, ProbeControlModel, type ProbeControls } from '../controls';
 import { viewPresets, type ViewId } from '../views';
+import { buildHeartModel } from '../anatomy';
 import { nextHighlight, selectedView, viewButtons, type ViewButton } from './linking';
+import { quizData } from '../quiz';
+import { createQuizPanel, type QuizPanel } from './quiz';
 
 /**
  * The phone-first app shell, laid out like AngioView: toggle rows on top, a
@@ -77,6 +80,8 @@ export interface Shell {
   /** The structure highlighted in both views (M1), or `null`. */
   highlight(): string | null;
   setHighlight(partId: string | null): void;
+  /** The quiz (Q1): in the controls panel's place while it runs. */
+  readonly quiz: QuizPanel;
 }
 
 export function mountShell(root: HTMLElement): Shell {
@@ -106,7 +111,8 @@ export function mountShell(root: HTMLElement): Shell {
     captionName,
     el('span', { class: 'hint' }, 'tap again to clear'),
   );
-  const viewArea = el('div', { id: 'view-area' }, main, inset, caption);
+  const quizOpen = el('button', { type: 'button', id: 'quiz-open', 'aria-label': 'Start a quiz' }, 'Quiz');
+  const viewArea = el('div', { id: 'view-area' }, main, inset, caption, quizOpen);
 
   const echoView = mountEcho(controls.pose());
   const scene3d = mountScene(controls.pose());
@@ -124,7 +130,13 @@ export function mountShell(root: HTMLElement): Shell {
   // Labels: the 3D view names what the echo image names, at the same points of the scan plane.
   let labelsOn = true;
   let highlighted: string | null = null;
+  // Q1: while a quiz question is open, nothing on screen may name the answer
+  let quizPhase: 'asking' | 'revealed' | 'off' = 'off';
   const syncLabels = (): void => {
+    if (quizPhase === 'asking') {
+      scene3d.setLabels([], null);
+      return;
+    }
     const points = labelsOn ? echoView.labelPoints() : echoView.labelPoints().filter((l) => l.partId === highlighted);
     const info = highlighted ? scene3d.content?.info(highlighted) : undefined;
     // a highlighted part the plane does not cut is named at its centre
@@ -139,7 +151,7 @@ export function mountShell(root: HTMLElement): Shell {
   const setHighlight = (partId: string | null): void => {
     const info = partId ? scene3d.content?.info(partId) : undefined;
     highlighted = partId && (info || !scene3d.content) ? partId : null;
-    echoView.setOptions({ highlight: highlighted });
+    echoView.setOptions({ highlight: highlighted, highlightLabel: true });
     scene3d.setHighlight(highlighted);
     caption.hidden = highlighted === null;
     captionName.textContent = info?.label ?? highlighted ?? '';
@@ -151,7 +163,8 @@ export function mountShell(root: HTMLElement): Shell {
     const { name, value } = (e as CustomEvent<{ name: string; value: string }>).detail;
     if (name === 'labels') {
       labelsOn = value === 'On';
-      echoView.setOptions({ labels: labelsOn });
+      if (quizPhase !== 'asking') echoView.setOptions({ labels: labelsOn });
+      syncLabels();
     }
     if (name === 'color') {
       echoView.setOptions({ colour: value === 'On' });
@@ -179,6 +192,12 @@ export function mountShell(root: HTMLElement): Shell {
   const wire = (node: HTMLElement, kind: Content): void => {
     bindPointer(node, {
       onTap(x, y) {
+        if (quizPhase !== 'off') {
+          // in a quiz, a tap on the echo image only answers a tap question, on the image of that question
+          const hit = kind === 'echo' && quiz.wantsTap() ? echoView.planeAt(x, y) : undefined;
+          if (hit && hit.pose === quizPose) quiz.tap(hit);
+          return;
+        }
         const a = viewAction(slotOf(node), kind, 'tap');
         if (a === 'swap') swap();
         if (a === 'highlight') setHighlight(nextHighlight(highlighted, pickAt(kind, x, y)));
@@ -201,9 +220,41 @@ export function mountShell(root: HTMLElement): Shell {
   follow(controls.pose());
   controls.onChange(follow);
 
+  // Q1 quiz: the deck comes from the presets and part labels only (src/quiz)
+  let quizPose: ReturnType<ProbeControls['pose']> | null = null;
+  const quiz = createQuizPanel(quizData(buildHeartModel(), presets), {
+    async showView(id) {
+      if (content !== 'echo') swap();
+      quizPose = null;
+      controls.setPreset(id);
+      await echoView.settled();
+      quizPose = echoView.state().pose;
+    },
+    highlight(partId, named) {
+      if (named) {
+        setHighlight(partId);
+        return;
+      }
+      setHighlight(null);
+      echoView.setOptions({ highlight: partId, highlightLabel: false });
+    },
+    setPhase(phase) {
+      quizPhase = phase;
+      if (phase === 'off') delete root.dataset['quiz'];
+      else root.dataset['quiz'] = phase;
+      echoView.setOptions({ labels: phase === 'asking' ? false : labelsOn });
+      if (phase === 'off') setHighlight(null);
+      syncLabels();
+    },
+  });
+  quizOpen.addEventListener('click', () => {
+    const seed = Number(new URLSearchParams(location.search).get('seed'));
+    void quiz.start(Number.isInteger(seed) && seed > 0 ? seed : undefined);
+  });
+
   const footer = el('footer', { id: 'disclaimer', role: 'note' }, 'Educational aid only. Not for clinical use.');
 
-  root.replaceChildren(toggles, viewArea, controls.element, footer);
+  root.replaceChildren(toggles, viewArea, controls.element, quiz.element, footer);
   return {
     mainContent: () => content,
     swap,
@@ -212,5 +263,6 @@ export function mountShell(root: HTMLElement): Shell {
     controls,
     highlight: () => highlighted,
     setHighlight,
+    quiz,
   };
 }

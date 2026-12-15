@@ -302,3 +302,116 @@ input[type='range'].vertical {
 .scene-label.hi {
   color: #ffcf70;
 }
+
+/* Q1: quiz mode. The quiz panel takes the controls' place; while a question
+   is open nothing on screen names the answer (View row, readouts, labels,
+   3D inset, caption). */
+#quiz-open {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  min-height: var(--tap);
+  padding: 0 16px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: rgba(17, 19, 23, 0.85);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+}
+#app[data-quiz] #quiz-open,
+#app[data-quiz] [data-row='view'],
+#app[data-quiz] [data-row='labels'],
+#app[data-quiz] #controls,
+#app[data-quiz='asking'] #view-inset,
+#app[data-quiz='asking'] #highlight-caption,
+#app[data-quiz] #highlight-caption .hint,
+#quiz[hidden] {
+  display: none;
+}
+#app[data-quiz] .toggle-pair {
+  grid-template-columns: minmax(0, 1fr);
+}
+#quiz {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px 10px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+.quiz-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+#quiz-score {
+  flex: 1;
+}
+#quiz button {
+  min-height: var(--tap);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #23272f;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+#quiz button.quiz-small {
+  padding: 0 12px;
+  font-size: 13px;
+}
+#quiz-prompt {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.25;
+}
+#quiz-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#quiz-choices:empty {
+  display: none;
+}
+#quiz-choices button {
+  padding: 4px 6px;
+  line-height: 1.15;
+}
+#quiz-choices button[data-mark='right'] {
+  border-color: #5fd08a;
+  background: #1d3a28;
+}
+#quiz-choices button[data-mark='wrong'] {
+  border-color: #ff7a7a;
+  background: #3d1f22;
+}
+#quiz-choices button:disabled {
+  opacity: 1;
+}
+.quiz-bottom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+}
+#quiz-feedback {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+}
+#quiz[data-result='correct'] #quiz-feedback {
+  color: #5fd08a;
+}
+#quiz[data-result='wrong'] #quiz-feedback {
+  color: #ff9c9c;
+}
+#quiz button.quiz-primary {
+  padding: 0 22px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #0b0c0f;
+  font-weight: 700;
+}
