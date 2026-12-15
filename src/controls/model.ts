@@ -1,4 +1,4 @@
-import { poseFromAngles, rockPose, tiltPose, type ProbePose } from '../core';
+import { rockPose, rotatePose, tiltPose, type ProbePose } from '../core';
 import type { EchoWindow, ViewId, ViewPreset } from '../views';
 
 /**
@@ -12,10 +12,13 @@ import type { EchoWindow, ViewId, ViewPreset } from '../views';
  *   home marker (`tiltPose`; + tips the beam towards the plane normal).
  * - `rockDeg` (angle buttons): angle the beam within the home plane
  *   (`rockPose`; + towards the marker side).
- * - `rotationDeg` (horizontal slider): the index-marker rotation about the
- *   resulting beam, absolute in the `poseFromAngles` convention (0 = marker
- *   towards the head, + = clockwise looking along the beam), the same number
- *   a preset records as its `rotationDeg`. Changing it never moves the beam.
+ * - `rotationDeg` (horizontal slider): the index-marker rotation, in the
+ *   `poseFromAngles` convention of the home preset (0 = marker towards the
+ *   head, + = clockwise looking along the beam). The probe turns about its
+ *   current (fanned) beam by `rotationDeg - home.rotationDeg` (`rotatePose`),
+ *   so the number is exactly the `poseFromAngles` rotation while tilt and
+ *   rock are 0, and changing it never moves the beam. Tilt and rock never
+ *   turn the marker about the beam: they are pure `tiltPose` / `rockPose`.
  *
  * With tilt and rock at 0 and rotation at the home's `rotationDeg`, the pose
  * is the home preset's pose. All pose maths are `src/core`'s.
@@ -50,15 +53,10 @@ export interface ControlState {
   readonly rockDeg: number;
 }
 
-/** The probe pose a control state stands for, or `null` if no pose has that rotation reference
- *  (the beam within ~2.6° of the head-foot axis, where `poseFromAngles` has no "towards the head"). */
-export function poseOfState(s: ControlState): ProbePose | null {
+/** The probe pose a control state stands for: home, tilted, rocked, then turned about the beam. */
+export function poseOfState(s: ControlState): ProbePose {
   const fanned = rockPose(tiltPose(s.home.pose, s.tiltDeg), s.rockDeg);
-  try {
-    return poseFromAngles(s.home.pose.position, fanned.beam, s.rotationDeg);
-  } catch {
-    return null;
-  }
+  return rotatePose(fanned, s.rotationDeg - s.home.rotationDeg);
 }
 
 /** The state at a preset: its window, its pose, tilt and rock 0. */
@@ -82,9 +80,8 @@ export function wrapDeg(deg: number): number {
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /**
- * The probe controls as a small state machine over `ControlState`. Every
- * change that would give no valid pose (see `poseOfState`) is refused: the
- * state stays as it was and the call returns `false`.
+ * The probe controls as a small state machine over `ControlState`. Setters
+ * return `false` (and change nothing) only for an unknown window.
  */
 export class ProbeControlModel {
   private s: ControlState;
@@ -97,11 +94,8 @@ export class ProbeControlModel {
   ) {
     this.homes = windowHomes(presets);
     const home = typeof start === 'string' ? this.preset(start) : start;
-    const s = stateAtPreset(home);
-    const p = poseOfState(s);
-    if (!p) throw new Error(`probe controls: preset ${home.id} gives no pose`);
-    this.s = s;
-    this.p = p;
+    this.s = stateAtPreset(home);
+    this.p = poseOfState(this.s);
   }
 
   state(): ControlState {
@@ -153,10 +147,8 @@ export class ProbeControlModel {
   }
 
   private apply(next: ControlState): boolean {
-    const p = poseOfState(next);
-    if (!p) return false;
     this.s = next;
-    this.p = p;
+    this.p = poseOfState(next);
     return true;
   }
 }

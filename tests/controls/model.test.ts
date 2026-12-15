@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cross, dot, makePose, poseFromAngles, rockPose, rotatePose, tiltPose, type ProbePose, type Vec3 } from '../../src/core';
+import { cross, dot, poseFromAngles, rockPose, rotatePose, tiltPose, type ProbePose, type Vec3 } from '../../src/core';
 import {
   MM_PER_DEG,
   ProbeControlModel,
@@ -41,8 +41,7 @@ describe('windows and homes', () => {
   it('every preset is reproduced exactly by its control state', () => {
     for (const p of presets) {
       const pose = poseOfState(stateAtPreset(p));
-      expect(pose, p.id).not.toBeNull();
-      expectPose(pose as ProbePose, p.pose, 1e-9);
+      expectPose(pose, p.pose, 1e-9);
     }
   });
 
@@ -97,10 +96,11 @@ describe('each control moves the pose with src/core manoeuvres', () => {
     expect(angle(m.pose().beam, plax.pose.beam)).toBeCloseTo(20, 9);
     // + tips the beam towards the home plane normal (marker × beam)
     expect(dot(m.pose().beam, cross(plax.pose.marker, plax.pose.beam))).toBeGreaterThan(0);
-    expectPose(m.pose(), poseFromAngles(plax.pose.position, tilted.beam, plax.rotationDeg));
+    expectPose(m.pose(), tilted);
     // rotating now turns about the tilted beam only
-    m.setRotation(m.state().rotationDeg + 30);
-    expectVec(m.pose().beam, tilted.beam);
+    const r = Math.round(plax.rotationDeg) + 30;
+    m.setRotation(r);
+    expectPose(m.pose(), rotatePose(tilted, r - plax.rotationDeg));
   });
 
   it('rock angles the beam within the home plane (rockPose), towards the marker side for +', () => {
@@ -108,7 +108,7 @@ describe('each control moves the pose with src/core manoeuvres', () => {
     expect(m.stepRock(2)).toBe(true);
     expect(m.state().rockDeg).toBe(2 * RANGES.rock.step);
     const rocked = rockPose(plax.pose, 10);
-    expectVec(m.pose().beam, rocked.beam);
+    expectPose(m.pose(), rocked);
     expect(dot(m.pose().beam, plax.pose.marker)).toBeGreaterThan(0);
     const n = cross(plax.pose.marker, plax.pose.beam);
     expect(dot(m.pose().beam, n)).toBeCloseTo(0, 12);
@@ -141,20 +141,39 @@ describe('each control moves the pose with src/core manoeuvres', () => {
     expect(wrapDeg(540)).toBe(-180);
   });
 
-  it('refuses a change with no rotation reference (beam along the head-foot axis) and keeps the state', () => {
-    // A home whose tilted beam reaches the head-foot axis: beam 20° off inferior, marker set so +20° tilt reaches it.
-    const beam: Vec3 = [0, Math.sin((20 * Math.PI) / 180), -Math.cos((20 * Math.PI) / 180)];
-    const pose = makePose([0, 0, 0], beam, [1, 0, 0]);
-    const home: ControlPreset = { id: 'suprasternal', short: 'T', window: 'suprasternal', pose, rotationDeg: 0 };
-    const start = poseOfState(stateAtPreset(home));
-    expect(start).not.toBeNull();
-    const n = cross(pose.marker, pose.beam);
-    const sign = dot(n, [0, -1, 0]) > 0 ? 1 : -1; // tilt sign that swings the beam towards -y, i.e. straight inferior
-    const m = new ProbeControlModel([home], home);
+  it('tilt and rock are pure tiltPose / rockPose at every window home, to the range ends (marker included)', () => {
+    for (const home of windowHomes(presets).values()) {
+      for (const t of [RANGES.tilt.min, -30, 30, RANGES.tilt.max]) {
+        const m = new ProbeControlModel(presets, home.id);
+        m.setTilt(t);
+        expectPose(m.pose(), tiltPose(home.pose, t), 1e-9);
+      }
+      for (const r of [RANGES.rock.min, RANGES.rock.max]) {
+        const m = new ProbeControlModel(presets, home.id);
+        m.setRock(r);
+        const rocked = rockPose(home.pose, r);
+        expectPose(m.pose(), rocked, 1e-9);
+        // the marker stays in the home plane
+        expect(dot(m.pose().marker, cross(home.pose.marker, home.pose.beam))).toBeCloseTo(0, 12);
+      }
+      const m = new ProbeControlModel(presets, home.id);
+      m.setTilt(RANGES.tilt.max);
+      m.setRock(RANGES.rock.min);
+      m.setRotation(Math.round(home.rotationDeg) + 40);
+      const expected = rotatePose(
+        rockPose(tiltPose(home.pose, RANGES.tilt.max), RANGES.rock.min),
+        Math.round(home.rotationDeg) + 40 - home.rotationDeg,
+      );
+      expectPose(m.pose(), expected, 1e-9);
+    }
+  });
+
+  it('only an unknown window is refused', () => {
+    const m = new ProbeControlModel(presets.filter((p) => p.window !== 'suprasternal'), 'plax');
     const before = m.state();
-    expect(m.setTilt(sign * 20)).toBe(false);
+    expect(m.setWindow('suprasternal')).toBe(false);
     expect(m.state()).toBe(before);
-    expect(m.setTilt(sign * 10)).toBe(true);
+    expect(m.windows()).toEqual(['parasternal', 'apical', 'subcostal']);
   });
 });
 

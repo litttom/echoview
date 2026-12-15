@@ -859,7 +859,17 @@
       "done_when": "Each control moves the probe pose correctly (tests); controls fit the B1 gesture map at a 390x844 viewport.",
       "source": "Plan §3 B4",
       "status": "active",
-      "sessions": ["local_e6467e6e-9c40-4a5f-aa2f-23c3e947b042"]
+      "sessions": ["local_e6467e6e-9c40-4a5f-aa2f-23c3e947b042"],
+      "review": {
+        "rounds": [],
+        "findings": [],
+        "state": "open",
+        "before": {
+          "head": "9a0004fddcc52fe5f5f07e3b508f918fa6ecb99b",
+          "dirty": [],
+          "top": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd"
+        }
+      }
     },
     "M1": {
       "title": "Join: linked views, presets, labels",

@@ -117,7 +117,7 @@ export function createProbeControls(model: ProbeControlModel, presets: readonly 
   };
   function update(): void {
     const s = model.state();
-    // Sliders show the accepted state: a refused value snaps back.
+    // Sliders show the state (rounded, clamped and wrapped values).
     rotation.value = String(s.rotationDeg);
     tilt.value = String(s.tiltDeg);
     setOut(outRotation, s.rotationDeg);
