@@ -7,19 +7,7 @@
     "core": {
       "label": "Coordination and integration",
       "color": 0,
-      "sessions": [
-        "local_cf50fa50-3622-4257-a251-e3c367daa9b9",
-        "local_033442c1-ad63-4c10-87ed-9508fbe3705a",
-        "local_1d14fbc9-7dae-46b7-bf8c-6011226f544c",
-        "local_311c2113-7160-4ce9-ba3c-9c715fa4f050",
-        "local_36afbffd-5f4a-4dc3-b146-ed507d5b84e1",
-        "local_802edc06-8c4f-4d73-9513-348c38446f01",
-        "local_90fbd9a5-0916-4cf2-b62f-8cc39645edcb",
-        "local_abd43ef5-34f2-461b-9262-4a1979baefd7",
-        "local_bcc5be38-9731-4342-ab20-cdcd4c84f6c0",
-        "local_e0932e52-a15c-4ea3-9f5d-1fca1b29df62",
-        "local_e6467e6e-9c40-4a5f-aa2f-23c3e947b042"
-      ]
+      "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9"]
     },
     "real": {"label": "Realism", "color": 1},
     "probe": {"label": "Probe", "color": 2},
@@ -165,8 +153,7 @@
       "source": "Plan §3 M1",
       "track": "standard",
       "area": ["src/", "tests/"],
-      "views": ["motion-budget"],
-      "sessions": ["local_abd43ef5-34f2-461b-9262-4a1979baefd7"]
+      "views": ["motion-budget"]
     },
     "G2": {
       "title": "Your sister's review",
@@ -210,13 +197,10 @@
   "asana": {"ticket": null, "notified": "2026-12-30"},
   "updated": "2026-12-30 22:11",
   "hours": {
-    "updated": "2026-12-30 22:11",
+    "updated": "2026-12-30 22:12",
     "days": {
-      "2026-12-15": {
-        "core": {"active": 3.03, "background": 1.21}
-      },
       "2026-12-30": {
-        "core": {"active": 0.04, "background": 0.0}
+        "core": {"active": 0.05, "background": 0.0}
       }
     }
   }
