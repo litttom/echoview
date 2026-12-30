@@ -13,7 +13,11 @@
         "local_5a5bd604-9cd9-43ec-9286-0b6b718ad34c"
       ]
     },
-    "real": {"label": "Realism", "color": 1},
+    "real": {
+      "label": "Realism",
+      "color": 1,
+      "sessions": ["local_9b6c1ccf-de66-49b9-9d69-3be70892bfc2"]
+    },
     "probe": {"label": "Probe", "color": 2},
     "path": {"label": "Pathology", "color": 3}
   },
@@ -375,12 +379,14 @@
       "what": "Two or three still mock-ups of a more ultrasound-like look, made offline from existing slices of views she knows.",
       "done_when": "Mock-ups on one page beside today's image, ready for G1 with the question: what looks least like a real scan?",
       "source": "Plan §3 E1",
-      "views": ["echo-look"]
+      "views": ["echo-look"],
+      "status": "active",
+      "sessions": ["local_9b6c1ccf-de66-49b9-9d69-3be70892bfc2"]
     }
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-30 22:26",
+  "updated": "2026-12-30 22:27",
   "hours": {
     "updated": "2026-12-30 22:26",
     "days": {
