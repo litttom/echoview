@@ -267,7 +267,75 @@
       "track": "standard",
       "area": ["src/scene/", "src/controls/", "src/app/", "tests/"],
       "status": "active",
-      "sessions": ["local_02eed630-26a0-4802-9e24-ad1253dcb511"]
+      "sessions": ["local_02eed630-26a0-4802-9e24-ad1253dcb511"],
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-30 23:30",
+            "head": "6e4a923f5706",
+            "verdict": "ready",
+            "summary": "The control model stays the only owner of the pose, gestures only call its setters, and the skin constraint applies to sliders and touch alike. Lint, typecheck and the 73 tests in tests/controls and tests/app pass locally; CI run 52852572644 on 6e4a923, including the 390x844 browser tests with the 4x-throttle frame budget, is green. src/slice, src/core and src/anatomy are untouched. Three Nits, none blocking.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/871717151182/scratchpad/review/H1/r1.json",
+            "report_sha": "738d7af7be169661",
+            "agent": "aee6bce1d9e6d62d1",
+            "in_session": "288a0724-51b1-40df-a4af-c86aaa9ce4bb",
+            "head_time": "2026-12-30T23:24:44+01:00",
+            "branch": "h1-touch-probe",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "H1-1",
+            "severity": "Nit",
+            "path": "src/controls/skin.ts",
+            "line": 18,
+            "defect": "The 80 degree lean limit keeps the probe's centre line out of the chest, but not the drawn body, which is 22 x 12 mm at the head and about 16 x 9 mm along the handle. The model comment ('its handle never enters the chest') and the CHANGELOG line ('stop before the probe would sink into the chest') claim more than that. expectHandleOutside in tests/controls/skin.test.ts samples only the centre line.",
+            "failure": "Computed with the glyph's dimensions against the chest mesh: from subcostal-ivc, Angle to its stop (41, lean 79) leaves an edge of the handle inside the chest up to 44 mm along its 70 mm length; A3C with Angle at 40, up to 38 mm; A5C with Tilt at 41, up to 36 mm. By the geometry the handle edge sinks only a few mm, so it is a small visual overlap at the extremes in a see-through chest. The face c…",
+            "requirement": "Spec section 3 H1: 'the probe never leaves or enters the skin (slider moves included)'",
+            "note": "Rated Nit because the pose is sound, the overlap is a few mm, and some standard views already sink a corner of the probe slightly at zero tilt. Either lower the limit, allowing for the handle's half-width, or say in the comment that the limit is for the centre line.",
+            "status": "new"
+          },
+          {
+            "id": "H1-2",
+            "severity": "Nit",
+            "path": "src/app/shell.ts",
+            "line": 176,
+            "defect": "covers() lists the inset and the two buttons but not the highlight caption, which lies over the bottom left of the scene (z-index 2, up to 64% wide). A Turn or Tilt handle can be placed under it.",
+            "failure": "With a structure highlighted and the probe at a low position such as subcostal (face about 90 px above the bottom edge in a 390x453 view), a handle below the probe can be drawn behind the caption. It still takes the touch, since the caption has pointer-events none, but its label is hidden.",
+            "requirement": "A first-time user sees what can be grabbed",
+            "note": "From reading the layout code and CSS, not seen in a browser. Adding the caption to covers() and redrawing on a highlight change would avoid it; a hidden element's zero rectangle needs care.",
+            "status": "new"
+          },
+          {
+            "id": "H1-3",
+            "severity": "Nit",
+            "path": "src/controls/skin.ts",
+            "line": 93,
+            "defect": "The angle round the chest is clamped to +/-95 degrees after atan2, so points on either side of the middle of the back clamp to opposite flanks.",
+            "failure": "skin.at for a point 5 mm to one side of the back's midline gives x=164, and 5 mm to the other side gives x=-164. If the 3D view is orbited to see the back and the probe on a flank, dragging the probe across the spine makes it jump to the other flank.",
+            "requirement": "The probe slides over the skin under the finger",
+            "note": "Rare: it needs a view from behind and a drag well outside the allowed region. The probe is still on the skin after the jump. The header comment calls the mapping continuous, which does not hold here.",
+            "status": "new"
+          }
+        ],
+        "state": "risk",
+        "head": "6e4a923f5706",
+        "risk": [
+          {"rule": "diff_size", "text": "1508 lines changed, over the 800 a change may bring in unseen"},
+          {"rule": "outside_area", "text": "changes files outside the step's area: CHANGELOG.md"}
+        ],
+        "before": {
+          "head": "aeb652e2858647216df079733ec97a1c23d59e3b",
+          "dirty": [],
+          "top": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd"
+        }
+      }
     },
     "P1": {
       "title": "FUSIC Heart reference",
@@ -447,7 +515,7 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-30 23:04",
+  "updated": "2026-12-30 23:30",
   "hours": {
     "updated": "2026-12-30 23:16",
     "days": {
