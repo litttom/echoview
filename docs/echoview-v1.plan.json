@@ -1755,7 +1755,7 @@
       "done_when": "Tests check the joins on the slices; all 12 presets still agree with the ASE guideline; views reference regenerated; each fix is in CHANGELOG.md in plain words.",
       "source": "Plan §3 F2",
       "views": ["four-chamber-before-after", "view-coverage"],
-      "status": "active",
+      "status": "done",
       "sessions": ["local_1abaae7a-0f58-401e-b766-21ce42046696"],
       "review": {
         "rounds": [
@@ -1887,7 +1887,9 @@
           "2024 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: CHANGELOG.md"
         ]
-      }
+      },
+      "outcome": "Chambers join through the valves, septa meet at the crux, smooth RV crescent, subcostal IVC turn 99° (was 131°); all 12 views agree",
+      "outcome_detail": "src/anatomy/heart.ts: the LV narrows to an oval base holding the mitral orifice and outflow tract, atria run into their ventricles (narrowest A4C mitral opening 29.5 mm, was 12.5; tricuspid 28.5, was 21.5), one interatrial septum from the crux, all AV leaflets hinge at the wall (tricuspid has three), RV follows the LV epicardium with a rounded base and tapered apex, IVC enters the RA from below. Part ids and src/core unchanged; 46,988 of 60,000 triangles. Presets PSAX AV and A5C re-aimed. tests/anatomy/joins.test.ts checks the joins on the slices (14 of its 27 tests failed on the old model). Views reference, slice images and CHANGELOG (30 December 2026) updated. Review: 3 rounds (third a size-risk round); round 1's Important finding (A5C nearly lost the left atrium) fixed and tested. Follow-up for the v2 plan: docs/fusic-reference.md quotes the old A4C RV:LV area ratio (0.39); the new model gives about 0.44. The interatrial septum and atria are lofted from src/anatomy/primitives.ts ringSolid/shellSector/crescent, all functions of t and angle, which the beating heart can drive. Merged to main in 3b2aa9c."
     },
     "F3": {
       "title": "Fix the known app flaws",
@@ -1986,7 +1988,7 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-30 22:52",
+  "updated": "2026-12-30 22:53",
   "hours": {
     "updated": "2026-12-30 22:47",
     "days": {
