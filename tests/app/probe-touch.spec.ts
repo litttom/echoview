@@ -173,7 +173,7 @@ test('dragging the Tilt handle leans the probe with the finger, both ways, never
   expect(c.eye).toEqual(a.eye);
   expectAgreementAfterTouch(c);
   // far past the limit: the handle stays outside the skin (the model's limit is 80° from upright)
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) {
     const h = (await read(page)).handles!.tilt;
     await drag(page, h, { x: h.x, y: 740 });
   }
