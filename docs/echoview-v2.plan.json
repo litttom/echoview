@@ -581,6 +581,43 @@
             "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
             "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
             "tree": "unchanged"
+          },
+          {
+            "n": 4,
+            "on": "2026-12-30 23:43",
+            "head": "ebf58b2de254",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "Reviewed the whole diff for the size risk (1523 lines added, 27 removed): about half is tests, and the rest is the touch layer, the skin constraint, the re-homing model and small wiring edits, all needed by the step; src/slice, src/core and src/anatomy are untouched and the src/scene edit only exposes the drawn camera and a frame callback. Gestures only call the controls' setters and the model holds the only pose. Lint, both type checks and all 474 unit tests pass locally; I did not run the browser suite and could not read the CI run from here (certificate error), so its pass is taken from th…",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/871717151182/scratchpad/review/H1/r4.json",
+            "report_sha": "1a8e78812669f5c0",
+            "agent": "ab5eb76429f8d42ca",
+            "in_session": "288a0724-51b1-40df-a4af-c86aaa9ce4bb",
+            "head_time": "2026-12-30T23:35:53+01:00",
+            "branch": "h1-touch-probe",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
+            "tree": "unchanged"
+          },
+          {
+            "n": 5,
+            "on": "2026-12-30 23:47",
+            "head": "43df5f169382",
+            "verdict": "ready",
+            "summary": "The merge fits H1 and K1 together correctly: the skin comes from the rest chest, which never moves in the beat; both views share one source; and the ring and handles are redrawn after every drawn frame, played ones included. H1-6 and H1-7 are fixed. Lint, typecheck and the unit tests for controls, app, scene and slice pass; I did not run the browser tests, and could not read the CI result, so touch behaviour and the frame budget after the merge rest on that CI run.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/871717151182/scratchpad/review/H1/r5.json",
+            "report_sha": "6a2ea8f849ebff80",
+            "agent": "a4071692e58193454",
+            "in_session": "288a0724-51b1-40df-a4af-c86aaa9ce4bb",
+            "head_time": "2026-12-30T23:45:57+01:00",
+            "branch": "h1-touch-probe",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
+            "tree": "unchanged"
           }
         ],
         "findings": [
@@ -591,19 +628,19 @@
             "line": 20,
             "defect": "The lean limit covered only the probe's centre line, not the drawn handle.",
             "failure": "At the old 80 degree limit, long stretches of the handle's edge lay inside the chest.",
-            "requirement": "Spec H1: the probe never enters the skin",
-            "note": "The limit is 70 degrees and expectHandleOutside samples the handle's edges with a 4 mm allowance; it passes locally and in CI.",
+            "requirement": "The probe stays on the skin.",
+            "note": "Not touched by the merge (no change in src/controls since ebf58b2); the skin tests pass.",
             "status": "fixed"
           },
           {
             "id": "H1-2",
             "severity": "Nit",
             "path": "src/app/shell.ts",
-            "line": 176,
+            "line": 184,
             "defect": "The highlight caption was missing from the areas the handles avoid.",
             "failure": "A handle could be drawn behind the caption.",
-            "requirement": "Touch handles stay usable",
-            "note": "covers() includes the caption while it is shown, and the handles are redrawn after a highlight change. The browser test for it passes in CI.",
+            "requirement": "Handles can be reached by touch.",
+            "note": "covers() still includes the caption while shown, and draw() still updates the caption before the handles after the merge.",
             "status": "fixed"
           },
           {
@@ -613,8 +650,8 @@
             "line": 98,
             "defect": "Points either side of the middle of the back clamped to opposite flanks.",
             "failure": "Dragging across the spine from behind made the probe jump to the other flank.",
-            "requirement": "Spec H1: slides on the chest skin",
-            "note": "slideTo passes the current position and out-of-region points clamp to that flank; a unit test covers both sides.",
+            "requirement": "The probe slides over the skin.",
+            "note": "Not touched by the merge; the skin tests pass.",
             "status": "fixed"
           },
           {
@@ -622,11 +659,11 @@
             "severity": "Important",
             "path": "tests/controls/skin.test.ts",
             "line": 237,
-            "defect": "The 3000-step random-moves test exceeded vitest's default 5000 ms timeout on CI after point-in-mesh checks were added.",
-            "failure": "CI run 52853570480 on aeb652e failed with 'Test timed out in 5000ms'.",
-            "requirement": "All existing tests pass",
-            "note": "Split into three seeds of 1000 moves, with every check still made at every step. In CI run 52854307866 on ebf58b2 the whole file (17 tests) takes 4654 ms, so no single test is near the 5000 ms limit; locally each seed takes about 0.95 s. The unit test, build and browser jobs are all green.",
-            "plain": "An automatic check took too long and blocked the release. It is now split into shorter checks and everything passes.",
+            "defect": "The 3000-step random-moves test exceeded vitest's default 5000 ms timeout on CI.",
+            "failure": "CI run 52853570480 failed with 'Test timed out in 5000ms'.",
+            "requirement": "All tests pass.",
+            "note": "Three seeded tests of 1000 moves, each about 0.95 s here.",
+            "plain": "This is fixed: an automatic check used to run out of time on the build server, and it now finishes well within its limit.",
             "status": "fixed",
             "answer": "fixed",
             "answered_round": 2,
@@ -639,25 +676,43 @@
             "line": 16,
             "defect": "The comment gave the 4 mm figure as holding at the probe's head, which it does not.",
             "failure": "A reader would think the wider head was covered by the figure and the test.",
-            "requirement": "Accurate comments",
-            "note": "The comment now gives the figure for the handle only and says the wider head at the face presses in more.",
+            "requirement": "Accurate comments.",
+            "note": "Not touched by the merge.",
+            "status": "fixed"
+          },
+          {
+            "id": "H1-6",
+            "severity": "Nit",
+            "path": "src/app/shell.ts",
+            "line": 136,
+            "defect": "#echo-failed painted over the inset 3D view.",
+            "failure": "On the quiz's 'done' screen after a failed image, the small 3D view was hidden behind the notice.",
+            "requirement": "The failed-image notice in the quiz.",
+            "note": "From reading the code: the note now comes before the inset in viewArea. Both have z-index 1, so the inset, which has an opaque background, paints on top. The echo image itself is still covered.",
+            "status": "fixed"
+          },
+          {
+            "id": "H1-7",
+            "severity": "Nit",
+            "path": "src/app/shell.ts",
+            "line": 140,
+            "defect": "The 'Tap to move the probe' hint was shown even without WebGL.",
+            "failure": "The hint led to a view that only says '3D view needs WebGL', and never went away.",
+            "requirement": "Hints match what the app can do.",
+            "note": "From reading the code: the hint is hidden when scene3d.content is null. No CSS rule sets display on #inset-hint to a visible value, so the hidden attribute takes effect, and nothing shows it again.",
             "status": "fixed"
           }
         ],
-        "state": "risk",
-        "head": "ebf58b2de254",
+        "state": "passed",
+        "head": "43df5f169382",
         "risk": [
           {"rule": "diff_size", "text": "1550 lines changed, over the 800 a change may bring in unseen"}
         ],
         "risk_reviewed": [
           "1508 lines changed, over the 800 a change may bring in unseen",
+          "1550 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: CHANGELOG.md"
-        ],
-        "before": {
-          "head": "ebf58b2de25461b34ae4a5f84f104255b46b36c6",
-          "dirty": [],
-          "top": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd"
-        }
+        ]
       }
     },
     "P1": {
@@ -838,7 +893,7 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-30 23:42",
+  "updated": "2026-12-30 23:47",
   "hours": {
     "updated": "2026-12-30 23:16",
     "days": {
