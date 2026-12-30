@@ -195,9 +195,9 @@
    "what": "right pleural fluid beside the right heart",
    "criterion": 10,
    "shows": true,
-   "endDiastole": 23,
-   "lo": 23,
-   "hi": 23
+   "endDiastole": 20.5,
+   "lo": 20.5,
+   "hi": 20.5
   }
  ],
  "aorta": [

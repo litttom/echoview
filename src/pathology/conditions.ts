@@ -39,6 +39,7 @@ export interface NamedCondition {
 /** "Extra depth" [L1]: reaches past the descending aorta in a parasternal long-axis view, and to the pleura, mm. */
 const DEEP_MM = 200;
 const SECTOR_MM = DEFAULT_SECTOR.depthMm;
+/** Named by the depth behind the left ventricle in PLAX [moderate 1–1.9 cm, large over 2 cm]; other views cut the layer at a slant and read deeper. */
 const pericardial = (id: string, name: string, posteriorMm: number, anteriorMm: number): NamedCondition => ({
   id,
   name,

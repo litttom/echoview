@@ -9,7 +9,7 @@
  * (`src/slice`), for the echo image and the 3D scene alike.
  */
 import { changedConditions, conditionsKey, isRest, type Clock, type ConditionPath, type Conditions, type HeartState, type Part, type PartMesh, type Vec3 } from '../core';
-import { pericardialFluid, pericardiumWithFluid, pleuralFluidLeft, pleuralFluidRight } from './effusions';
+import { lungWithFluid, pericardialFluid, pericardiumWithFluid, pleuralFluidLeft, pleuralFluidRight } from './effusions';
 import { buildHeartModel } from './heart';
 import { tissueMotion, type TissueMotion } from './motion';
 
@@ -37,9 +37,10 @@ const inSac = (c: Conditions): boolean => c.pericardialFluid.posteriorMm > 0 || 
 const fluid = (id: string, label: string, paintAfter: string, presentIn: StatePart['presentIn'], mesh: NonNullable<StatePart['mesh']>): StatePart =>
   Object.freeze({ id, label, colour: '#5b7f8c', kind: 'fluid', inside: 'chest', paintAfter, follows: [], presentIn, mesh });
 
-/** Parts of the rest heart that take another shape in some states: the pericardium, pushed out by fluid. */
+/** Parts of the rest heart that take another shape in some states: the pericardium, pushed out by fluid, and the left lung, whose base floats up on it. */
 export const RESHAPED_PARTS: readonly StatePart[] = Object.freeze([
   Object.freeze({ id: 'pericardium', label: 'Pericardium', colour: '#f2dc9b', kind: 'tissue', inside: 'chest', paintAfter: 'liver', follows: [], presentIn: inSac, mesh: pericardiumWithFluid } as const),
+  Object.freeze({ id: 'lung-left', label: 'Left lung', colour: '#d9a7a9', kind: 'tissue', inside: 'chest', paintAfter: 'lung-right', follows: [], presentIn: (c: Conditions) => c.pleuralFluid.leftMm > 0, mesh: lungWithFluid } as const),
 ]);
 
 /** The parts that exist only in some states. Their meshes: `effusions.ts` (P2). */

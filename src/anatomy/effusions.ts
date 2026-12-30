@@ -226,11 +226,15 @@ interface Side {
   readonly medial: number;
   /** How far the pleura reaches past the lung's edge towards the heart, mm. */
   readonly pastLung: number;
+  /** Where the layer starts round the front of the lung and where it has its full depth, degrees from straight forward. */
+  readonly front: readonly [number, number];
   /** Lower and upper end. */
   readonly z: readonly [number, number];
 }
-const LEFT: Side = { lung: 'lung-left', sign: 1, axis: [98, 140], medial: 8, pastLung: 6, z: [2, 130] };
-const RIGHT: Side = { lung: 'lung-right', sign: -1, axis: [96, 140], medial: 24, pastLung: 14, z: [-20, 130] };
+// On the left the layer reaches round the front edge of the lung, and the base of the lung floats up on it:
+// from the apex the fluid would otherwise lie in the lung's shadow.
+const LEFT: Side = { lung: 'lung-left', sign: 1, axis: [98, 140], medial: 8, pastLung: 6, front: [0, 14], z: [2, 130] };
+const RIGHT: Side = { lung: 'lung-right', sign: -1, axis: [96, 140], medial: 24, pastLung: 14, front: [28, 55], z: [-20, 130] };
 
 /** Tissue between the pleura and the skin at the back, mm. */
 const BACK_WALL_MM = 13;
@@ -238,11 +242,28 @@ const BACK_WALL_MM = 13;
 const MEDIASTINUM_MM = 1;
 const LEVELS = 30;
 /** Points of the band in each of its three stretches: beside the heart, the recess behind it, and the back. */
-const STRETCHES = [16, 8, 14] as const;
+const STRETCHES = [19, 8, 12] as const;
+
+/** The base of the left lung: its lowest point at rest, how far up it is lifted, and where the lung keeps its shape (z). */
+const LUNG_BASE = { low: -10, lifted: 40, keeps: 65 } as const;
+/** How far the base has floated up at this depth of fluid, 0–1. */
+const afloat = (mm: number): number => smoothstep(0, 20, mm);
+
+/** The left lung with its base lifted by fluid; the same vertices in every state. */
+const liftedLung = keep((rest, mm = 0): PartMesh => {
+  const { positions, indices } = partOf(rest, 'lung-left').mesh;
+  const { low, lifted, keeps } = LUNG_BASE;
+  const out = Float32Array.from(positions);
+  for (let i = 2; i < out.length; i += 3) {
+    const z = out[i]!;
+    if (z < keeps) out[i] = mix(z, mix(lifted, keeps, (z - low) / (keeps - low)), afloat(mm));
+  }
+  return { positions: out, indices };
+});
 
 const pleural = (side: Side) =>
   keep((rest, mm = 0, posterior = 0, anterior = 0): PartMesh => {
-    const { sign, axis, medial, pastLung, z: [zLow, zHigh] } = side;
+    const { sign, axis, medial, pastLung, front, z: [zLow, zHigh] } = side;
     const chest = partOf(rest, 'chest').mesh;
     const lung = partOf(rest, side.lung).mesh;
     const pericardium = posterior > 0 || anterior > 0 ? sac(rest, posterior, anterior).pericardium : partOf(rest, 'pericardium').mesh;
@@ -271,7 +292,7 @@ const pleural = (side: Side) =>
       // the back of the recess: `level` behind the aorta, or as far as the chest wall lets it
       const recessY = (sign > 0 ? aorta[1] + DESCENDING_R : 168) + Math.max(level, 4);
       const recessEnd = Math.PI / 2 + Math.atan2(recessY - axis[1], axis[0] - medial);
-      const knots = [28 * deg, behindAorta, Math.max(behindAorta + 0.02, recessEnd), 262 * deg];
+      const knots = [front[0] * deg, behindAorta, Math.max(behindAorta + 0.02, recessEnd), 262 * deg];
       const angles = [
         ...STRETCHES.flatMap((n, s) => Array.from({ length: n }, (_, k) => mix(knots[s]!, knots[s + 1]!, k / n))),
         knots[3]!,
@@ -299,7 +320,7 @@ const pleural = (side: Side) =>
         }
         return Math.max(4, r);
       });
-      const share = angles.map((a) => smoothstep(28, 55, a / deg) * (1 - smoothstep(225, 262, a / deg)));
+      const share = angles.map((a) => smoothstep(...front, a / deg) * (1 - smoothstep(225, 262, a / deg)));
       const outer = angles.map((a, k) => ({ x: pleura[k]! * Math.sin(a), y: -pleura[k]! * Math.cos(a), mm: level * share[k]! }));
       const lungEdge = angles.map((a, k) => {
         // beside the heart the layer lies against the pleura; from the recess on it also fills what the lung never reached
@@ -311,7 +332,9 @@ const pleural = (side: Side) =>
           const off2 = q.x * q.x + q.y * q.y - along * along;
           if (along > 0 && off2 < q.mm * q.mm) r = Math.min(r, along - Math.sqrt(q.mm * q.mm - off2));
         }
-        return Math.min(pleura[k]!, Math.max(3, r));
+        // where the base of the left lung was, there is fluid right through
+        const pool = sign > 0 ? afloat(mm) * smoothstep(zLow, zLow + 12, z) * (1 - smoothstep(LUNG_BASE.lifted - 5, LUNG_BASE.keeps - 10, z)) : 0;
+        return Math.min(pleura[k]!, Math.max(3, mix(r, 3, pool)));
       });
       const point = (a: number, r: number): Vec3 => add(from, scale(dir(a), r));
       positions.push(...angles.flatMap((a, k) => point(a, pleura[k]!)), ...angles.flatMap((a, k) => point(a, lungEdge[k]!)));
@@ -339,6 +362,11 @@ const pleural = (side: Side) =>
     }
     return { positions: Float32Array.from(positions), indices: Uint32Array.from(indices) };
   });
+
+export const lungWithFluid = (s: HeartState, rest: readonly Part[]): PartMesh => {
+  atMost('pleuralFluid.leftMm', s.conditions.pleuralFluid.leftMm, MOST_FLUID_MM.pleural);
+  return liftedLung(rest, s.conditions.pleuralFluid.leftMm);
+};
 
 const pleuralLeft = pleural(LEFT);
 const pleuralRight = pleural(RIGHT);

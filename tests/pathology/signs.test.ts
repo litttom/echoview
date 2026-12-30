@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { NORMAL_CONDITIONS } from '../../src/core';
 import { PERICARDIAL_CASE_MM, PLEURAL_CASE_MM, atDescendingAorta, descendingAorta, namedCondition, pericardialDepth, pleuralBesideHeart, type Span } from '../../src/pathology';
+import { pickRegion, type Slice } from '../../src/slice/geometry';
 import { VIEW_IDS, type ViewId } from '../../src/views';
-import { FLUIDS, cut, phasesOf } from './helpers';
+import { FLUIDS, cut, model, phasesOf, still } from './helpers';
 
 /** Each criterion of docs/fusic-reference.md measured on the slices, at end-diastole and through the loop (plan step P2). */
 
@@ -89,6 +90,34 @@ describe('pleural fluid beside the heart', () => {
       expect(inImage('pleural-effusion-left', 'a4c', s!), `phase ${phase}`).toBe(true);
       expect(pleuralBesideHeart(slice, 'right')).toBeNull();
     });
+  });
+});
+
+describe('line of sight', () => {
+  for (const [id, view, measure] of [
+    ['pleural-effusion-left', 'a4c', (s: Slice) => pleuralBesideHeart(s, 'left')],
+    ['pleural-effusion-left', 'plax', (s: Slice) => atDescendingAorta(s, 'pleural-fluid-left').behind],
+    ['pleural-effusion-right', 'subcostal-4c', (s: Slice) => pleuralBesideHeart(s, 'right')],
+  ] as const) {
+    it(`${id}, ${view}: no lung lies between the probe and the fluid where it is measured, as its shadow would hide the sign`, () => {
+      each(id, view, (slice, phase) => {
+        const span = measure(slice)!;
+        for (const end of [span.from, span.to]) {
+          let lung = 0;
+          for (let k = 0; k < 400; k++) if (pickRegion(slice, { lateral: (end.lateral * k) / 400, depth: (end.depth * k) / 400 })?.partId.startsWith('lung-')) lung++;
+          expect((lung / 400) * Math.hypot(end.lateral, end.depth), `phase ${phase}`).toBeLessThan(4);
+        }
+      });
+    });
+  }
+
+  it('the base of the left lung floats up on left pleural fluid only', () => {
+    const lungOf = (id: string) => model.parts(still(namedCondition(id).conditions)).find((p) => p.id === 'lung-left')!.mesh.positions;
+    const lowest = (m: ArrayLike<number>): number => Math.min(...Array.from(m).filter((_, i) => i % 3 === 2));
+    const dry = lungOf('normal');
+    expect(lowest(lungOf('pleural-effusion-left'))).toBeGreaterThan(lowest(dry) + 30);
+    expect(lungOf('pleural-effusion-right')).toEqual(dry);
+    expect(lungOf('pericardial-effusion-large')).toEqual(dry);
   });
 });
 

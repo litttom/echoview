@@ -27,9 +27,42 @@ const STEP = 0.5;
 const shows = (slice: Slice, id: string): boolean => slice.regions.some((r) => r.partId === id);
 const lerp = (a: PlanePoint, b: PlanePoint, k: number): PlanePoint => ({ lateral: a.lateral + (b.lateral - a.lateral) * k, depth: a.depth + (b.depth - a.depth) * k });
 const distance = (a: PlanePoint, b: PlanePoint): number => Math.hypot(a.lateral - b.lateral, a.depth - b.depth);
-/** The part seen at a point; nothing beside the sector, which no image shows. */
-const HALF = Math.tan(((DEFAULT_SECTOR.angleDeg / 2) * Math.PI) / 180);
-const seen = (slice: Slice, p: PlanePoint): string | undefined => (Math.abs(p.lateral) <= p.depth * HALF ? pickRegion(slice, p)?.partId : undefined);
+const HALF = DEFAULT_SECTOR.angleDeg / 2;
+/** Beams the lung's shadow is worked out for, degrees apart, and how much lung a beam gets through, mm. */
+const BEAM_DEG = 0.5;
+const LUNG_MM = 2;
+const DEEPEST_MM = 240;
+const shadows = new WeakMap<Slice, Map<number, number>>();
+
+/** How deep the beam through a point gets before lung has swallowed it, mm: air lets nothing behind it be seen. */
+function shadowFrom(slice: Slice, beam: number): number {
+  let known = shadows.get(slice);
+  if (!known) shadows.set(slice, (known = new Map<number, number>()));
+  let from = known.get(beam);
+  if (from === undefined) {
+    const a = (beam * BEAM_DEG * Math.PI) / 180;
+    const lungs = slice.regions.filter((x) => x.partId.startsWith('lung-')).flatMap((x) => x.polygons.map((p) => p.outer));
+    let lung = 0;
+    let r = lungs.length > 0 ? 0 : DEEPEST_MM;
+    while (r < DEEPEST_MM && lung <= LUNG_MM) {
+      r += STEP;
+      const p = { lateral: r * Math.sin(a), depth: r * Math.cos(a) };
+      // the outlines first: far cheaper than asking which part is on top
+      if (lungs.some((ring) => pointInRing(p, ring)) && pickRegion(slice, p)?.partId.startsWith('lung-')) lung += STEP;
+    }
+    from = lung > LUNG_MM ? r : Infinity;
+    known.set(beam, from);
+  }
+  return from;
+}
+
+/** The part seen at a point; nothing beside the sector or behind lung, which no image shows. */
+function seen(slice: Slice, p: PlanePoint): string | undefined {
+  const deg = (Math.atan2(p.lateral, p.depth) * 180) / Math.PI;
+  if (p.depth < 0 || Math.abs(deg) > HALF) return undefined;
+  const id = pickRegion(slice, p)?.partId;
+  return id !== undefined && Math.hypot(p.lateral, p.depth) >= shadowFrom(slice, Math.round(deg / BEAM_DEG)) ? undefined : id;
+}
 const polygonsOf = (slice: Slice, id: string): readonly SlicePolygon[] => slice.regions.find((r) => r.partId === id)?.polygons ?? [];
 const ringsOf = (slice: Slice, id: string): PlanePoint[][] => polygonsOf(slice, id).flatMap((p) => [p.outer, ...p.holes]);
 
