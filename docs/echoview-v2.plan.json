@@ -9,9 +9,17 @@
       "color": 0,
       "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9"]
     },
-    "real": {"label": "Realism", "color": 1},
+    "real": {
+      "label": "Realism",
+      "color": 1,
+      "sessions": ["local_9b6c1ccf-de66-49b9-9d69-3be70892bfc2"]
+    },
     "probe": {"label": "Probe", "color": 2},
-    "path": {"label": "Pathology", "color": 3}
+    "path": {
+      "label": "Pathology",
+      "color": 3,
+      "sessions": ["local_c2e516ee-768e-4fc7-bf15-d911ee2acb0a"]
+    }
   },
   "head": ["AR1", "K1"],
   "lanes": [
@@ -258,7 +266,11 @@
       "done_when": "docs/fusic-reference.md is one readable page with sources, in our own words.",
       "source": "Plan §3 P1",
       "track": "none",
-      "area": ["docs/"]
+      "area": ["docs/"],
+      "status": "done",
+      "sessions": ["local_c2e516ee-768e-4fc7-bf15-d911ee2acb0a"],
+      "outcome": "One page to check: 7 findings, 5 views, sources, 12 open questions with suggested answers",
+      "outcome_detail": "docs/fusic-reference.md, from the current ICS packs (both V1.3, 2025). The report form asks about LV and RV dilated or significantly impaired, low preload, pericardial fluid and pleural fluid. The older V1.0 form lacked the pericardial question. The two FUSIC documents disagree on RV dilation (ratio over 0.6, or area over 2/3), and give no numbers for low preload or fluid; gaps are filled from named BSE, ASE and other published sources, marked as not FUSIC. Section 4 maps findings to model parameters; its targets are proposals until G1. Not yet checked by a clinician."
     },
     "G1": {
       "title": "Your sister and a FUSIC mentor confirm the list",
@@ -372,19 +384,22 @@
       "done_when": "Mock-ups on one page beside today's image, ready for G1 with the question: what looks least like a real scan?",
       "source": "Plan §3 E1",
       "views": ["echo-look"],
-      "status": "active"
+      "status": "done",
+      "sessions": ["local_9b6c1ccf-de66-49b9-9d69-3be70892bfc2"],
+      "outcome": "Three mock-ups of A4C and PLAX beside today's image, on one phone-readable page with her question, ready for G1.",
+      "outcome_detail": "docs/look-study.html compares today's image with A (real grain, blur growing sideways and away from the focus), B (A plus bright surfaces facing the beam and drop-out along it) and C (B plus shadow, fading with depth, haze). Drawn beam by beam from the app's own slices by docs/look-study/generate.mjs; src/ unchanged, no patient images. The stills predate the valve-join fixes (F2); rerun the script to refresh them."
     }
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-30 22:27",
+  "updated": "2026-12-30 22:33",
   "hours": {
     "updated": "2026-12-30 22:28",
     "days": {
       "2026-12-30": {
-        "core": {"active": 0.21, "background": 0.03},
-        "real": {"active": 0.01, "background": 0.0},
-        "path": {"active": 0.01, "background": 0.0}
+        "core": {"active": 0.16, "background": 0.03},
+        "real": {"active": 0.02, "background": 0.0},
+        "path": {"active": 0.02, "background": 0.0}
       }
     }
   },
