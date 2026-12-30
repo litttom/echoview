@@ -24,8 +24,10 @@ export interface BeatFigures {
   readonly phases: number;
   readonly echoFrames: number;
   readonly sceneFrames: number;
-  /** Time until every slice, and every 3D phase, was there, ms. */
+  /** The builder's work for every slice, ms, and the time from the pose until the last one was there. */
   readonly echoLoopMs: number;
+  readonly echoLoopWallMs: number;
+  /** Time from the start until every 3D phase was there, ms. */
   readonly meshLoopMs: number;
   /** Memory the loop holds, estimate. `builder`: the meshes the worker keeps. */
   readonly bytes: { readonly echo: number; readonly scene: number; readonly builder: number };
@@ -92,13 +94,14 @@ export function createBeat({ echo, scene, source }: { echo: EchoView; scene: Sce
     },
     show,
     figures() {
-      const { frames, ms, bytes } = echo.loop();
+      const { frames, buildMs, wallMs, bytes } = echo.loop();
       const held = scene.playback?.bytes() ?? 0;
       return {
         phases: states.length,
         echoFrames: frames,
         sceneFrames: scene.playback?.count() ?? 0,
-        echoLoopMs: ms,
+        echoLoopMs: buildMs,
+        echoLoopWallMs: wallMs,
         meshLoopMs,
         // the builder keeps the positions; the scene's copy has normals too, and leaves out nothing that moves
         bytes: { echo: bytes, scene: held, builder: held / 2 },

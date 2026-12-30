@@ -25,8 +25,12 @@ export interface EchoView {
   showFrame(i: number): void;
   /** Resolves once the newest pose has been sliced in every state of the loop. */
   looped(): Promise<void>;
-  /** How much of the loop is there, how long the last whole one took to come, and the memory it holds (estimate). */
-  loop(): { frames: number; ms: number; bytes: number };
+  /**
+   * How much of the loop is there, what the last whole one took, and the
+   * memory it holds (estimate). `buildMs` is the builder's own work;
+   * `wallMs` runs from the pose to the last slice, drawing in between included.
+   */
+  loop(): { frames: number; buildMs: number; wallMs: number; bytes: number };
   /** The topmost part under a point, CSS px relative to the canvas; nothing outside the sector. */
   pick(x: number, y: number): EchoPick | undefined;
   setOptions(o: Partial<PaintOptions>): void;
@@ -90,7 +94,7 @@ export interface EchoState {
   readonly frames: number;
   /** Slices received so far. */
   readonly slices: number;
-  /** Slicing time of the last slice, ms (worker or main thread). */
+  /** The builder's time for the last slice, ms (worker or main thread). */
   readonly sliceMs: number;
   readonly inWorker: boolean;
   /** Device pixels per CSS pixel of the canvas (capped at 2: real phones rasterise this). */
@@ -135,11 +139,12 @@ export function mountEcho(
     readonly since: number;
     /** Slices so far, by loop state. */
     readonly slices: Map<number, Slice>;
+    buildMs: number;
   }
   let pose = initialPose;
   let states: readonly HeartState[] | null = null;
   let at = 0;
-  let loopMs = 0;
+  let whole = { buildMs: 0, wallMs: 0 };
   let shown: { slice: Slice; frame: number; of: Asked } | null = null;
   const requested = new Map<number, Asked>();
   let failed = false;
@@ -179,7 +184,8 @@ export function mountEcho(
       slices++;
       sliceMs = r.ms;
       req.slices.set(r.frame, r.slice);
-      if (states && req.slices.size === states.length) loopMs = performance.now() - req.since;
+      req.buildMs += r.ms;
+      if (states && req.slices.size === states.length) whole = { buildMs: req.buildMs, wallMs: performance.now() - req.since };
       // a new pose shows its first slice; its later ones wait for their turn
       if (shown?.of === req && r.frame !== at) return;
       setFailed(false);
@@ -254,7 +260,7 @@ export function mountEcho(
     sector = s;
     const loop: LoopRequest | undefined = states ? { states, at } : undefined;
     const seq = slicer.request(planeFromPose(p), loop);
-    requested.set(seq, { pose: p, sector: s, looping: loop !== undefined, since: performance.now(), slices: new Map() });
+    requested.set(seq, { pose: p, sector: s, looping: loop !== undefined, since: performance.now(), slices: new Map(), buildMs: 0 });
   };
   setPose(initialPose);
 
@@ -272,7 +278,7 @@ export function mountEcho(
       if (next === states) return;
       states = next && next.length > 0 ? next : null;
       at = 0;
-      loopMs = 0;
+      whole = { buildMs: 0, wallMs: 0 };
       setPose(pose);
     },
     showFrame(i) {
@@ -286,7 +292,7 @@ export function mountEcho(
     loop() {
       const held = states && shown?.of.looping ? [...shown.of.slices.values()] : [];
       const points = held.reduce((n, s) => n + s.regions.reduce((k, r) => k + r.polygons.reduce((m, p) => m + p.outer.length + p.holes.reduce((x, h) => x + h.length, 0), 0), 0), 0);
-      return { frames: held.length, ms: loopMs, bytes: points * BYTES_PER_POINT };
+      return { frames: held.length, ...whole, bytes: points * BYTES_PER_POINT };
     },
     pick(x, y) {
       const c = current();

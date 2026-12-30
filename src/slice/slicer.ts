@@ -4,10 +4,11 @@ import type { HeartSource } from './source';
 
 /**
  * Asynchronous slicing for the echo view (plan steps B3 and K1). The latest
- * request wins: at most one slice is in flight, and poses asked for meanwhile
+ * request wins: at most one pose is in flight, and poses asked for meanwhile
  * collapse to the newest. A request may ask for a loop: the phase to show now
- * comes first, the others follow in playing order while the pose stays; a new
- * request drops what is left. A slice that fails counts as answered (F3): it
+ * comes first, the others follow in playing order while the pose stays, a few
+ * asked for ahead so a busy page does not hold the builder up; a new request
+ * drops what is left. A slice that fails counts as answered (F3): it
  * is reported to `onFailure` and the next one goes ahead.
  */
 
@@ -30,17 +31,21 @@ export interface Slicer {
   looped(): Promise<void>;
 }
 
+/** Later phases of a loop asked for before the last ones are back. A new pose waits behind at most these. */
+const AHEAD = 4;
+
 interface Job {
   readonly seq: number;
   readonly plane: ScanPlane;
   readonly loop: LoopRequest | undefined;
-  /** Slices answered so far. */
+  /** Slices asked for and answered so far. */
+  sent: number;
   answered: number;
 }
 
 export function createSlicer(source: HeartSource, onSlice: (r: LoopSlice) => void, onFailure: (f: SliceFailure) => void): Slicer {
   let newest: Job | undefined;
-  let inFlight = false;
+  let poseInFlight = false;
   let waiting: { until: () => boolean; go: () => void }[] = [];
 
   const total = (j: Job): number => j.loop?.states.length ?? 1;
@@ -51,14 +56,23 @@ export function createSlicer(source: HeartSource, onSlice: (r: LoopSlice) => voi
     const ready = waiting.filter((w) => w.until());
     waiting = waiting.filter((w) => !ready.includes(w));
     for (const w of ready) w.go();
-    if (inFlight || !newest || looped()) return;
-    const job = newest;
-    const first = job.answered === 0;
-    const frame = job.loop ? (job.loop.at + job.answered) % total(job) : 0;
+    if (!newest) return;
+    if (newest.sent === 0) {
+      if (!poseInFlight) send(newest);
+      return;
+    }
+    if (newest.answered === 0) return;
+    while (newest.sent < total(newest) && newest.sent - newest.answered < AHEAD) send(newest);
+  };
+
+  const send = (job: Job): void => {
+    const first = job.sent === 0;
+    const frame = job.loop ? (job.loop.at + job.sent) % total(job) : 0;
     const state = job.loop?.states[frame];
-    inFlight = true;
+    job.sent++;
+    if (first) poseInFlight = true;
     source.slice({ plane: job.plane, ...(state ? { state } : {}), ...(first ? {} : { steady: true }) }, (r: SliceReply) => {
-      inFlight = false;
+      if (first) poseInFlight = false;
       job.answered++;
       try {
         // the probe has moved on: later phases of the old pose are no use, its first image still is
@@ -75,7 +89,7 @@ export function createSlicer(source: HeartSource, onSlice: (r: LoopSlice) => voi
   const when = (until: () => boolean): Promise<void> => (until() ? Promise.resolve() : new Promise((go) => waiting.push({ until, go })));
   return {
     request(plane, loop) {
-      newest = { seq: (newest?.seq ?? 0) + 1, plane, loop, answered: 0 };
+      newest = { seq: (newest?.seq ?? 0) + 1, plane, loop, sent: 0, answered: 0 };
       next();
       return newest.seq;
     },

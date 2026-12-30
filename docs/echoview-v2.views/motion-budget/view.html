@@ -1,0 +1,32 @@
+<div class="u-stack-y"></div>
+<script>
+export default (root, data, ui) => {
+  const box = root.querySelector(".u-stack-y");
+  const r = data.runs[data.runs.length - 1];
+  const b = data.budget;
+  const ms = (v) => (v < 100 ? `${v.toFixed(1)} ms` : `${(v / 1000).toFixed(2)} s`);
+  const mb = (v) => `${(v / 1e6).toFixed(0)} MB`;
+  const p = r.playback;
+  const frame = Math.max(p.echoInMain.frameMs.median, p.sceneInMain.frameMs.median);
+  const p90 = Math.max(p.echoInMain.frameMs.p90, p.sceneInMain.frameMs.p90);
+  const calls = Math.max(p.echoInMain.drawCalls, p.sceneInMain.drawCalls);
+  const triangles = Math.max(p.echoInMain.triangles, p.sceneInMain.triangles);
+  const first = Math.max(r.loop.firstLoopMs, r.loop.firstMeshesMs);
+  const memory = r.loop.bytes.echo + r.loop.bytes.scene + r.loop.bytes.builder;
+  const costs = [
+    ["One frame, both views", frame, b.frameMs, ms, `90th percentile ${ms(p90)}`],
+    ["First start, all phases", first, b.firstLoopMs, ms, "built and cut for both views"],
+    ["New pose, all phases", r.loop.nextPoseLoopMs, b.nextPoseLoopMs, ms, "phases already built"],
+    ["Memory of a loop", memory, b.memoryBytes, mb, `echo ${mb(r.loop.bytes.echo)}, 3D ${mb(r.loop.bytes.scene)}, builder ${mb(r.loop.bytes.builder)}`],
+    ["Triangles drawn", triangles, b.triangles, ui.num, ""],
+    ["Draw calls", calls, b.drawCalls, ui.num, ""],
+  ];
+  box.append(ui.kpis([
+    ...costs.slice(0, 4).map(([label, v, max, fmt]) => ({ label, value: fmt(v), sub: `budget ${fmt(max)}`, color: v <= max ? "ok" : "bad" })),
+    { label: "Phases seen while the probe moves", value: ui.num(r.moving.phasesSeen), sub: `at least ${b.movingPhases} in 2 s; ${r.loop.phases} once it stops`, color: r.moving.phasesSeen >= b.movingPhases ? "ok" : "bad" },
+  ]));
+  box.append(ui.h("div", { class: "u-h" }, "Share of each budget used"));
+  box.append(ui.bars(costs.map(([label, v, max, fmt, note], i) => ({ label, value: v / max, color: i < 4 ? 1 : 2, note: note || `${fmt(v)} of ${fmt(max)}` })), { max: 1, format: (v) => ui.pct(v) }));
+  box.append(ui.h("div", { class: "u-h" }, `Measured by ${r.source}, ${r.date}, at 4x CPU throttle`));
+};
+</script>

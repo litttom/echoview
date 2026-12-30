@@ -21,7 +21,7 @@ export interface SliceRequest {
 export interface SliceResponse {
   readonly seq: number;
   readonly slice: Slice;
-  /** Time the slicing took, ms. */
+  /** Time the builder worked on it, ms: the phase's meshes if they were new, and the cut. */
   readonly ms: number;
 }
 export interface SliceFailure {
@@ -86,8 +86,8 @@ export function answerer(partsAt: PartsAt): Answer {
   const answer = (req: WorkerRequest): WorkerReply => {
     try {
       if ('meshes' in req) return { seq: req.seq, meshes: meshFrame(partsAt, req.meshes) };
-      const parts = partsAt(req.state ?? REST_STATE);
       const t0 = performance.now();
+      const parts = partsAt(req.state ?? REST_STATE);
       if (!memo || !samePlane(memo.plane, req.plane)) memo = { plane: req.plane, at: sliceMemo() };
       const slice = sliceParts(parts, req.plane, { memo: memo.at, steady: req.steady ?? false });
       return { seq: req.seq, slice, ms: performance.now() - t0 };
