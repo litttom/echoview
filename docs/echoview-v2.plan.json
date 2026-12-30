@@ -19,7 +19,8 @@
       "sessions": [
         "local_9b6c1ccf-de66-49b9-9d69-3be70892bfc2",
         "local_bf8f983f-87e5-495e-8dd7-c7ed8d06660c",
-        "local_ea32647c-f256-4d0c-882e-b74faa561b1b"
+        "local_ea32647c-f256-4d0c-882e-b74faa561b1b",
+        "local_1f38cb28-fea8-4ecd-a406-95862882f7ab"
       ]
     },
     "probe": {
@@ -1033,12 +1034,14 @@
       "what": "Speckle travels with the muscle through the state's rest-to-moved mapping, and the look plays with the beating loop.",
       "done_when": "Tests show the grain follows the tissue between phases; the playing loop holds the frame budget.",
       "source": "Plan §3 R4",
-      "views": ["echo-look"]
+      "views": ["echo-look"],
+      "status": "active",
+      "sessions": ["local_1f38cb28-fea8-4ecd-a406-95862882f7ab"]
     }
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-31 00:09",
+  "updated": "2026-12-31 00:16",
   "hours": {
     "updated": "2026-12-31 00:06",
     "days": {
