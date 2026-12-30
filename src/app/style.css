@@ -317,7 +317,49 @@ input[type='range'].vertical {
   font: inherit;
   font-weight: 600;
 }
+/* R2: play and pause the heartbeat, under the Quiz button */
+#beat-toggle {
+  position: absolute;
+  top: calc(16px + var(--tap));
+  left: 8px;
+  z-index: 2;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(17, 19, 23, 0.85);
+  color: var(--text);
+}
+#beat-toggle::before {
+  content: '';
+  width: 16px;
+  height: 18px;
+  background: currentColor;
+}
+#beat-toggle[data-state='playing']::before {
+  clip-path: polygon(0 0, 36% 0, 36% 100%, 64% 100%, 64% 0, 100% 0, 100% 100%, 0 100%);
+}
+#beat-toggle[data-state='paused']::before {
+  clip-path: polygon(8% 0, 100% 50%, 8% 100%);
+}
+#echo-drawing {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--muted);
+  font-size: 16px;
+  pointer-events: none;
+}
+#view-area[data-main='scene'] #echo-drawing {
+  display: none;
+}
 #app[data-quiz] #quiz-open,
+#app[data-quiz] #beat-toggle,
 #app[data-quiz] #notes-open,
 #app[data-quiz] #toggles,
 #app[data-quiz] #controls,

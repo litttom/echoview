@@ -22,7 +22,8 @@ export {
   IVC_CENTRELINE,
 } from './heart';
 export * from './model';
-export { contractionAt, tissueMotion, type TissueMotion } from './motion';
+export { EJECTION_START, FILLING_START, contractionAt, inspirationAt, tissueMotion, type TissueMotion } from './motion';
+export { avOpening, semilunarOpening } from './beating-parts';
 export { pointInMesh, vertexNormals, verticesInside, vertexCentroid, bounds } from './geometry';
 
 /**

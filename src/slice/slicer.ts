@@ -1,4 +1,5 @@
-import type { HeartState, ScanPlane } from '../core';
+import type { HeartState, PlanePoint, ScanPlane } from '../core';
+import type { Slice, SliceRegion } from './geometry';
 import type { SliceFailure, SliceReply, SliceResponse } from './reply';
 import type { HeartSource } from './source';
 
@@ -10,6 +11,11 @@ import type { HeartSource } from './source';
  * asked for ahead so a busy page does not hold the builder up; a new request
  * drops what is left. A slice that fails counts as answered (F3): it
  * is reported to `onFailure` and the next one goes ahead.
+ *
+ * A loop lasts a breath, several beats (R2). Its first beat is cut whole; of
+ * the others only what breathing moves is sent, and the rest is shared with the
+ * same phase of the first. Labels stay put while the heart moves under them:
+ * each structure keeps the label place of its first slice at the pose.
  */
 
 /** The states of a loop and the index of the one to show first. */
@@ -18,7 +24,7 @@ export interface LoopRequest {
   readonly at: number;
 }
 /** A slice, its request's number and its place in the loop (0 without a loop). */
-export interface LoopSlice extends SliceResponse {
+export interface LoopSlice extends Omit<SliceResponse, 'order'> {
   readonly frame: number;
 }
 
@@ -45,6 +51,23 @@ interface Job {
   /** Slices asked for and answered so far. */
   sent: number;
   answered: number;
+  /** One whole slice of each cardiac phase, with its state. */
+  readonly whole: Map<number, { readonly state: HeartState; readonly slice: Slice }>;
+  readonly anchors: Map<string, PlanePoint>;
+}
+
+/** The whole slice for a reply: what it leaves out is as in `like`, and labels are where `anchors` has them. */
+function complete({ slice, order }: SliceResponse, like: Slice | undefined, anchors: Map<string, PlanePoint>): Slice {
+  const steady = (r: SliceRegion): SliceRegion => {
+    const at = anchors.get(r.partId);
+    if (!at) anchors.set(r.partId, r.anchor);
+    return at ? { ...r, anchor: at } : r;
+  };
+  const sent = new Map(slice.regions.map((r) => [r.partId, steady(r)]));
+  if (!order || !like) return { ...slice, regions: [...sent.values()] };
+  if (sent.size === 0 && order.length === like.regions.length) return like;
+  const there = new Map(like.regions.map((r) => [r.partId, r]));
+  return { ...slice, regions: order.flatMap((id) => sent.get(id) ?? there.get(id) ?? []) };
 }
 
 export function createSlicer(source: HeartSource, onSlice: (r: LoopSlice) => void, onFailure: (f: SliceFailure) => void): Slicer {
@@ -73,15 +96,20 @@ export function createSlicer(source: HeartSource, onSlice: (r: LoopSlice) => voi
     const first = job.sent === 0;
     const frame = job.loop ? (job.loop.at + job.sent) % total(job) : 0;
     const state = job.loop?.states[frame];
+    const like = state && job.whole.get(state.cardiac);
     job.sent++;
     if (first) poseInFlight = true;
-    source.slice({ plane: job.plane, ...(state ? { state } : {}), ...(first ? {} : { steady: true }) }, (r: SliceReply) => {
+    source.slice({ plane: job.plane, ...(state ? { state } : {}), ...(first ? {} : { steady: true }), ...(like ? { like: like.state } : {}) }, (r: SliceReply) => {
       if (first) poseInFlight = false;
       job.answered++;
       try {
         // the probe has moved on: later phases of the old pose are no use, its first image still is
         if (!first && job !== newest) return;
-        if ('slice' in r) onSlice({ ...r, seq: job.seq, frame });
+        if ('slice' in r) {
+          const slice = complete(r, like?.slice, job.anchors);
+          if (state && !like) job.whole.set(state.cardiac, { state, slice });
+          onSlice({ slice, ms: r.ms, seq: job.seq, frame });
+        }
         else onFailure({ ...r, seq: job.seq, ...(job.loop ? { frame } : {}) });
       } finally {
         // even if the listener throws, the next slice must go out
@@ -93,7 +121,7 @@ export function createSlicer(source: HeartSource, onSlice: (r: LoopSlice) => voi
   const when = (until: () => boolean): Promise<void> => (until() ? Promise.resolve() : new Promise((go) => waiting.push({ until, go })));
   return {
     request(plane, loop) {
-      newest = { seq: (newest?.seq ?? 0) + 1, plane, loop, sent: 0, answered: 0 };
+      newest = { seq: (newest?.seq ?? 0) + 1, plane, loop, sent: 0, answered: 0, whole: new Map(), anchors: new Map() };
       next();
       return newest.seq;
     },

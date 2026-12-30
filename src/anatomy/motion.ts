@@ -1,22 +1,27 @@
 /**
- * How tissue moves (plan step K1, v2 §4 decision 3): one smooth field that
- * carries every point of the rest heart (`REST_STATE`) to where it is in a
- * given state, and back. Meshes, cut faces and the grain of the image all
+ * How tissue moves (plan steps K1 and R2, v2 §4 decision 3): one smooth field
+ * that carries every point of the rest heart (`REST_STATE`) to where it is in
+ * a given state, and back. Meshes, cut faces and the grain of the image all
  * travel by the same field, so neighbours never part and nothing leaks.
  *
- * Works in the cardiac frame round the LV: t along the long axis (base to
- * apex), r and θ about the LV's own centre line.
- * - Lengthwise: the base slides towards a still apex; the muscle between them
- *   shortens evenly, the atria are stretched. Fades out away from the LV.
- * - Inward: the endocardium moves in by a share of its radius, blood with it.
- *   The wall keeps its volume, so it thickens by itself.
- * So far only the LV beats. R2 adds the RV, the atria and the breathing IVC
- * to this field, P3 the resting sizes; valve leaflets, which hinge, are state
- * parts (`StatePart` in `model.ts`).
+ * The field is three motions one after the other, each with its own inverse:
+ * - the IVC narrows on breathing in, about its own centreline;
+ * - the RV's free wall comes in towards the septum and its base slides to the
+ *   apex, on top of what the LV does to it;
+ * - the LV shortens and squeezes, in the cardiac frame round it: t along the
+ *   long axis (base to apex), r and θ about the LV's own centre line.
+ *
+ * In both ventricles the base slides towards a still apex and the muscle
+ * between them shortens evenly; walls keep their volume, so they thicken by
+ * themselves. The atrial roofs stay, so the atria are stretched, and fill,
+ * while the ventricles empty, and empty again as the rings come back. What
+ * hinges or keeps its own shape in the beat (valve leaflets, papillary
+ * muscles) is a state part (`beating-parts.ts`).
  */
 import { END_SYSTOLE, add, dot, scale, sub, type HeartState, type Vec3 } from '../core';
-import { LV_FRAME, LV_LENGTH_ENDO, lvCentre, lvEndo, lvEpi } from './heart';
+import { IVC_CENTRELINE, IVC_RADIUS, IVC_WALL_MM, LV_FRAME, LV_LENGTH_ENDO, lvCentre, lvEndo, lvEpi, rvFree } from './heart';
 import { smoothstep } from './mesh';
+import { centreline } from './primitives';
 
 /** Normal shortening of the LV's internal radius at mid-ventricle, and travel of the mitral ring, mm. */
 const LV_INWARD = 0.32;
@@ -48,12 +53,21 @@ const squeeze = (t: number): number => smoothstep(-14, 18, t);
 /** 1 on the LV, 0 from `REACH_MM` outside it. */
 const near = (outside: number): number => 1 - smoothstep(0, REACH_MM, outside);
 
+/** Cardiac phases at which the valves have closed or start to open: between them all four are shut and no volume changes. */
+export const EJECTION_START = 0.05;
+export const FILLING_START = 0.43;
+
 /** How contracted the ventricles are at a cardiac phase: 0 at end-diastole, 1 at end-systole. */
 export function contractionAt(cardiac: number): number {
-  if (cardiac <= END_SYSTOLE) return (1 - Math.cos((Math.PI * cardiac) / END_SYSTOLE)) / 2;
-  // early filling, a pause, then the atrial kick
-  return 1 - 0.8 * smoothstep(END_SYSTOLE, 0.65, cardiac) - 0.2 * smoothstep(0.82, 1, cardiac);
+  const tension = 0.02; // the little that moves while all valves are shut
+  if (cardiac <= EJECTION_START) return tension * smoothstep(0, EJECTION_START, cardiac);
+  if (cardiac <= END_SYSTOLE) return tension + ((1 - tension) * (1 - Math.cos((Math.PI * (cardiac - EJECTION_START)) / (END_SYSTOLE - EJECTION_START)))) / 2;
+  // relaxation, early filling, a pause, then the atrial kick
+  return 1 - tension * smoothstep(END_SYSTOLE, FILLING_START, cardiac) - (0.8 - tension) * smoothstep(FILLING_START, 0.64, cardiac) - 0.2 * smoothstep(0.8, 1, cardiac);
 }
+
+/** How far breathing in has got at a breathing phase: 0 at end-expiration, 1 at full inspiration. */
+export const inspirationAt = (breathing: number): number => (1 - Math.cos(2 * Math.PI * breathing)) / 2;
 
 export interface TissueMotion {
   /** Whether anything moves at all in this state. */
@@ -64,18 +78,20 @@ export interface TissueMotion {
   toRest(q: Vec3): Vec3;
 }
 
+type Motion = Pick<TissueMotion, 'toMoved' | 'toRest'>;
+
 const STILL: TissueMotion = Object.freeze({ moves: false, toMoved: (p: Vec3) => p, toRest: (q: Vec3) => q });
 
-/** The motion from the rest heart to `state`. */
-export function tissueMotion(state: HeartState): TissueMotion {
-  const { lv } = state.conditions;
-  const beat = contractionAt(state.cardiac);
-  const inward = LV_INWARD * lv.inward * beat;
-  const travel = LV_LENGTHWISE_MM * lv.lengthwise * beat;
-  if (inward === 0 && travel === 0) return STILL;
+const { origin, axis, u, v } = LV_FRAME;
+// these run for every vertex of every phase, so they are spelled out
+const point = (t: number, a: number, b: number): Vec3 => [
+  origin[0] + axis[0] * t + u[0] * a + v[0] * b,
+  origin[1] + axis[1] * t + u[1] * a + v[1] * b,
+  origin[2] + axis[2] * t + u[2] * a + v[2] * b,
+];
 
-  const { origin, axis, u, v } = LV_FRAME;
-  const point = (t: number, a: number, b: number): Vec3 => add(origin, add(scale(axis, t), add(scale(u, a), scale(v, b))));
+/** The LV: `inward` = share of its radius lost, `travel` = of the mitral ring, mm. */
+function lvMotion(inward: number, travel: number): Motion {
 
   /** The section at rest position t, direction θ: endo- and epicardial radius, at rest and moved. */
   const section = (t: number, th: number) => {
@@ -89,7 +105,6 @@ export function tissueMotion(state: HeartState): TissueMotion {
   };
 
   return {
-    moves: true,
     toMoved(p) {
       const d = sub(p, origin);
       const t = dot(d, axis);
@@ -153,5 +168,192 @@ export function tissueMotion(state: HeartState): TissueMotion {
       }
       return point(t, at.a, at.b);
     },
+  };
+}
+
+/** Normal loss of the RV's depth (free wall to septum) and travel of its free-wall ring beyond what the LV gives it, mm. */
+const RV_INWARD = 0.37;
+const RV_LENGTHWISE_MM = 16;
+const RV_WALL_MM = 4;
+/** Its shortening: from the tricuspid ring to its apex; the ring's plane itself moves as one. */
+const RV_RING_T = 7;
+const RV_APEX_T = 72;
+/** The slide grows from the septum, which goes with the LV, to the free wall, and is gone this far out, mm. */
+const RV_SLIDE_FULL = 24;
+const RV_SLIDE_OUT: readonly [number, number] = [36, 72];
+/** Beside the crescent the RV moves nothing: directions (radians) up to which it does in full, and where it stops. */
+const RV_MIDDLE = -0.45;
+const RV_BESIDE: readonly [number, number] = [0.8, 1.9];
+
+/** Share of the ring's travel along the RV: 1 at the ring, 0 at the apex and at the atrial roof. */
+const rvSlide = (t: number): number => (t < RV_RING_T ? smoothstep(ROOF_T, 2, t) : 1 - rvShortening(t));
+/** ∫ of a bump that is even along the RV with soft ends. */
+const rvShortening = (t: number): number => {
+  const soft = 10;
+  const len = RV_APEX_T - RV_RING_T;
+  const x = Math.min(len, t - RV_RING_T);
+  const up = x < soft ? soft * ramp(x / soft) : x - soft / 2;
+  return (x <= len - soft ? up : up - soft * ramp((x - len + soft) / soft)) / (len - soft);
+};
+const rvBeside = (th: number): number => {
+  const off = Math.abs(Math.atan2(Math.sin(th - RV_MIDDLE), Math.cos(th - RV_MIDDLE)));
+  return 1 - smoothstep(...RV_BESIDE, off);
+};
+/** The RV narrows below its ring; the ring itself a little, the atrium not. */
+const rvSqueeze = (t: number): number => smoothstep(-12, 20, t);
+
+/** The RV: `size` = its depth at rest, 1 = normal, `inward` = share of that depth lost, `travel` = of the free-wall ring, mm. */
+function rvMotion(size: number, inward: number, travel: number): Motion {
+  /** In the direction θ: from rest (t, d) to moved, d = distance outside the LV's outer surface. */
+  const move = (t: number, d: number, th: number): readonly [number, number] => {
+    const free = rvFree(Math.min(Math.max(t, 4), 74), th);
+    const k = 1 + (size * (1 - inward) - 1) * rvSqueeze(t) * (1 - smoothstep(66, 80, t));
+    const thick = 1 + 1.4 * inward * rvSqueeze(t);
+    const wall = Math.min(1, free / 8) * RV_WALL_MM; // thins out where the crescent ends
+    const shift = free * (k - 1) + wall * (thick - 1);
+    const dTo =
+      d <= free ? d * k
+      : d <= free + wall ? free * k + (d - free) * thick
+      : d + shift * (1 - smoothstep(0, Math.max(40, 2.2 * shift), d - free - wall));
+    const g = smoothstep(0, RV_SLIDE_FULL, d) * (1 - smoothstep(...RV_SLIDE_OUT, d));
+    return [t + travel * rvSlide(t) * g * rvBeside(th), dTo];
+  };
+  /** Chart coordinates: t, distance outside the LV, direction. */
+  const chart = (p: Vec3): readonly [number, number, number] => {
+    const q = sub(p, origin);
+    const t = dot(q, axis);
+    const [ca, cb] = lvCentre(t);
+    const a = dot(q, u) - ca;
+    const b = dot(q, v) - cb;
+    const th = Math.atan2(b, a);
+    return [t, Math.sqrt(a * a + b * b) - lvEpi(t, th), th];
+  };
+  const back = (t: number, d: number, th: number): Vec3 => {
+    const [ca, cb] = lvCentre(t);
+    const r = lvEpi(t, th) + d;
+    return point(t, ca + r * Math.cos(th), cb + r * Math.sin(th));
+  };
+  // inside the LV, behind the atria, past the apex, or too far out for a wall that has moved
+  const untouched = (t: number, d: number): boolean => d <= 0 || d >= 140 || t <= ROOF_T || t >= 110;
+  return {
+    toMoved(p) {
+      const [t, d, th] = chart(p);
+      if (untouched(t, d)) return p;
+      const [tTo, dTo] = move(t, d, th);
+      return tTo === t && dTo === d ? p : back(tTo, dTo, th);
+    },
+    toRest(q) {
+      const [tTo, dTo, th] = chart(q);
+      if (untouched(tTo, dTo)) return q;
+      let t = tTo;
+      let d = dTo;
+      /** Newton's method for the rest point that moves to (wantT, wantD), from the last one found. */
+      const solve = (wantT: number, wantD: number): boolean => {
+        const h = 1e-4;
+        for (let i = 0; i < 12; i++) {
+          const [mt, md] = move(t, d, th);
+          const et = mt - wantT;
+          const ed = md - wantD;
+          if (Math.hypot(et, ed) < 1e-4) return true;
+          const [tt, dt] = move(t + h, d, th);
+          const [td, dd] = move(t, d + h, th);
+          const det = ((tt - mt) * (dd - md) - (td - mt) * (dt - md)) / h;
+          t -= ((dd - md) * et - (td - mt) * ed) / det;
+          d -= ((tt - mt) * ed - (dt - md) * et) / det;
+        }
+        return false;
+      };
+      if (solve(tTo, dTo)) return back(t, d, th);
+      // too far for one go: walk there from the place it would move to if it had not moved, in small steps
+      t = tTo;
+      d = dTo;
+      const [t0, d0] = move(t, d, th);
+      for (let i = 1; i <= 24; i++) solve(t0 + ((tTo - t0) * i) / 24, d0 + ((dTo - d0) * i) / 24);
+      return back(t, d, th);
+    },
+  };
+}
+
+/** The IVC's centreline, with the length along it from the right atrium, mm. */
+const IVC_LINE: readonly Vec3[] = centreline(IVC_CENTRELINE, 24).points;
+const IVC_ALONG: readonly number[] = IVC_LINE.reduce<number[]>((out, p, i) => [...out, i ? out[i - 1]! + Math.hypot(...sub(p, IVC_LINE[i - 1]!)) : 0], []);
+/** It changes width from here on, in full from the second: its first part lies in the atrium. */
+const IVC_FROM: readonly [number, number] = [18, 32];
+/** The liver round it gives way this far out, mm. */
+const IVC_REACH_MM = 16;
+
+/** The IVC: `width` = its inner diameter, 1 = as at rest. */
+function ivcMotion(width: number): Motion {
+  const lumen = IVC_RADIUS - IVC_WALL_MM;
+  const change = lumen * (width - 1);
+  const reach = Math.max(IVC_REACH_MM, 2.2 * change);
+  const lo = [0, 1, 2].map((k) => Math.min(...IVC_LINE.map((p) => p[k]!)) - IVC_RADIUS - reach);
+  const hi = [0, 1, 2].map((k) => Math.max(...IVC_LINE.map((p) => p[k]!)) + IVC_RADIUS + reach);
+  const away = (p: Vec3): boolean => p.some((x, k) => x < lo[k]! || x > hi[k]!);
+  /** The nearest point of the centreline, the distance to it, and the share of the change there. */
+  const nearest = (p: Vec3) => {
+    let seg = 0;
+    let at = 0;
+    let least = Infinity;
+    for (let i = 0; i + 1 < IVC_LINE.length; i++) {
+      const [ax, ay, az] = IVC_LINE[i]!;
+      const [bx, by, bz] = IVC_LINE[i + 1]!;
+      const [x, y, z] = [bx - ax, by - ay, bz - az];
+      const f = Math.min(1, Math.max(0, ((p[0] - ax) * x + (p[1] - ay) * y + (p[2] - az) * z) / (x * x + y * y + z * z)));
+      const d2 = (p[0] - ax - f * x) ** 2 + (p[1] - ay - f * y) ** 2 + (p[2] - az - f * z) ** 2;
+      if (d2 < least) {
+        least = d2;
+        seg = i;
+        at = f;
+      }
+    }
+    const c = add(IVC_LINE[seg]!, scale(sub(IVC_LINE[seg + 1]!, IVC_LINE[seg]!), at));
+    const r = Math.sqrt(least);
+    const along = IVC_ALONG[seg]! + at * (IVC_ALONG[seg + 1]! - IVC_ALONG[seg]!);
+    return { c, r, share: smoothstep(...IVC_FROM, along) };
+  };
+  const to = (r: number, share: number): number =>
+    r <= lumen ? r * (1 + (width - 1) * share)
+    : r + change * share * (1 - smoothstep(0, reach, r - IVC_RADIUS));
+  const from = (rTo: number, share: number): number => {
+    const edge = to(lumen, share);
+    if (rTo <= edge) return (rTo * lumen) / edge;
+    let a = lumen;
+    let b = lumen + reach + IVC_RADIUS;
+    for (let i = 0; i < 40; i++) {
+      const m = (a + b) / 2;
+      if (to(m, share) < rTo) a = m;
+      else b = m;
+    }
+    return (a + b) / 2;
+  };
+  const along = (p: Vec3, by: (r: number, share: number) => number): Vec3 => {
+    if (away(p)) return p;
+    const { c, r, share } = nearest(p);
+    if (share === 0 || r === 0 || r >= IVC_RADIUS + reach) return p;
+    return add(c, scale(sub(p, c), by(r, share) / r));
+  };
+  return { toMoved: (p) => along(p, to), toRest: (q) => along(q, from) };
+}
+
+/** The motion from the rest heart to `state`. */
+export function tissueMotion(state: HeartState): TissueMotion {
+  const { lv, rv, ivc } = state.conditions;
+  const beat = contractionAt(state.cardiac);
+  const steps: Motion[] = [];
+  const width = ivc.size * (1 - ivc.collapse * inspirationAt(state.breathing));
+  if (width !== 1) steps.push(ivcMotion(width));
+  const rvInward = RV_INWARD * rv.inward * beat;
+  const rvTravel = RV_LENGTHWISE_MM * rv.lengthwise * beat;
+  if (rv.size !== 1 || rvInward !== 0 || rvTravel !== 0) steps.push(rvMotion(rv.size, rvInward, rvTravel));
+  const lvInward = LV_INWARD * lv.inward * beat;
+  const lvTravel = LV_LENGTHWISE_MM * lv.lengthwise * beat;
+  if (lvInward !== 0 || lvTravel !== 0) steps.push(lvMotion(lvInward, lvTravel));
+  if (steps.length === 0) return STILL;
+  const back = [...steps].reverse();
+  return {
+    moves: true,
+    toMoved: (p) => steps.reduce((q, m) => m.toMoved(q), p),
+    toRest: (q) => back.reduce((p, m) => m.toRest(p), q),
   };
 }

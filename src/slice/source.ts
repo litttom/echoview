@@ -1,6 +1,6 @@
-import { createHeartModel } from '../anatomy';
-import type { HeartState } from '../core';
-import { answerer, type Answer, type MeshReply, type PartsAt, type SliceReply, type SliceRequest, type WorkerReply, type WorkerRequest } from './reply';
+import { buildHeartModel, createHeartModel } from '../anatomy';
+import type { HeartState, Part } from '../core';
+import { answerer, type Answer, type MeshReply, type PartsAt, type SliceReply, type SliceRequest, type WorkerReply, type WorkerRequest, type WorkerStart } from './reply';
 
 /**
  * The page's line to the one builder of slices and moving meshes (plan step
@@ -10,18 +10,20 @@ import { answerer, type Answer, type MeshReply, type PartsAt, type SliceReply, t
  */
 export interface HeartSource {
   slice(req: Omit<SliceRequest, 'seq'>, done: (r: SliceReply) => void): void;
-  /** The parts that move, as they are in `state`. */
-  meshes(state: HeartState, done: (r: MeshReply) => void): void;
+  /** The parts that move, as they are in `state`; with `like`, only those that are different in that state. */
+  meshes(state: HeartState, done: (r: MeshReply) => void, like?: HeartState): void;
   /** Whether the work runs in a worker. */
   readonly inWorker: boolean;
 }
 
 export interface HeartSourceOptions {
+  /** The rest heart, if the page has it already: then nobody builds it a second time. */
+  readonly rest?: readonly Part[];
   /** Makes the model for the main-thread fallback, only if it is needed. */
   readonly local?: () => PartsAt;
 }
 
-export function createHeartSource({ local = () => createHeartModel().parts }: HeartSourceOptions = {}): HeartSource {
+export function createHeartSource({ rest, local = () => createHeartModel(rest).parts }: HeartSourceOptions = {}): HeartSource {
   let seq = 0;
   const open = new Map<number, { req: WorkerRequest; done: (r: WorkerReply) => void }>();
   let worker: Worker | undefined;
@@ -47,6 +49,7 @@ export function createHeartSource({ local = () => createHeartModel().parts }: He
   if (typeof Worker !== 'undefined') {
     try {
       worker = new Worker(new URL('./slice.worker.ts', import.meta.url), { type: 'module' });
+      worker.postMessage({ rest: rest ?? buildHeartModel() } satisfies WorkerStart);
       worker.onmessage = (e: MessageEvent<WorkerReply>) => settle(e.data);
       worker.onerror = (e) => {
         // the worker failed (e.g. could not load): work on the main thread from now on
@@ -67,7 +70,7 @@ export function createHeartSource({ local = () => createHeartModel().parts }: He
   };
   return {
     slice: (req, done) => send({ ...req, seq: ++seq }, done as (r: WorkerReply) => void),
-    meshes: (state, done) => send({ seq: ++seq, meshes: state }, done as (r: WorkerReply) => void),
+    meshes: (state, done, like) => send({ seq: ++seq, meshes: state, ...(like ? { like } : {}) }, done as (r: WorkerReply) => void),
     get inWorker() {
       return worker !== undefined;
     },

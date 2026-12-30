@@ -3,15 +3,17 @@ import type { SceneView } from '../scene';
 import { MOTION_BUDGET, type EchoView, type HeartSource } from '../slice';
 
 /**
- * One clock for the beating heart in both views (plan step K1): asks the
- * builder for every phase and shows the same one in the echo image and in 3D.
- * A proof, reachable only with `?debug`: users see no motion until R2 brings
- * the whole beat and its play/pause control.
+ * One clock for the beating heart in both views (plan steps K1 and R2): asks
+ * the builder for every phase and shows the same one in the echo image and in
+ * 3D. The loop lasts one breath, so the IVC narrows and widens over a few
+ * beats. Whether it plays is `./display`'s to say; the shell calls this.
  */
 export interface Beat {
-  /** Load the loop and play it, one beat a second; phases show as they arrive. */
+  /** Play, from where it was paused; the first time, load the loop too: phases show as they arrive. */
   start(): void;
-  /** Back to the still heart. */
+  /** Hold the heart in the phase it is in. */
+  pause(): void;
+  /** Back to the still heart at end-diastole, and drop the loop. */
   stop(): void;
   /** Resolves once every phase is there for both views at the newest pose. */
   ready(): Promise<void>;
@@ -21,7 +23,9 @@ export interface Beat {
 }
 
 export interface BeatFigures {
+  /** Phases of one beat, and of the whole loop. */
   readonly phases: number;
+  readonly loopFrames: number;
   readonly echoFrames: number;
   readonly sceneFrames: number;
   /** The builder's work for every slice, ms, and the time from the pose until the last one was there. */
@@ -33,13 +37,19 @@ export interface BeatFigures {
   readonly bytes: { readonly echo: number; readonly scene: number; readonly builder: number };
 }
 
-const BEAT_MS = 1000;
+/** A resting heart and quiet breathing: 60 beats and 15 breaths a minute. */
+export const BEAT_MS = 1000;
+export const BEATS_PER_BREATH = 4;
 
 export function createBeat({ echo, scene, source }: { echo: EchoView; scene: SceneView; source: HeartSource }, conditions: Conditions = NORMAL_CONDITIONS): Beat {
-  const states = loopStates(conditions, { phases: MOTION_BUDGET.phases, beatsPerBreath: 1 });
-  let run = 0; // goes up with every start and stop, so late answers of an old one are dropped
-  let on = false;
+  const { phases } = MOTION_BUDGET;
+  const states = loopStates(conditions, { phases, beatsPerBreath: BEATS_PER_BREATH });
+  const loopMs = BEAT_MS * BEATS_PER_BREATH;
+  let run = 0; // goes up with every load and stop, so late answers of an old one are dropped
+  let loaded = false;
+  let playing = false;
   let timer = 0;
+  let played = 0; // ms into the loop at the last pause
   let meshes: Promise<void> = Promise.resolve();
   let meshLoopMs = 0;
 
@@ -51,40 +61,60 @@ export function createBeat({ echo, scene, source }: { echo: EchoView; scene: Sce
   const load = (mine: number): Promise<void> =>
     new Promise((resolve) => {
       const since = performance.now();
+      const there = new Set<number>();
       const step = (i: number): void => {
         if (mine !== run || !scene.playback || i === states.length) {
           if (mine === run) meshLoopMs = performance.now() - since;
           resolve();
           return;
         }
-        source.meshes(states[i]!, (r) => {
-          if (mine === run) {
-            if ('meshes' in r) scene.playback?.set(i, r.meshes);
-            else console.error(`EchoView: no 3D meshes for phase ${i}: ${r.error}`);
-          }
-          step(i + 1);
-        });
+        // the later beats differ from the first only in what breathing moves
+        const first = i % phases;
+        const like = there.has(first) ? first : undefined;
+        source.meshes(
+          states[i]!,
+          (r) => {
+            if (mine === run) {
+              if ('meshes' in r) {
+                scene.playback?.set(i, r.meshes, like);
+                there.add(i);
+              } else console.error(`EchoView: no 3D meshes for phase ${i}: ${r.error}`);
+            }
+            step(i + 1);
+          },
+          like === undefined ? undefined : states[like],
+        );
       };
       step(0);
     });
+  const pause = (): void => {
+    playing = false;
+    cancelAnimationFrame(timer);
+  };
 
   return {
     start() {
-      if (on) return;
-      on = true;
-      echo.setLoop(states);
-      meshes = load(++run);
-      const since = performance.now();
+      if (playing) return;
+      playing = true;
+      if (!loaded) {
+        loaded = true;
+        played = 0;
+        echo.setLoop(states);
+        meshes = load(++run);
+      }
+      const since = performance.now() - played;
       const tick = (now: number): void => {
-        show(Math.floor((Math.max(0, now - since) / BEAT_MS) * states.length) % states.length);
+        played = Math.max(0, now - since) % loopMs;
+        show(Math.floor((played / loopMs) * states.length));
         timer = requestAnimationFrame(tick);
       };
       timer = requestAnimationFrame(tick);
     },
+    pause,
     stop() {
-      if (!on) return;
-      on = false;
-      cancelAnimationFrame(timer);
+      pause();
+      if (!loaded) return;
+      loaded = false;
       run++;
       echo.setLoop(null);
       scene.playback?.clear();
@@ -97,7 +127,8 @@ export function createBeat({ echo, scene, source }: { echo: EchoView; scene: Sce
       const { frames, buildMs, wallMs, bytes } = echo.loop();
       const held = scene.playback?.bytes() ?? 0;
       return {
-        phases: states.length,
+        phases,
+        loopFrames: states.length,
         echoFrames: frames,
         sceneFrames: scene.playback?.count() ?? 0,
         echoLoopMs: buildMs,

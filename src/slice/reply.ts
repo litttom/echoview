@@ -17,10 +17,19 @@ export interface SliceRequest {
   readonly state?: HeartState;
   /** Keep labels where the last slice at this plane had them (the later phases of a loop). */
   readonly steady?: boolean;
+  /**
+   * A state whose slice at this plane the page has: only what differs from it
+   * comes back. A loop runs over several beats, and between two beats only
+   * what breathing moves differs.
+   */
+  readonly like?: HeartState;
 }
 export interface SliceResponse {
   readonly seq: number;
+  /** With `like`: only the regions of parts that are different there. */
   readonly slice: Slice;
+  /** With `like`: the ids of all regions in painting order; those not in `slice` are as they are there. */
+  readonly order?: readonly string[];
   /** Time the builder worked on it, ms: the phase's meshes if they were new, and the cut. */
   readonly ms: number;
 }
@@ -37,6 +46,8 @@ export type SliceReply = SliceResponse | SliceFailure;
 export interface MeshRequest {
   readonly seq: number;
   readonly meshes: HeartState;
+  /** A state whose meshes the scene has: only what differs from it comes back. */
+  readonly like?: HeartState;
 }
 /** A part of the rest heart that is elsewhere in this state: the same vertices, moved. */
 export interface MovedMesh {
@@ -46,14 +57,18 @@ export interface MovedMesh {
 }
 export interface MeshFrame {
   readonly state: HeartState;
-  /** Only what moved: parts left out are as at rest. */
+  /** Only what moved: parts left out are as at rest, or as in the state it was asked `like`. */
   readonly moved: readonly MovedMesh[];
-  /** Parts the rest heart does not have (an effusion). */
+  /** Parts the rest heart does not have (an effusion); with `like`, those different there. */
   readonly added: readonly Part[];
 }
 export type MeshReply = { readonly seq: number; readonly meshes: MeshFrame } | SliceFailure;
 
 export type WorkerRequest = SliceRequest | MeshRequest;
+/** The first message to the worker: the rest heart, which the page has built. */
+export interface WorkerStart {
+  readonly rest: readonly Part[];
+}
 export type WorkerReply = SliceReply | MeshReply;
 
 /** The model as the builder sees it: the parts in a state (`HeartModel.parts`). */
@@ -65,15 +80,16 @@ export interface Answer {
   (req: WorkerRequest): WorkerReply;
 }
 
-function meshFrame(partsAt: PartsAt, state: HeartState): MeshFrame {
-  const rest = new Map(partsAt(REST_STATE).map((p) => [p.id, p.mesh]));
+function meshFrame(partsAt: PartsAt, state: HeartState, like: HeartState = REST_STATE): MeshFrame {
+  const rest = new Set(partsAt(REST_STATE).map((p) => p.id));
+  const there = new Map(partsAt(like).map((p) => [p.id, p.mesh]));
   const parts = partsAt(state);
   return {
     state,
     moved: parts
-      .filter((p) => rest.has(p.id) && rest.get(p.id) !== p.mesh)
+      .filter((p) => rest.has(p.id) && there.get(p.id) !== p.mesh)
       .map(({ id, mesh }) => ({ id, positions: mesh.positions instanceof Float32Array ? mesh.positions : Float32Array.from(mesh.positions), normals: vertexNormals(mesh) })),
-    added: parts.filter((p) => !rest.has(p.id)),
+    added: parts.filter((p) => !rest.has(p.id) && there.get(p.id) !== p.mesh),
   };
 }
 
@@ -85,12 +101,16 @@ export function answerer(partsAt: PartsAt): Answer {
   let memo: { plane: ScanPlane; at: SliceMemo } | undefined;
   const answer = (req: WorkerRequest): WorkerReply => {
     try {
-      if ('meshes' in req) return { seq: req.seq, meshes: meshFrame(partsAt, req.meshes) };
+      if ('meshes' in req) return { seq: req.seq, meshes: meshFrame(partsAt, req.meshes, req.like) };
       const t0 = performance.now();
+      const there = req.like && new Map(partsAt(req.like).map((p) => [p.id, p.mesh]));
       const parts = partsAt(req.state ?? REST_STATE);
       if (!memo || !samePlane(memo.plane, req.plane)) memo = { plane: req.plane, at: sliceMemo() };
       const slice = sliceParts(parts, req.plane, { memo: memo.at, steady: req.steady ?? false });
-      return { seq: req.seq, slice, ms: performance.now() - t0 };
+      if (!there) return { seq: req.seq, slice, ms: performance.now() - t0 };
+      const differs = new Set(parts.filter((p) => there.get(p.id) !== p.mesh).map((p) => p.id));
+      const regions = slice.regions.filter((r) => differs.has(r.partId));
+      return { seq: req.seq, slice: { ...slice, regions }, order: slice.regions.map((r) => r.partId), ms: performance.now() - t0 };
     } catch (e) {
       memo = undefined; // whatever broke must not reach the next request
       return { seq: req.seq, error: e instanceof Error ? e.message : String(e) };

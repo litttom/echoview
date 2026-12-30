@@ -1,5 +1,5 @@
 import { DEFAULT_SECTOR, planeFromPose, planeToScreen, screenToPlane, type HeartState, type PlanePoint, type ProbePose, type SectorSettings, type Vec3 } from '../core';
-import type { Slice } from './geometry';
+import type { Slice, SliceRegion } from './geometry';
 import { echoDrawList, echoLayout, pickEcho, type EchoItem, type EchoLayout } from './image';
 import { labelOrder, paintEcho, paintUnavailable, prepareItems, type PaintOptions, type PreparedItem } from './paint';
 import type { Shade } from './shading';
@@ -165,6 +165,17 @@ export function mountEcho(
     readonly prepared: PreparedItem[];
   }
   const drawings = new WeakMap<Slice, Drawing>();
+  // the beats of a loop share every region that breathing leaves alone, and its path
+  const paths = new WeakMap<SliceRegion, { w: number; h: number; drawn: PreparedItem }>();
+  const prepare = (slice: Slice, layout: EchoLayout, w: number, h: number): PreparedItem[] =>
+    slice.regions.map((r) => {
+      let p = paths.get(r);
+      if (!p || p.w !== w || p.h !== h) {
+        p = { w, h, drawn: prepareItems(echoDrawList({ ...slice, regions: [r] }, layout))[0]! };
+        paths.set(r, p);
+      }
+      return p.drawn;
+    });
 
   /** The request a reply answers; forgets every older one. */
   const take = (seq: number): Asked | undefined => {
@@ -212,8 +223,8 @@ export function mountEcho(
     let c = drawings.get(slice);
     if (!c || c.w !== w || c.h !== h) {
       const layout = echoLayout({ width: w, height: h }, of.sector);
-      const items = echoDrawList(slice, layout);
-      c = { slice, w, h, layout, items, prepared: prepareItems(items) };
+      const prepared = prepare(slice, layout, w, h);
+      c = { slice, w, h, layout, items: prepared.map((p) => p.item), prepared };
       drawings.set(slice, c);
     }
     return c;
@@ -291,7 +302,8 @@ export function mountEcho(
     looped: () => slicer.looped(),
     loop() {
       const held = states && shown?.of.looping ? [...shown.of.slices.values()] : [];
-      const points = held.reduce((n, s) => n + s.regions.reduce((k, r) => k + r.polygons.reduce((m, p) => m + p.outer.length + p.holes.reduce((x, h) => x + h.length, 0), 0), 0), 0);
+      const cut = [...new Set(held.flatMap((s) => s.regions))];
+      const points = cut.reduce((k, r) => k + r.polygons.reduce((m, p) => m + p.outer.length + p.holes.reduce((x, h) => x + h.length, 0), 0), 0);
       return { frames: held.length, ...whole, bytes: points * BYTES_PER_POINT };
     },
     pick(x, y) {

@@ -31,6 +31,8 @@ export interface DisplayState {
   readonly quiz: QuizPhase;
   /** The probe has been moved by touch: the hints that it can be are no longer shown (H1). */
   readonly probeTouched: boolean;
+  /** The heart is to beat: the play/pause control (R2). A quiz holds it still all the same (`heartbeat`). */
+  readonly playing: boolean;
 }
 
 export const INITIAL_DISPLAY: DisplayState = Object.freeze({
@@ -41,6 +43,7 @@ export const INITIAL_DISPLAY: DisplayState = Object.freeze({
   main: 'echo',
   quiz: 'off',
   probeTouched: false,
+  playing: true,
 });
 
 /** Called after a change with the new state and the one before it. */
@@ -57,6 +60,7 @@ export interface Display {
   /** Closing the quiz (`off`) also clears the highlight it left. */
   setQuiz(phase: QuizPhase): void;
   setProbeTouched(): void;
+  setPlaying(on: boolean): void;
   /**
    * Called after every change, not when a setter changes nothing. Listeners
    * draw; they do not call setters. Returns an unsubscribe function.
@@ -89,6 +93,7 @@ export function createDisplay(initial: DisplayState = INITIAL_DISPLAY): Display 
     setMain: (main) => set({ main }),
     setQuiz: (quiz) => set(quiz === 'off' ? { quiz, highlight: null } : { quiz }),
     setProbeTouched: () => set({ probeTouched: true }),
+    setPlaying: (playing) => set({ playing }),
     onChange(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -98,6 +103,9 @@ export function createDisplay(initial: DisplayState = INITIAL_DISPLAY): Display 
 
 /** Whether the probe and its handles can be dragged: the 3D view is the main one and no quiz is running. */
 export const probeInReach = (s: DisplayState): boolean => s.main === 'scene' && s.quiz === 'off';
+
+/** What the heart does: it beats, is held in the phase it is in, or lies still at end-diastole, which the quiz asks about. */
+export const heartbeat = (s: DisplayState): 'beats' | 'held' | 'still' => (s.quiz !== 'off' ? 'still' : s.playing ? 'beats' : 'held');
 
 /** The structure highlighted by name in both views, or `null` (also while a quiz question outlines one). */
 export const namedHighlight = (s: DisplayState): string | null => (s.highlight?.named ? s.highlight.partId : null);
