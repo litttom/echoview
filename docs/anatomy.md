@@ -36,14 +36,33 @@ cardiac clock, a slower breathing clock, and condition parameters as data.
   has `toMoved` (rest tissue to where it is now) and `toRest` (back), smooth and
   reversible. Every moved mesh is the rest mesh with its vertices carried by
   `toMoved`, so ids, triangles and joins stay as they are.
-- **So far the left ventricle beats:** its radius shortens by 32 % at
-  mid-ventricle and the mitral ring travels 14 mm; the wall keeps its volume
-  and so thickens. The cavity goes from 99 to 41 ml, an ejection fraction of
-  58 %. The right ventricle, atria and vessels only give way to it; valves do
-  not open or close, and the IVC does not breathe yet (step R2).
-- **Conditions:** `lv.inward` and `lv.lengthwise` work. Any other parameter
-  away from normal is refused with an error (`MODELLED_CONDITIONS`), so a
-  normal heart never stands in for a pathology.
+- **It has three parts, one after the other:** the IVC, the right ventricle,
+  the left ventricle. Each part of the heart follows only its own clocks: the
+  IVC the beat and the breath, everything else that moves the beat, and the
+  chest, lungs and liver nothing.
+- **Normal beat, as the tests in `tests/anatomy/beat.test.ts` and
+  `motion.test.ts` measure it:**
+
+  | | Diastole | Systole | |
+  |---|---|---|---|
+  | Left ventricle | 99 ml | 41 ml | ejection fraction 58 %, mitral ring travels 14 mm (MAPSE) |
+  | Right ventricle | 105 ml | 50 ml | ejection fraction 52 %, free-wall ring travels 22 mm (TAPSE) |
+  | Left atrium | 29 ml | 38 ml | fills while the ventricles empty, the atrial kick empties it |
+  | IVC (inner diameter) | 19 mm breathing out | 12 mm breathing in | narrows by 35 % |
+
+  The walls keep their volume, so they thicken as the ventricles narrow.
+- **Valves and papillary muscles** (`src/anatomy/beating-parts.ts`) do more than
+  follow the tissue. Leaflets swing on their hinges: the mitral and tricuspid
+  valves open wide in early filling, drift half shut and open again for the
+  atrial kick; the aortic and pulmonary valves open only while the ventricles
+  eject; in between all four are shut for a moment. A closed mitral or
+  tricuspid leaflet keeps 2 mm clear of the wall at its hinge. The papillary
+  muscles keep their bulk.
+- **Conditions:** `lv.inward`, `lv.lengthwise`, `rv.size`, `rv.inward`,
+  `rv.lengthwise`, `ivc.size` and `ivc.collapse` work as data. Any other
+  parameter away from normal is refused with an error (`MODELLED_CONDITIONS`),
+  so a normal heart never stands in for a pathology. A TAPSE of 12 mm or less
+  takes `rv.lengthwise` below about 0.3.
 - **Parts of some states only** are declared in `STATE_PARTS`
   (`src/anatomy/model.ts`): the effusions, whose meshes step P2 adds. A state
   part with the id of an existing part takes its place, vertex for vertex: the
@@ -51,7 +70,11 @@ cardiac clock, a slower breathing clock, and condition parameters as data.
 - **One builder.** The slice worker holds the only `createHeartModel()` in the
   app. It keeps the meshes of the phases it built (at most 24 MB), cuts them
   for the echo image and sends the 3D scene what moved (`src/slice/source.ts`).
-- **To see it:** open the app with `?debug&beat`.
+- **In the app** (`src/app/beat.ts`) the heart beats 60 times and breathes 15
+  times a minute, so the loop is one breath of four beats. The later beats hold
+  only what differs from the first: the IVC. The play/pause control is in
+  `src/app/display.ts`; the heart starts paused for people who ask for less
+  motion, and lies still at end-diastole during a quiz.
 
 ## How slices are painted
 
