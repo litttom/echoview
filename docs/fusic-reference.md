@@ -1,7 +1,8 @@
 # FUSIC Heart reference
 
-For checking by a FUSIC-accredited mentor and the app's first user, before
-anything is modelled. Sections 1 to 3 and the open questions take about ten
+For checking by the app's first user, at any time, and by a FUSIC-accredited
+mentor once the pathology cases are built. Until then they follow the suggested
+answers below. Sections 1 to 3 and the open questions take about ten
 minutes. Section 4 is for the developers.
 
 EchoView is an educational aid, not for clinical use. It is **not affiliated
@@ -161,7 +162,7 @@ the ICS page links V1.3, so this page follows V1.3.
 
 The reviewers can stop above. The target values below are **our design
 proposals**, chosen to sit clear of the thresholds in section 2. They are not
-published criteria and may change with the answers from G1. The rest-state
+published criteria and may change with the reviewers' answers. The rest-state
 values are version 1's ([anatomy.md](anatomy.md),
 [views-reference.md](views-reference.md)); except the RV:LV ratio they predate fix step F2, so
 re-measure them.

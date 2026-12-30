@@ -277,12 +277,11 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
   source is named and marked. Twelve open questions with suggested answers
   are for the reviewers at G1. Its section 4 maps each finding to state
   parameters with proposed targets, for K1, P2 and P3. Track none.
-- **G1 Gate: a FUSIC mentor and she confirm the list; she judges the look.**
-  One page for both to read (the
-  findings, signs and views) and E1's mock-ups, with one question: what looks
-  least like a real scan today? Before anything is modelled.
+- **G1 Her first look.** She reads the list of findings and looks at E1's
+  mock-ups, with one question: what looks least like a real scan today?
+  Nothing waits for this; her answers are worked in whenever they come.
 - **P2 Pericardial and pleural effusion.** Visible in a still, so it needs
-  only K1 and G1. Signs of tamponade, if P1 lists them, go to P3. Track full.
+  only K1 and P1, and follows P1's suggested answers. Signs of tamponade, if P1 lists them, go to P3. Track full.
 - **P3 Low preload and the ventricles.** Low preload, LV dilated, LV
   impaired, RV dilated, RV impaired, including septal flattening. Needs R2.
   Track full.
@@ -303,11 +302,15 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
 
 - **M1 Join everything.** Everything together on the site: realistic
   look, motion, touch probe and cases, budgets re-measured. Track standard.
-- **G2 Gate: her review and the mentor's.** She uses the site on her
-  phone; the mentor tries the pathology cases.
+- **G2 Gate: her review.** She uses the site on her phone, the pathology
+  cases included.
 - **F1 Fixes from her review.** Track standard.
 - **AR2 Architect review before it goes on the site.**
 - **D1 Send her the link and the notes.** Track quick.
+- **G3 Gate: a FUSIC mentor checks the pathology teaching.** Between version
+  2 and version 3 (user, 2026-12-30). A FUSIC-accredited mentor reads the
+  findings list with its open questions and tries the cases in the finished
+  app. Corrections are fixed at once.
 
 ## 4. Architecture decisions
 
@@ -333,8 +336,8 @@ phase and the painting method. From the architect review of this plan:
    look is only a layer over them; the plain look is the fallback.
 6. **No version boundary** (user, 2026-12-30). `main` is the site; each step
    merges when it is reviewed and its checks pass, so it must leave the app
-   whole: unfinished features stay out of sight. The pathology cases stay
-   behind a switch that is off by default until the mentor has tried them (G2). Every change she would
+   whole: unfinished features stay out of sight. Until G3 the case
+   quiz says on screen that an accredited trainer has not checked it yet. Every change she would
    notice adds a plain line to `CHANGELOG.md`. Steps wait for each other only
    for a result or for the same files.
 
@@ -345,8 +348,9 @@ phase and the painting method. From the architect review of this plan:
 ## 5. Decisions
 
 - **AR1·C8 who vouches for the pathology teaching (2026-12-30):** a
-  FUSIC-accredited mentor or supervisor reads the reference at G1 and tries
-  the cases at G2, beside the first user's own review.
+  FUSIC-accredited mentor or supervisor, beside the first user's own review.
+  The check comes once, after everything is joined, between version 2 and
+  version 3 (G3); nothing is held up for it.
 
 Wording (user, 2026-12-30): updating the GitHub Pages site is not called a
 release; that word is kept for an app store. "Release notes" is fine.

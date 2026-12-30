@@ -29,11 +29,11 @@
   "lanes": [
     {"stream": "real", "blocks": [{"chain": ["E1", "R3", "R4"]}, {"side": ["R2"], "cap": "alongside, after K1"}]},
     {"stream": "probe", "blocks": [{"chain": ["K2", "H1"]}]},
-    {"stream": "path", "blocks": [{"chain": ["P1", "G1", "P2", "P3", "P4"]}]}
+    {"stream": "path", "blocks": [{"chain": ["P1", "P2", "P3", "P4"]}, {"side": ["G1"], "cap": "any time, nothing waits for it"}]}
   ],
-  "spine": ["M1", "G2", "F1", "AR2", "D1"],
+  "spine": ["M1", "G2", "F1", "AR2", "D1", "G3"],
   "critical": {
-    "path": ["AR1", "K1", "R2", "P3", "P4", "M1", "G2", "F1", "AR2", "D1"],
+    "path": ["AR1", "K1", "R2", "P3", "P4", "M1", "G2", "F1", "AR2", "D1", "G3"],
     "text": [
       "Low preload and poor contraction need the beating heart, so motion is the long pole. K2, H1, E1 and P1 do not wait for it."
     ]
@@ -284,28 +284,29 @@
       "outcome_detail": "docs/fusic-reference.md, from the current ICS packs (both V1.3, 2025). The report form asks about LV and RV dilated or significantly impaired, low preload, pericardial fluid and pleural fluid. The older V1.0 form lacked the pericardial question. The two FUSIC documents disagree on RV dilation (ratio over 0.6, or area over 2/3), and give no numbers for low preload or fluid; gaps are filled from named BSE, ASE and other published sources, marked as not FUSIC. Section 4 maps findings to model parameters; its targets are proposals until G1. Not yet checked by a clinician."
     },
     "G1": {
-      "title": "Your sister and a FUSIC mentor confirm the list",
+      "title": "Your sister's first look",
       "stream": "path",
       "deps": ["P1", "E1"],
-      "what": "A FUSIC-accredited mentor and your sister read one page: the findings, signs and views the quiz will teach. Your sister also looks at the image mock-ups: what looks least like a real scan?",
-      "done_when": "The mentor and she have confirmed or corrected the list, and she has said what matters most in the look.",
+      "what": "She reads the list of findings and looks at the image mock-ups: what looks least like a real scan? Nothing waits for this; her answers are worked in whenever they come.",
+      "done_when": "Her answers are in the plan doc and passed to the steps they concern.",
       "source": "Plan §3 G1",
       "kind": "gate",
       "notes": [
-        "Both read https://github.com/litttom/echoview/blob/main/docs/fusic-reference.md (sections 1 to 3 and 12 questions with suggested answers, about ten minutes).",
-        "Your sister also looks at the mock-ups: https://claude.ai/artifact/6qgAap1dEW6xJ4yGXMn9m7 (share it with her from the Share menu)."
+        "The list: https://github.com/litttom/echoview/blob/main/docs/fusic-reference.md",
+        "The mock-ups: https://claude.ai/artifact/6qgAap1dEW6xJ4yGXMn9m7 (share from the Share menu)."
       ]
     },
     "P2": {
       "title": "Pericardial and pleural effusion",
       "stream": "path",
-      "deps": ["K1", "G1"],
+      "deps": ["K1", "P1"],
       "what": "Fluid around the heart and beside the lung, as named states with extra parts the state declares. Visible in a still, so it does not wait for the full beating heart.",
       "done_when": "Each criterion is measured on the slices of the views that show it; the normal state does not meet it.",
       "source": "Plan §3 P2",
       "track": "full",
       "area": ["src/pathology/", "src/anatomy/", "tests/"],
-      "views": ["pathology-coverage"]
+      "views": ["pathology-coverage"],
+      "notes": ["Build on the reference's suggested answers to its open questions; the mentor checks them in G3."]
     },
     "P3": {
       "title": "Low preload and the ventricles",
@@ -326,7 +327,10 @@
       "done_when": "Every condition and normal playable end to end at 390x844; a view counts as found when its slice shows the required structures; answers come only from state and criteria.",
       "source": "Plan §3 P4",
       "track": "standard",
-      "area": ["src/quiz/", "src/app/", "tests/"]
+      "area": ["src/quiz/", "src/app/", "tests/"],
+      "notes": [
+        "Until G3 the quiz says on screen that its content has not been checked by an accredited trainer yet."
+      ]
     },
     "M1": {
       "title": "Join everything",
@@ -340,11 +344,11 @@
       "views": ["motion-budget"]
     },
     "G2": {
-      "title": "Your sister's and the mentor's review",
+      "title": "Your sister's review",
       "stream": "core",
       "deps": ["M1"],
-      "what": "Your sister uses the site on her phone; the mentor tries the pathology cases.",
-      "done_when": "Their findings are in the plan doc.",
+      "what": "She uses the site on her phone, the pathology cases included.",
+      "done_when": "Her findings are in the plan doc.",
       "source": "Plan §3 G2",
       "kind": "gate"
     },
@@ -442,18 +446,27 @@
       "done_when": "Tests show the grain follows the tissue between phases; the playing loop holds the frame budget.",
       "source": "Plan §3 R4",
       "views": ["echo-look"]
+    },
+    "G3": {
+      "title": "A FUSIC mentor checks the pathology teaching",
+      "stream": "path",
+      "deps": ["D1"],
+      "kind": "gate",
+      "what": "Between version 2 and version 3: a FUSIC-accredited mentor reads the findings list with its open questions and tries the cases in the finished app.",
+      "done_when": "Their corrections are fixed, and the 'not yet checked' note comes off the quiz.",
+      "source": "Plan §3 G3"
     }
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
   "updated": "2026-12-30 23:04",
   "hours": {
-    "updated": "2026-12-30 23:03",
+    "updated": "2026-12-30 23:12",
     "days": {
       "2026-12-30": {
-        "core": {"active": 0.34, "background": 0.05},
-        "real": {"active": 0.13, "background": 0.0},
-        "probe": {"active": 0.12, "background": 0.08},
+        "core": {"active": 0.5, "background": 0.05},
+        "real": {"active": 0.24, "background": 0.02},
+        "probe": {"active": 0.26, "background": 0.08},
         "path": {"active": 0.11, "background": 0.0}
       }
     }
