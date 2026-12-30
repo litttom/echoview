@@ -239,8 +239,8 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
   and reduced-motion respected. Done when tests check normal ejection
   fraction, wall thickening and valve timing from the model, and budgets
   hold. Track standard.
-- **R3 Ultrasound-like image.** After K1 and G1, priorities following her
-  answer there; method per §4 decision 5. Speckle tied to the tissue so it moves with
+- **R3 Ultrasound-like image.** After K1, K2 and E1; starts from the best
+  mock-up and adjusts to her answer in G1; method per §4 decision 5. Speckle tied to the tissue so it moves with
   it, blur that grows with depth and sideways, bright interfaces where the
   beam meets them square on and drop-out where it runs along them, shadow
   behind bone and lung, gain falling with depth. A look toggle keeps the
@@ -262,16 +262,17 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
 
 ### Lane C — Pathology
 
-- **P1 FUSIC Heart reference.** From the Intensive Care Society's current
-  published documents: the findings a FUSIC Heart scan reports, the views it
-  uses, and the published criterion or visual sign for each, with sources;
-  then how each maps to state parameters. A first search of the reporting
-  form shows LV dilated, LV impaired, RV dilated, RV impaired, low preload
-  and pleural fluid; whether pericardial effusion is on the current form is
-  open and she named it, so it is in. Written in our own words in
-  `docs/fusic-reference.md`, one page she can check. It also lists
-  the structures each view must show, which P4 uses. Track none.
-- **G1 Gate: she confirms the list and the look.** One page to read (the
+- **P1 FUSIC Heart reference.** Done: `docs/fusic-reference.md`. From the
+  Intensive Care Society's current documents (assessment pack and training
+  pack, both V1.3, 2025): the seven findings on the report form, the views,
+  the published criterion or sign for each and the structures each view must
+  show, which P4 uses. The current form does ask about pericardial fluid (the
+  older V1.0 did not). Where FUSIC gives no criterion, another published
+  source is named and marked. Twelve open questions with suggested answers
+  are for the reviewers at G1. Its section 4 maps each finding to state
+  parameters with proposed targets, for K1, P2 and P3. Track none.
+- **G1 Gate: a FUSIC mentor and she confirm the list; she judges the look.**
+  One page for both to read (the
   findings, signs and views) and E1's mock-ups, with one question: what looks
   least like a real scan today? Before anything is modelled.
 - **P2 Pericardial and pleural effusion.** Visible in a still, so it needs
@@ -294,12 +295,13 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
 
 ### Spine
 
-- **M1 Join and preview.** Everything together on the preview URL: realistic
+- **M1 Join everything.** Everything together on the site: realistic
   look, motion, touch probe and cases, budgets re-measured. Track standard.
-- **G2 Gate: her review.** She uses the preview on her phone.
+- **G2 Gate: her review and the mentor's.** She uses the site on her
+  phone; the mentor tries the pathology cases.
 - **F1 Fixes from her review.** Track standard.
 - **AR2 Architect review before it goes on the site.**
-- **D1 Put version 2 on the site.** Track quick.
+- **D1 Send her the link and the notes.** Track quick.
 
 ## 4. Architecture decisions
 
@@ -323,8 +325,11 @@ phase and the painting method. From the architect review of this plan:
 5. **R3 chooses its rendering method** after a short spike on one preset under
    throttle. Slices stay the truth for picking, labels and quiz checks; the
    look is only a layer over them; the plain look is the fallback.
-6. **Release boundary.** v1's D1 pins production to the v1 tag and lets
-   preview follow `main`. No v2 code merges to `main` before that is done.
+6. **No version boundary** (user, 2026-12-30). `main` is the site; each step
+   merges when it is reviewed and its checks pass, so it must leave the app
+   whole: unfinished features stay out of sight. Every change she would
+   notice adds a plain line to `CHANGELOG.md`. Steps wait for each other only
+   for a result or for the same files.
 
 7. **Known problems are fixed as soon as they are found**, with release notes
    (user, 2026-12-30). The anatomy fixes first planned here as R1 are now
@@ -332,7 +337,9 @@ phase and the painting method. From the architect review of this plan:
 
 ## 5. Decisions
 
-(Filled in from the plan page.)
+- **AR1·C8 who vouches for the pathology teaching (2026-12-30):** a
+  FUSIC-accredited mentor or supervisor reads the reference at G1 and tries
+  the cases at G2, beside the first user's own review.
 
 Wording (user, 2026-12-30): updating the GitHub Pages site is not called a
 release; that word is kept for an app store. "Release notes" is fine.

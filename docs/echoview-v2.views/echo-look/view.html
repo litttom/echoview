@@ -1,0 +1,26 @@
+<!-- E1: today's echo image beside the chosen mock-up, for each view. Pictures come from data.json. -->
+<div class="u-stack-y"></div>
+<style>
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; }
+.pair img { display: block; width: 100%; height: auto; border-radius: 6px; }
+.pair p { margin: .35rem 0 0; color: var(--muted); }
+</style>
+<script>
+export default (root, data, ui) => {
+  const box = root.querySelector(".u-stack-y");
+  const [today, ...mocks] = data.looks;
+  const last = mocks[mocks.length - 1];
+  const pairs = ui.h("div", { class: "u-stack-y" });
+  const card = (view, look) => ui.h("div", {},
+    ui.h("img", { src: data.images[view.id][look.id], alt: `${view.label}, ${look.label}` }),
+    ui.h("p", {}, `${look.label}: ${look.adds}`));
+  const draw = (id) => {
+    const look = mocks.find((m) => m.id === id);
+    pairs.replaceChildren(...data.views.map((v) => ui.h("div", {},
+      ui.h("strong", {}, v.label),
+      ui.h("div", { class: "pair" }, card(v, today), card(v, look)))));
+  };
+  box.append(ui.toggle({ options: mocks.map((m) => ({ id: m.id, label: `Version ${m.label}` })), value: last.id, label: "Beside today", onChange: draw }), pairs);
+  draw(last.id);
+};
+</script>

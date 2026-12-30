@@ -20,7 +20,8 @@
       "sessions": [
         "local_033442c1-ad63-4c10-87ed-9508fbe3705a",
         "local_90fbd9a5-0916-4cf2-b62f-8cc39645edcb",
-        "local_1d14fbc9-7dae-46b7-bf8c-6011226f544c"
+        "local_1d14fbc9-7dae-46b7-bf8c-6011226f544c",
+        "local_1abaae7a-0f58-401e-b766-21ce42046696"
       ]
     },
     "app": {
@@ -30,7 +31,8 @@
         "local_bcc5be38-9731-4342-ab20-cdcd4c84f6c0",
         "local_36afbffd-5f4a-4dc3-b146-ed507d5b84e1",
         "local_311c2113-7160-4ce9-ba3c-9c715fa4f050",
-        "local_e6467e6e-9c40-4a5f-aa2f-23c3e947b042"
+        "local_e6467e6e-9c40-4a5f-aa2f-23c3e947b042",
+        "local_5a5bd604-9cd9-43ec-9286-0b6b718ad34c"
       ]
     }
   },
@@ -1514,17 +1516,17 @@
       ]
     },
     "D1": {
-      "title": "Put version 1 on the site",
+      "title": "Send her the link and the notes",
       "stream": "core",
       "deps": ["AR2"],
       "track": "quick",
-      "what": "Tag the reviewed build and pin the production URL to it, so unfinished version 2 work on main reaches only the preview URL; hand over the link.",
-      "done_when": "Production serves the v1 tag, preview serves main; both checked at 390x844; release notes list every fix; README says how to release.",
+      "what": "Everything is already on the site by then. Retire the separate preview copy so there is one link, and send her the link with a short summary of what changed.",
+      "done_when": "One link serves the latest build, checked at 390x844; she has the link and the notes.",
       "source": "Plan §3 D1",
       "notes": [
-        "Tag the head that AR2's last round reviewed; pin it as the production checkout ref in pages.yml; delete the preview branch so /preview/ follows main.",
-        "Build only (no re-check) for the pinned production ref, and skip docs-only pushes.",
-        "Release notes: CHANGELOG.md's v1 entry, also sent with the link."
+        "No version pin (user, 2026-12-30): main is the site. Delete the preview branch (its commit is in main) and drop /preview/ from pages.yml, or let it redirect.",
+        "Skip site rebuilds for docs-only pushes.",
+        "The summary comes from CHANGELOG.md."
       ]
     },
     "C0": {
@@ -1752,7 +1754,9 @@
       "what": "Upper and lower heart chambers join through the valves and the walls meet at the crux; visible valve leaflets, no flat valve plane; the right ventricle a smooth crescent; the subcostal four-chamber to IVC turn near 90 degrees instead of 131.",
       "done_when": "Tests check the joins on the slices; all 12 presets still agree with the ASE guideline; views reference regenerated; each fix is in CHANGELOG.md in plain words.",
       "source": "Plan §3 F2",
-      "views": ["four-chamber-before-after", "view-coverage"]
+      "views": ["four-chamber-before-after", "view-coverage"],
+      "status": "active",
+      "sessions": ["local_1abaae7a-0f58-401e-b766-21ce42046696"]
     },
     "F3": {
       "title": "Fix the known app flaws",
@@ -1762,14 +1766,16 @@
       "area": ["src/slice/", "src/app/", "src/quiz/", "debug/", ".github/", "tests/"],
       "what": "A slice that fails no longer freezes the echo image or the quiz; quiz tap tolerance fits the size of the structure; the Color toggle gives no quiz hints; deploy rights only on the deploy job; debug code is type-checked; stale docs and duplicate styles go. Release notes start and are readable from the app.",
       "done_when": "Each flaw has a test or a check that fails without its fix; CHANGELOG.md exists and the app shows it as 'What's new'; CI green.",
-      "source": "Plan §3 F3"
+      "source": "Plan §3 F3",
+      "status": "active",
+      "sessions": ["local_5a5bd604-9cd9-43ec-9286-0b6b718ad34c"]
     }
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-30 22:24",
+  "updated": "2026-12-30 22:26",
   "hours": {
-    "updated": "2026-12-30 22:24",
+    "updated": "2026-12-30 22:28",
     "days": {
       "2026-12-15": {
         "core": {"active": 0.89, "background": 0.37},
@@ -1777,7 +1783,8 @@
         "app": {"active": 1.1, "background": 0.67}
       },
       "2026-12-30": {
-        "core": {"active": 0.1, "background": 0.03}
+        "anat": {"active": 0.03, "background": 0.0},
+        "app": {"active": 0.04, "background": 0.0}
       }
     }
   },

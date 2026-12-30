@@ -9,13 +9,21 @@
       "color": 0,
       "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9"]
     },
-    "real": {"label": "Realism", "color": 1},
+    "real": {
+      "label": "Realism",
+      "color": 1,
+      "sessions": ["local_9b6c1ccf-de66-49b9-9d69-3be70892bfc2"]
+    },
     "probe": {"label": "Probe", "color": 2},
-    "path": {"label": "Pathology", "color": 3}
+    "path": {
+      "label": "Pathology",
+      "color": 3,
+      "sessions": ["local_c2e516ee-768e-4fc7-bf15-d911ee2acb0a"]
+    }
   },
   "head": ["AR1", "K1"],
   "lanes": [
-    {"stream": "real", "blocks": [{"chain": ["E1"]}, {"chain": ["R2"]}, {"side": ["R3"], "cap": "alongside, after K1 and G1"}]},
+    {"stream": "real", "blocks": [{"chain": ["E1"]}, {"chain": ["R2"]}, {"side": ["R3"], "cap": "alongside, after K1 and E1"}]},
     {"stream": "probe", "blocks": [{"chain": ["K2", "H1"]}]},
     {"stream": "path", "blocks": [{"chain": ["P1", "G1", "P2", "P3", "P4"]}]}
   ],
@@ -36,7 +44,7 @@
       "source": "Plan §3 Head",
       "kind": "arch",
       "phase": "plan",
-      "status": "blocked",
+      "status": "done",
       "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9"],
       "arch": {
         "rounds": [
@@ -194,10 +202,15 @@
           "other": true,
           "asked": "2026-12-30 22:14",
           "asked_by": "local_cf50fa50-3622-4257-a251-e3c367daa9b9",
-          "send_to": "local_cf50fa50-3622-4257-a251-e3c367daa9b9"
+          "send_to": "local_cf50fa50-3622-4257-a251-e3c367daa9b9",
+          "answer": {"choice": "Ask a FUSIC mentor", "by": "page", "on": "2026-12-30 22:26"}
         }
       ],
-      "blocked_by": ["Your decisions on this card"]
+      "notes": [
+        "Decisions answered on the page 2026-12-30; forwarded to local_cf50fa50-3622-4257-a251-e3c367daa9b9."
+      ],
+      "outcome": "Sound in round 2; a FUSIC mentor will check the pathology content",
+      "outcome_detail": "Round 1 sent the plan back on two design gaps (what the moving heart must provide, and who owns the probe position); both are closed and recorded in plan doc §4. The user chose to ask a FUSIC-accredited mentor to read the reference at G1 and try the cases at G2."
     },
     "K1": {
       "title": "Heart state and motion contract",
@@ -209,7 +222,9 @@
       "track": "full",
       "area": ["src/core/", "src/anatomy/", "src/slice/", "src/scene/", "tests/"],
       "views": ["motion-budget"],
-      "notes": ["Starts after version 1's D1: no version 2 code merges to main before that (plan §4, decision 6)."]
+      "notes": ["Waits only because F2 and F3 of the version 1 plan are editing the same files."],
+      "status": "blocked",
+      "blocked_by": ["Fix steps F2 and F3 of the version 1 plan (same files)"]
     },
     "R2": {
       "title": "Normal beating heart",
@@ -225,8 +240,8 @@
     "R3": {
       "title": "Ultrasound-like image",
       "stream": "real",
-      "deps": ["K1", "K2", "G1"],
-      "what": "Tissue-tied speckle, depth and sideways blur, angle-dependent bright edges and drop-out, bone and lung shadow, gain falling with depth; priorities follow her answer in G1. A presentation layer over the slices; the method is chosen after a short spike under throttle. A toggle, and a fallback, keep the plain look.",
+      "deps": ["K1", "K2", "E1"],
+      "what": "Tissue-tied speckle, depth and sideways blur, angle-dependent bright edges and drop-out, bone and lung shadow, gain falling with depth; starts from the best mock-up in E1 and adjusts to her answer when it comes. A presentation layer over the slices; the method is chosen after a short spike under throttle. A toggle, and a fallback, keep the plain look.",
       "done_when": "Works on every preset; tests check no boundary moves; budgets hold.",
       "source": "Plan §3 R3",
       "track": "standard",
@@ -251,14 +266,18 @@
       "done_when": "docs/fusic-reference.md is one readable page with sources, in our own words.",
       "source": "Plan §3 P1",
       "track": "none",
-      "area": ["docs/"]
+      "area": ["docs/"],
+      "status": "done",
+      "sessions": ["local_c2e516ee-768e-4fc7-bf15-d911ee2acb0a"],
+      "outcome": "One page to check: 7 findings, 5 views, sources, 12 open questions with suggested answers",
+      "outcome_detail": "docs/fusic-reference.md, from the current ICS packs (both V1.3, 2025). The report form asks about LV and RV dilated or significantly impaired, low preload, pericardial fluid and pleural fluid. The older V1.0 form lacked the pericardial question. The two FUSIC documents disagree on RV dilation (ratio over 0.6, or area over 2/3), and give no numbers for low preload or fluid; gaps are filled from named BSE, ASE and other published sources, marked as not FUSIC. Section 4 maps findings to model parameters; its targets are proposals until G1. Not yet checked by a clinician."
     },
     "G1": {
-      "title": "She confirms the list and the look",
+      "title": "Your sister and a FUSIC mentor confirm the list",
       "stream": "path",
       "deps": ["P1", "E1"],
-      "what": "Your sister reads one page (the findings, signs and views the quiz will teach) and looks at the image mock-ups: what looks least like a real scan?",
-      "done_when": "She has confirmed or corrected the list and said what matters most in the look.",
+      "what": "A FUSIC-accredited mentor and your sister read one page: the findings, signs and views the quiz will teach. Your sister also looks at the image mock-ups: what looks least like a real scan?",
+      "done_when": "The mentor and she have confirmed or corrected the list, and she has said what matters most in the look.",
       "source": "Plan §3 G1",
       "kind": "gate"
     },
@@ -295,22 +314,22 @@
       "area": ["src/quiz/", "src/app/", "tests/"]
     },
     "M1": {
-      "title": "Join and preview",
+      "title": "Join everything",
       "stream": "core",
       "deps": ["R2", "R3", "H1", "P4"],
-      "what": "Realistic look, motion, touch probe and cases together on the preview URL, budgets re-measured.",
-      "done_when": "Preview deployed and checked at 390x844 with all budgets met.",
+      "what": "Realistic look, motion, touch probe and cases together on the site, budgets re-measured.",
+      "done_when": "Live on the site and checked at 390x844 with all budgets met.",
       "source": "Plan §3 M1",
       "track": "standard",
       "area": ["src/", "tests/"],
       "views": ["motion-budget"]
     },
     "G2": {
-      "title": "Your sister's review",
+      "title": "Your sister's and the mentor's review",
       "stream": "core",
       "deps": ["M1"],
-      "what": "She uses the preview on her phone.",
-      "done_when": "Her findings are in the plan doc.",
+      "what": "Your sister uses the site on her phone; the mentor tries the pathology cases.",
+      "done_when": "Their findings are in the plan doc.",
       "source": "Plan §3 G2",
       "kind": "gate"
     },
@@ -334,11 +353,11 @@
       "phase": "release"
     },
     "D1": {
-      "title": "Put version 2 on the site",
+      "title": "Send her the link and the notes",
       "stream": "core",
       "deps": ["AR2"],
-      "what": "Tag the reviewed build and move the production URL to it.",
-      "done_when": "Production serves v2; checked at 390x844.",
+      "what": "Send the link with a short summary of everything that changed.",
+      "done_when": "She has the link and the notes.",
       "source": "Plan §3 D1",
       "track": "quick"
     },
@@ -351,7 +370,9 @@
       "what": "Move the display state held in closures inside mountShell into one module, so motion, look, touch probe and cases plug in without tangling. No visible change.",
       "done_when": "All v1 tests pass unchanged; the shell reads and writes display state only through the module.",
       "source": "Plan §3 K2",
-      "notes": ["Starts after version 1's D1: no version 2 code merges to main before that (plan §4, decision 6)."]
+      "notes": ["Waits only because F3 of the version 1 plan is editing the same files."],
+      "status": "blocked",
+      "blocked_by": ["Fix step F3 of the version 1 plan (same files)"]
     },
     "E1": {
       "title": "Study: what would look more real",
@@ -362,17 +383,23 @@
       "what": "Two or three still mock-ups of a more ultrasound-like look, made offline from existing slices of views she knows.",
       "done_when": "Mock-ups on one page beside today's image, ready for G1 with the question: what looks least like a real scan?",
       "source": "Plan §3 E1",
-      "views": ["echo-look"]
+      "views": ["echo-look"],
+      "status": "done",
+      "sessions": ["local_9b6c1ccf-de66-49b9-9d69-3be70892bfc2"],
+      "outcome": "Three mock-ups of A4C and PLAX beside today's image, on one phone-readable page with her question, ready for G1.",
+      "outcome_detail": "docs/look-study.html compares today's image with A (real grain, blur growing sideways and away from the focus), B (A plus bright surfaces facing the beam and drop-out along it) and C (B plus shadow, fading with depth, haze). Drawn beam by beam from the app's own slices by docs/look-study/generate.mjs; src/ unchanged, no patient images. The stills predate the valve-join fixes (F2); rerun the script to refresh them."
     }
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-30 22:16",
+  "updated": "2026-12-30 22:33",
   "hours": {
-    "updated": "2026-12-30 22:24",
+    "updated": "2026-12-30 22:28",
     "days": {
       "2026-12-30": {
-        "core": {"active": 0.1, "background": 0.03}
+        "core": {"active": 0.16, "background": 0.03},
+        "real": {"active": 0.02, "background": 0.0},
+        "path": {"active": 0.02, "background": 0.0}
       }
     }
   },
