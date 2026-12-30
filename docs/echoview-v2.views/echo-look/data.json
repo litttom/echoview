@@ -56,17 +56,17 @@
   "source": "tests/look/look-motion.spec.ts, two neighbouring phases (3 and 4 of 24)",
   "rows": [
    {
-    "view": "Apical four-chamber",
+    "view": "Four-chamber",
     "tissue": 0.7,
     "place": 0.31
    },
    {
-    "view": "Parasternal long-axis",
+    "view": "Long axis",
     "tissue": 0.8,
     "place": 0.14
    },
    {
-    "view": "Parasternal short-axis, papillary",
+    "view": "Short axis",
     "tissue": 0.72,
     "place": 0.25
    }

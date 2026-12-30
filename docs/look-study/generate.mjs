@@ -29,7 +29,8 @@ try {
   const images = {};
   for (const p of pictures) (images[p.view] ??= {})[p.look] = p.small;
   const { views, looks } = JSON.parse(readFileSync(`${root}docs/look-study/looks.json`, 'utf8'));
-  writeFileSync(`${dir}/data.json`, JSON.stringify({ views, looks, images }, null, 1) + '\n');
+  const { grain } = JSON.parse(readFileSync(`${dir}/data.json`, 'utf8')); // R4's figures, from its test's output
+  writeFileSync(`${dir}/data.json`, JSON.stringify({ views, looks, images, grain }, null, 1) + '\n');
   console.log(pictures.map((p) => `${p.view}-${p.look} ${Math.round(p.large.length / 1024)}k/${Math.round(p.small.length / 1024)}k`).join('\n'));
 } finally {
   await browser.close();

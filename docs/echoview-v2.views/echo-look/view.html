@@ -25,8 +25,8 @@ export default (root, data, ui) => {
   draw(last.id);
   box.append(ui.h("div", { class: "u-h" }, "While the heart beats: how well the grain of the muscle matches the picture before (1 = the same)"));
   box.append(ui.bars(data.grain.rows.flatMap((r) => [
-    { label: r.view, value: r.tissue, color: 1, note: "followed along with the muscle" },
-    { label: `${r.view}, same spot`, value: r.place, color: 2, note: "at the same place on the screen" },
+    { label: `${r.view}, with the muscle`, value: r.tissue, color: 1 },
+    { label: `${r.view}, same spot`, value: r.place, color: 2 },
   ]), { max: 1, format: (v) => v.toFixed(2) }));
 };
 </script>
