@@ -108,11 +108,13 @@ function grainOf(grey: string, W: number, H: number): (x: number, y: number) => 
   };
 }
 
-for (const { id, follows } of [
-  { id: 'a4c', follows: 0.5 },
-  { id: 'plax', follows: 0.5 },
-  // here the muscle also slides through the image, so part of its grain is new
-  { id: 'psax-pm', follows: 0.4 },
+/** Which pictures are compared: phases 2 and 3, 3 and 4, and where the muscle stays in the image also 2 and 6. */
+const NEXT = [[1, 2], [2, 3]] as const;
+for (const { id, pairs } of [
+  { id: 'a4c', pairs: [...NEXT, [1, 4]] },
+  { id: 'plax', pairs: [...NEXT, [1, 4]] },
+  // a short axis: other muscle slides into the image, so after four phases much of the grain is rightly new
+  { id: 'psax-pm', pairs: NEXT },
 ] as const) {
   test(`${id}: the grain travels with the muscle from phase to phase, and starts from the still picture`, async ({ page }) => {
     const errors = await open(page);
@@ -125,7 +127,7 @@ for (const { id, follows } of [
     const layout = echoLayout({ width: r.w, height: r.h });
     const grain = r.beating.map((b) => grainOf(b.grey, 2 * r.w, 2 * r.h));
     const muscle = r.beating.map((b) => new Set(b.muscle));
-    for (const [a, b] of [[1, 2], [2, 3], [1, 4]] as const) {
+    for (const [a, b] of pairs) {
       const from = tissueMotion(states[phases[a]!]!);
       const to = tissueMotion(states[phases[b]!]!);
       const follow: [number, number][] = [];
@@ -147,7 +149,7 @@ for (const { id, follows } of [
       const what = `phases ${phases[a]} and ${phases[b]}: with the tissue ${correlation(follow).toFixed(2)}, at the same place ${correlation(stay).toFixed(2)}, ${follow.length} points`;
       console.log(id, what);
       expect(follow.length, what).toBeGreaterThan(300);
-      expect(correlation(follow), what).toBeGreaterThan(follows);
+      expect(correlation(follow), what).toBeGreaterThan(0.5);
       expect(correlation(follow), what).toBeGreaterThan(correlation(stay) + 0.2);
     }
     expect(errors).toEqual([]);
@@ -209,5 +211,54 @@ test('labels and highlight never lead or trail the picture, while the probe move
   const beating = await watch(page, []);
   expect(beating.together).toBeGreaterThan(4);
   expect(beating).toMatchObject({ pictureOnly: 0, overlayOnly: 0 });
+  expect(errors).toEqual([]);
+});
+
+test('labels switched off are gone at once, also while the next picture is still being drawn', async ({ page }) => {
+  await timeLook(page, 1500);
+  const errors = await open(page);
+  const r = await page.evaluate((pose) => {
+    const { echo } = (window as unknown as W).__echoview;
+    const labels = (): number => (echo.state() as unknown as { labels: number }).labels;
+    echo.setOptions({ labels: true });
+    echo.renderNow();
+    const before = labels();
+    // as a quiz question does: another picture (grey, here), and no labels
+    echo.setPose(pose);
+    echo.setOptions({ labels: false, colour: false });
+    echo.renderNow();
+    return { before, after: labels(), look: echo.state().look };
+  }, viewPreset('a4c').pose);
+  expect(r.before).toBeGreaterThan(0);
+  expect(r).toMatchObject({ after: 0, look: false });
+  expect(errors).toEqual([]);
+});
+
+test('a picture that comes back after the views were swapped does not bring the old size back', async ({ page }) => {
+  await timeLook(page, 400);
+  const errors = await open(page);
+  const widths = await page.evaluate(async (pose) => {
+    const app = (window as unknown as W & { __echoview: { swap(): void } }).__echoview;
+    const { echo } = app;
+    echo.setPose(pose);
+    await echo.settled();
+    echo.renderNow(); // this picture is being drawn for the large view
+    // no frame between the swap and the small view's own slice
+    const frame = window.requestAnimationFrame;
+    window.requestAnimationFrame = () => 0;
+    app.swap();
+    echo.setPose(pose);
+    await echo.settled();
+    window.requestAnimationFrame = frame;
+    echo.renderNow();
+    const seen = new Set<number>();
+    const until = performance.now() + 1500;
+    while (performance.now() < until) {
+      seen.add(echo.element.width / echo.element.clientWidth);
+      await new Promise((f) => setTimeout(f, 10));
+    }
+    return [...seen];
+  }, viewPreset('a4c').pose);
+  expect(widths).toEqual([2]);
   expect(errors).toEqual([]);
 });

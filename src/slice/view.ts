@@ -167,12 +167,14 @@ export function mountEcho(
     picture({ slice, layout }) {
       // the labels of this picture, not of the slice that has arrived meanwhile (R3-2); a new size paints when its own picture is there
       const c = drawings.get(slice);
-      if (c && c.layout === layout) paint(c, true);
+      if (c && c.layout === layout && c.w === canvas.clientWidth && c.h === canvas.clientHeight) paint(c, true);
     },
     changed: () => request(),
   });
   /** The last frame left the regions to the look under it. */
   let lookUnder = false;
+  /** What the last frame showed, and with which options. */
+  let painted: { readonly of: Drawing | null; readonly options: PaintOptions } | undefined;
   // draw list and paths of each slice of the pose on screen, for the layout it was last drawn in
   interface Drawing {
     readonly slice: Slice;
@@ -254,8 +256,11 @@ export function mountEcho(
     }
     const { slice, layout } = c;
     const look = lookLayer.draw({ slice, state: shown?.of.states?.[shown.frame], layout, scale: pixelRatio(), colour: options.colour });
-    // while a picture is coming, labels and highlight wait for it (`picture` above)
     if (look !== 'coming') paint(c, look === 'shown');
+    // while a picture is coming, the labels and highlight of its slice wait for it (`picture` above), but a new size or
+    // a change of what to show does not: a quiz question must lose its labels at once
+    else if (painted?.of?.w !== c.w || painted.of.h !== c.h) paint(c, true);
+    else if (painted.options !== options) paint(painted.of, lookUnder);
   };
 
   /** Paint this canvas now: a slice, over its look when `under`, or the notice that there is none. */
@@ -274,6 +279,7 @@ export function mountEcho(
     g.setTransform(pw / w, 0, 0, ph / h, 0, 0);
     labelIds = [];
     lookUnder = under;
+    painted = { of: c, options };
     if (c) {
       labels = paintEcho(g, c.layout, c.prepared, options, labelIds, under);
     } else {

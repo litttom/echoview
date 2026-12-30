@@ -26,7 +26,7 @@ interface Hook {
   mainContent(): string;
   beat: Beat;
   echo: { settled(): Promise<void>; setOptions(o: { look: boolean }): void;
-    renderNow(): void; element: HTMLCanvasElement; state(): { frame: number | null; look: boolean; inWorker: boolean; failed: boolean; slices: number } };
+    renderNow(): void; element: HTMLCanvasElement; state(): { frame: number | null; inWorker: boolean; failed: boolean; slices: number } };
   scene: { setPose(p: ProbePose): void; renderNow(): void; stats(): { drawCalls: number; triangles: number } | null; element: HTMLElement };
 }
 type W = { __echoview: Hook };
@@ -114,6 +114,7 @@ test('playback: each frame of both views fits the budget under 4x CPU throttle',
       if (app.mainContent() !== main) app.swap();
       const next = (): Promise<number> => new Promise((r) => requestAnimationFrame(r));
       const { phases } = app.beat.figures();
+      window.__lookWork.length = 0;
       const echo: number[] = [];
       const scene: number[] = [];
       const both: number[] = [];
@@ -132,7 +133,7 @@ test('playback: each frame of both views fits the budget under 4x CPU throttle',
         echo.push(t1 - t0);
         scene.push(t2 - t1);
         // the scan look comes back from its worker: putting it up, and the labels on it, is part of the frame
-        while (!app.echo.state().look) await next();
+        for (let k = 0; k < 60 && window.__lookWork.length === 0; k++) await next();
         look.push(window.__lookWork.splice(0).reduce((a, b) => a + b, 0));
         both.push(t2 - t0 + look.at(-1)!);
         const s = app.scene.stats();

@@ -69,6 +69,9 @@ async function showPose(page: Page, pose: ProbePose, opts: { labels?: boolean; c
       app.scene.setPose(pose);
       await app.echo.settled();
       app.echo.renderNow();
+      // with the scan look on, the labels are painted when its picture is there
+      const until = performance.now() + 10_000;
+      while (opts.look !== false && !app.echo.state().look && performance.now() < until) await new Promise((r) => setTimeout(r, 5));
       return app.echo.state();
     },
     [pose, opts] as const,
