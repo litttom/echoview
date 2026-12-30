@@ -33,6 +33,29 @@ export const VIEW_GESTURES: Readonly<Record<Slot, Readonly<Record<Content, Reado
     }),
   });
 
+/**
+ * What a drag in the 3D scene may start on (version 2, step H1): the probe
+ * itself, its Turn or Tilt handle, or anything else.
+ */
+export type SceneTarget = 'probe' | 'turn' | 'tilt' | 'elsewhere';
+
+export type SceneDragAction =
+  | 'slide' // slide the probe over the chest skin
+  | 'turn' // turn the probe about its beam
+  | 'tilt' // lean the probe in any direction about its face
+  | 'orbit';
+
+/** What a one-finger drag does with the scene in the main view, by what it started on. In the inset it only orbits. */
+export const SCENE_DRAGS: Readonly<Record<SceneTarget, SceneDragAction>> = Object.freeze({
+  probe: 'slide',
+  turn: 'turn',
+  tilt: 'tilt',
+  elsewhere: 'orbit',
+});
+
+/** A touch this near (CSS px) to the probe or the middle of a handle is on it: targets are at least 44 px across. */
+export const TOUCH_RADIUS_PX = 24;
+
 export function viewAction(slot: Slot, content: Content, gesture: Gesture): ViewAction {
   return VIEW_GESTURES[slot][content][gesture];
 }

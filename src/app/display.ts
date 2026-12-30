@@ -31,6 +31,8 @@ export interface DisplayState {
   /** Which content is in the main view; the other one is in the inset. */
   readonly main: Content;
   readonly quiz: QuizPhase;
+  /** The probe has been moved by touch: the hints that it can be are no longer shown (H1). */
+  readonly probeTouched: boolean;
 }
 
 export const INITIAL_DISPLAY: DisplayState = Object.freeze({
@@ -41,6 +43,7 @@ export const INITIAL_DISPLAY: DisplayState = Object.freeze({
   view: null,
   main: 'echo',
   quiz: 'off',
+  probeTouched: false,
 });
 
 /** Called after a change with the new state and the one before it. */
@@ -57,6 +60,7 @@ export interface Display {
   setMain(content: Content): void;
   /** Closing the quiz (`off`) also clears the highlight it left. */
   setQuiz(phase: QuizPhase): void;
+  setProbeTouched(): void;
   /**
    * Called after every change, not when a setter changes nothing. Listeners
    * draw; they do not call setters. Returns an unsubscribe function.
@@ -89,12 +93,16 @@ export function createDisplay(initial: DisplayState = INITIAL_DISPLAY): Display 
     setView: (view) => set({ view }),
     setMain: (main) => set({ main }),
     setQuiz: (quiz) => set(quiz === 'off' ? { quiz, highlight: null } : { quiz }),
+    setProbeTouched: () => set({ probeTouched: true }),
     onChange(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
   };
 }
+
+/** Whether the probe and its handles can be dragged: the 3D view is the main one and no quiz is running. */
+export const probeInReach = (s: DisplayState): boolean => s.main === 'scene' && s.quiz === 'off';
 
 /** The structure highlighted by name in both views, or `null` (also while a quiz question outlines one). */
 export const namedHighlight = (s: DisplayState): string | null => (s.highlight?.named ? s.highlight.partId : null);

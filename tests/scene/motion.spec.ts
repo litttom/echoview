@@ -153,7 +153,14 @@ test('playback: each frame of both views fits the budget under 4x CPU throttle',
 
 test('building the loop at phone speed, and the memory it holds, fit the budget', async ({ page }, info) => {
   await page.addInitScript(() => {
-    delete (window as unknown as { Worker?: unknown }).Worker;
+    // only the builder's worker: the scan look keeps its own, as on a phone
+    const Real = window.Worker;
+    window.Worker = class extends Real {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        if (!String(url).includes('look.worker')) throw new Error('no worker for the builder');
+        super(url, options);
+      }
+    };
   });
   const errors = await open(page);
   await page.evaluate(() => (window as unknown as W).__echoview.echo.settled());
@@ -183,6 +190,7 @@ test('building the loop at phone speed, and the memory it holds, fit the budget'
   report('loop bench', figures);
   await info.attach('loop-bench.json', { body: JSON.stringify(figures, null, 2), contentType: 'application/json' });
   expect(first.inWorker).toBe(false);
+  await expect(page.locator('#view-main .look-canvas')).toBeVisible();
   expect(first.phases).toBe(BUDGET.phases);
   expect(first.echoFrames).toBe(BUDGET.phases);
   expect(first.sceneFrames).toBe(BUDGET.phases);

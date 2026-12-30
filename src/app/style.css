@@ -513,3 +513,95 @@ input[type='range'].vertical {
 #notes-body li + li {
   margin-top: 8px;
 }
+
+/* H1: moving the probe by touch. With the 3D view in the main slot the inset
+   sits below the "What's new" button, clear of every window the probe is
+   used at; the ring and handles are drawn over the scene, whose own touch
+   handling finds them (`probe-touch.ts`). */
+#view-area[data-main='scene'] #view-inset {
+  top: 60px;
+  bottom: auto;
+}
+.probe-touch {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.probe-touch[hidden],
+.probe-touch > [hidden],
+#echo-failed[hidden] {
+  display: none;
+}
+.probe-touch > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.probe-ring {
+  width: 56px;
+  height: 56px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+}
+.probe-handle {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: rgba(17, 19, 23, 0.94);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+.probe-touch[data-drag='probe'] .probe-ring,
+.probe-touch[data-drag='turn'] [data-handle='turn'],
+.probe-touch[data-drag='tilt'] [data-handle='tilt'] {
+  background: rgba(79, 195, 247, 0.35);
+  color: #fff;
+}
+.probe-hint,
+#inset-hint {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #051018;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#inset-hint {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 36%;
+  padding: 5px 2px;
+  border-radius: 0 0 10px 10px;
+  font-size: 11px;
+  text-align: center;
+  z-index: 2;
+  pointer-events: none;
+}
+#view-area[data-main='scene'] #inset-hint,
+#view-area[data-probe-touched] #inset-hint,
+#view-area[data-probe-touched] .probe-hint,
+#app[data-quiz] #inset-hint {
+  display: none;
+}
+#echo-failed {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  background: #000;
+  color: var(--text);
+  font-size: 16px;
+  z-index: 1;
+  pointer-events: none;
+}
+.view-canvas[data-covered] {
+  visibility: hidden;
+}

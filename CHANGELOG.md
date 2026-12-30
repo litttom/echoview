@@ -22,6 +22,11 @@ only. Add to today's date if it is there, else start it at the top.
 - The right ventricle is now a smooth crescent around the left ventricle, without corners.
 - Going from the subcostal four-chamber view to the inferior vena cava now takes about a quarter turn of the probe, as in a real exam.
 
+### Moving the probe
+
+- You can now move the probe with your finger. Tap the small 3D view to make it large, then drag the probe to slide it over the chest. Drag "Turn" round the probe to rotate it, and "Tilt" to lean it in any direction. The echo image follows. Dragging anywhere else still turns the 3D view, and the sliders work as before.
+- The probe now stays on the skin. Tilt and Angle stop before the probe would sink into the chest.
+
 ### The quiz
 
 - Questions are now asked in grey, because the colours could give the answer away. The colours come back once you have answered.

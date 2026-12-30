@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Raycaster, Vector2, Vector3, WebGLRenderer, type Mesh } from 'three';
 import { buildHeartModel } from '../anatomy';
-import { patientToThree, type Part, type ProbePose, type SectorSettings, type Vec3 } from '../core';
+import { normalize, patientToThree, threeToPatient, type Part, type ProbePose, type SectorSettings, type Vec3 } from '../core';
 import { createSceneContent, SEE_THROUGH, type SceneContent } from './content';
 import { createScenePlayback, type ScenePlayback } from './playback';
 import { DEMO_POSE } from './pose';
@@ -37,6 +37,22 @@ export interface SceneView {
   setLabels(labels: readonly SceneLabel[], highlight: string | null): void;
   /** Labels shown now, by part id (tests). */
   shownLabels(): string[];
+  /** The camera of the last drawn frame, for what is placed over the scene and touched there (H1); `null` before it. */
+  camera(): SceneCamera | null;
+  /** Called after every drawn frame. */
+  onFrame(listener: () => void): void;
+}
+
+/** A drawn frame's camera: patient frame (mm, unit vectors) on one side, CSS px of the view on the other. */
+export interface SceneCamera {
+  readonly width: number;
+  readonly height: number;
+  readonly right: Vec3;
+  readonly up: Vec3;
+  /** Towards the viewer. */
+  readonly back: Vec3;
+  project(p: Vec3): { x: number; y: number };
+  ray(x: number, y: number): { origin: Vec3; direction: Vec3 };
 }
 
 export interface SceneLabel {
@@ -91,6 +107,8 @@ export function mountScene(initialPose: ProbePose = DEMO_POSE, rest: readonly Pa
       setColour: () => {},
       setLabels: () => {},
       shownLabels: () => [],
+      camera: () => null,
+      onFrame: () => {},
     };
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -103,6 +121,7 @@ export function mountScene(initialPose: ProbePose = DEMO_POSE, rest: readonly Pa
   let labels: readonly SceneLabel[] = [];
   let labelHighlight: string | null = null;
   let shown: string[] = [];
+  const frameListeners: (() => void)[] = [];
 
   const content = createSceneContent(rest, initialPose);
   const target = new Vector3(...content.focus);
@@ -135,6 +154,7 @@ export function mountScene(initialPose: ProbePose = DEMO_POSE, rest: readonly Pa
     renderer.render(content.scene, camera);
     frames++;
     placeLabels();
+    for (const l of frameListeners) l();
   };
 
   const placeLabels = (): void => {
@@ -182,6 +202,28 @@ export function mountScene(initialPose: ProbePose = DEMO_POSE, rest: readonly Pa
     if (onTop) return hi!;
     return (hits.find((m) => SEE_THROUGH[id(m)] === undefined) ?? hits.find((m) => id(m) !== 'chest') ?? hits[0])
       ?.object.name;
+  };
+
+  const toPatient = (v: Vector3): Vec3 => threeToPatient([v.x, v.y, v.z]);
+  const cameraNow = (): SceneCamera | null => {
+    if (frames === 0) return null;
+    const [right, up, back] = [new Vector3(), new Vector3(), new Vector3()];
+    camera.matrixWorld.extractBasis(right, up, back);
+    return {
+      width,
+      height,
+      right: normalize(toPatient(right)),
+      up: normalize(toPatient(up)),
+      back: normalize(toPatient(back)),
+      project(p) {
+        const v = new Vector3(...patientToThree(p)).project(camera);
+        return { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * height };
+      },
+      ray(x, y) {
+        const to = new Vector3((x / width) * 2 - 1, 1 - (y / height) * 2, 0.5).unproject(camera).sub(camera.position);
+        return { origin: toPatient(camera.position), direction: normalize(toPatient(to)) };
+      },
+    };
   };
 
   let queued = 0;
@@ -245,6 +287,8 @@ export function mountScene(initialPose: ProbePose = DEMO_POSE, rest: readonly Pa
       else request();
     },
     shownLabels: () => [...shown],
+    camera: cameraNow,
+    onFrame: (listener) => void frameListeners.push(listener),
     stats: () => ({
       drawCalls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
