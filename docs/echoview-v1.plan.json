@@ -1776,6 +1776,43 @@
             "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
             "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
             "tree": "unchanged"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-30 22:49",
+            "head": "2469048848d8",
+            "verdict": "ready",
+            "summary": "All three earlier findings are fixed: the A5C view again shows both atria as chambers (LA 280 mm2, RA 598 mm2, aortic valve still shown), with a test that holds it there. The anatomy, views and app test suites, lint and typecheck all pass; the model uses 46,988 of 60,000 triangles, the subcostal turn is 99 degrees, and no out-of-bounds files are touched. No new blocking findings; one new wording nit.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/911667773115/scratchpad/review/F2/r2.json",
+            "report_sha": "8f9efb4e551fd791",
+            "agent": "a8c69961024824d16",
+            "in_session": "fae7d523-c796-4580-9425-e45213c1b5b3",
+            "head_time": "2026-12-30T22:48:17+01:00",
+            "branch": "claude/jovial-diffie-5d0eed",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
+            "tree": "unchanged"
+          },
+          {
+            "n": 3,
+            "on": "2026-12-30 22:52",
+            "head": "0b34385670dc",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "The large diff is intended and needed: about 420 lines are the model, its primitives and the presets, about 260 are tests, and the rest is regenerated docs and images, which match the current code exactly for all 12 slices and the reference page. No out-of-bounds folder is touched, and the CHANGELOG.md edit only adds four plain-words lines under today's date, as the step asks. All listed tests, lint and typecheck pass. Resampling eight of the slices shows open valves, septa meeting at the crux, leaflets on their hinges and a smooth right ventricle; the subcostal turn is 99 degrees and the mod…",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/911667773115/scratchpad/review/F2/r3.json",
+            "report_sha": "6e6a8aa4d1e71d86",
+            "agent": "a0da2a82026115115",
+            "in_session": "fae7d523-c796-4580-9425-e45213c1b5b3",
+            "head_time": "2026-12-30T22:50:26+01:00",
+            "branch": "claude/jovial-diffie-5d0eed",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
+            "tree": "unchanged"
           }
         ],
         "findings": [
@@ -1783,13 +1820,13 @@
             "id": "R1-1",
             "severity": "Important",
             "path": "src/views/presets.ts",
-            "line": 228,
-            "defect": "The re-tuned A5C pose (75% tilt, 18 degrees clockwise) only grazes the left atrium. Visible LA falls from 385 mm2 before this change to 89 mm2, against 592 mm2 of RA. What remains is a patch at the mitral orifice, reaching at most about 9.5 mm behind the hinge. Where the LA chamber should be, the slice shows about 316 mm2 of solid LA wall.",
-            "failure": "Open A5C: four chambers are recognisable, and the left atrium is a sliver above a solid block of wall. docs/views-reference.md still says 'Agrees.' and describes the LVOT 'between the RA and the LA'. The preset test does not catch it, because a part counts as shown from 25 mm2 (SHOWN_MIN_MM2).",
-            "requirement": "Step F2: all 12 presets still agree with the ASE 2019 guideline. The preset's own guideline text says 'with LV, RV and atria still in view'.",
-            "note": "A small change to the pose recovers it. Sampled on the current model with the same 75% tilt: 22 degrees gives LA 323, RA 398, aortic valve 40, aorta 389 mm2, with pulmonary valve and IVC uncut; 26 degrees gives LA 485, RA 204. The existing test limits the A4C to A5C turn to under 20 degrees, so either revisit that limit or adjust the geometry or tilt. A minimum LA and RA area for A5C in the tests…",
-            "plain": "In the five-chamber view, the left atrium has almost disappeared and a solid block of wall sits in its place, although our notes say the view matches the guideline. Anyone learning or being quizzed on that view sees a wrong picture every time; a small adjustment of the probe angle looks enough to fix it.",
-            "status": "new",
+            "line": 225,
+            "defect": "The A5C pose only grazed the left atrium.",
+            "failure": "Open A5C: the left atrium was a sliver above a block of wall.",
+            "requirement": "All 12 presets still agree with the ASE 2019 guideline.",
+            "note": "Checked again by resampling the A5C slice: the left atrium (280 mm2) is a chamber running back from the mitral orifice, the right atrium is 598 mm2, and the aortic valve lies between them. The test for at least 250 mm2 of each atrium and 15 mm of depth passes.",
+            "plain": "The five-chamber view used to show almost none of the left atrium. It now shows it as a proper chamber, so nothing is left to do.",
+            "status": "fixed",
             "answer": "fixed",
             "answered_round": 1,
             "reply": "A5C now tilts 72.5% towards the aortic valve and turns 19.4 degrees: LA about 280 mm2, RA about 600 mm2, valve still shown; a test holds at least 250 mm2 of each atrium and 15 mm of depth behind the mitral hinge. Commit 2469048."
@@ -1799,31 +1836,57 @@
             "severity": "Nit",
             "path": "docs/echoview-v1.views/view-coverage/generate.py",
             "line": 39,
-            "defect": "The A2 correction text still points to `AML_FROM` in src/anatomy/heart.ts and says the leaflet sector 'is now' 125 degrees and the posterior one 195. This change removes AML_FROM and makes the sectors 145 and 199 degrees.",
-            "failure": "The regenerated docs/views-reference.md (line 16) sends a reader to a constant that no longer exists, with outdated figures.",
-            "requirement": "docs/views-reference.md is regenerated and current.",
-            "note": "Put the sentence in the past tense or drop the constant's name, then regenerate.",
-            "status": "new"
+            "defect": "The A2 correction text pointed to the removed AML_FROM constant.",
+            "failure": "The reference page sent readers to a constant that no longer exists.",
+            "requirement": "docs/views-reference.md is regenerated and correct.",
+            "note": "No mention of AML_FROM remains in src, docs, debug or tests, and the committed reference page equals the generator's output.",
+            "status": "fixed"
           },
           {
             "id": "R1-3",
             "severity": "Nit",
             "path": "tests/anatomy/joins.test.ts",
-            "line": 190,
-            "defect": "The test titled 'the free wall curves without corners, and the cavity hugs the septum' only checks the sharpest bend of the free wall. Nothing asserts that the cavity lies against the septum.",
-            "failure": "A gap between the RV cavity and the septum in the short-axis views would pass this test.",
+            "line": 189,
+            "defect": "The test title claimed that the cavity hugs the septum, but nothing asserted it.",
+            "failure": "A gap between the RV cavity and the septum would have passed.",
             "requirement": "Tests check the joins on the slices.",
-            "note": "The current slices are right: the RV cavity touches the septum in both PSAX MV and PSAX PM. Add the assertion or shorten the title.",
+            "note": "The test walks from the RV blood towards the LV centre and requires the interventricular septum next, in PSAX MV and PSAX PM.",
+            "status": "fixed"
+          },
+          {
+            "id": "R2-1",
+            "severity": "Nit",
+            "path": "src/views/presets.ts",
+            "line": 252,
+            "defect": "The A3C window note gave an exact 60 degree turn from A2C, while the model needs 49.",
+            "failure": "The A3C section and the rotation paragraph of the reference page gave different figures for the same turn.",
+            "requirement": "docs/views-reference.md is regenerated and consistent.",
+            "note": "The note now says 'about 60 degrees further', as in the A2C note, and the page is regenerated; the rotation paragraph states the model's 49 degrees beside the guideline figure.",
+            "status": "fixed"
+          },
+          {
+            "id": "R3-1",
+            "scope": "outside",
+            "severity": "Nit",
+            "path": "docs/fusic-reference.md",
+            "line": 172,
+            "defect": "The v2 reference still quotes the old A4C areas (RV:LV about 0.39, 1131 / 2865 mm2). The new model gives about 0.44 (1189 / 2715 mm2).",
+            "failure": "A v2 step that starts from this row would use an outdated normal value. The limit it sets (below 0.55) is still met.",
+            "requirement": "The same document asks for these rest-state values to be re-measured after F2.",
+            "note": "A planned follow-up for v2, not part of this step's task.",
             "status": "new"
           }
         ],
-        "state": "open",
-        "head": "b9be5d15ea2e",
-        "before": {
-          "head": "2469048848d8ad16aa2d090db3a224644566d4d2",
-          "dirty": [],
-          "top": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd"
-        }
+        "state": "passed",
+        "head": "0b34385670dc",
+        "risk": [
+          {"rule": "diff_size", "text": "2024 lines changed, over the 800 a change may bring in unseen"},
+          {"rule": "outside_area", "text": "changes files outside the step's area: CHANGELOG.md"}
+        ],
+        "risk_reviewed": [
+          "2024 lines changed, over the 800 a change may bring in unseen",
+          "changes files outside the step's area: CHANGELOG.md"
+        ]
       }
     },
     "F3": {
@@ -1923,7 +1986,7 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-30 22:44",
+  "updated": "2026-12-30 22:52",
   "hours": {
     "updated": "2026-12-30 22:47",
     "days": {
