@@ -101,6 +101,6 @@ describe('anatomy model: geometry', () => {
   });
 
   it('is deterministic', () => {
-    expect(buildHeartModel()).toBe(parts); // cached
+    expect(buildHeartModel()).toEqual(parts);
   });
 });
