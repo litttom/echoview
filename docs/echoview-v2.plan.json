@@ -11,7 +11,11 @@
     },
     "real": {"label": "Realism", "color": 1},
     "probe": {"label": "Probe", "color": 2},
-    "path": {"label": "Pathology", "color": 3}
+    "path": {
+      "label": "Pathology",
+      "color": 3,
+      "sessions": ["local_c2e516ee-768e-4fc7-bf15-d911ee2acb0a"]
+    }
   },
   "head": ["AR1", "K1"],
   "lanes": [
@@ -258,7 +262,9 @@
       "done_when": "docs/fusic-reference.md is one readable page with sources, in our own words.",
       "source": "Plan §3 P1",
       "track": "none",
-      "area": ["docs/"]
+      "area": ["docs/"],
+      "status": "active",
+      "sessions": ["local_c2e516ee-768e-4fc7-bf15-d911ee2acb0a"]
     },
     "G1": {
       "title": "Your sister and a FUSIC mentor confirm the list",
