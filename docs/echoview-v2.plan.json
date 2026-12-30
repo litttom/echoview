@@ -255,7 +255,98 @@
       "area": ["src/look/", "src/slice/", "src/app/", "tests/"],
       "views": ["echo-look"],
       "sessions": ["local_bf8f983f-87e5-495e-8dd7-c7ed8d06660c"],
-      "status": "active"
+      "status": "active",
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-30 23:36",
+            "head": "13459d129749",
+            "verdict": "ready",
+            "summary": "No blocking defect found: the look is a pure layer over the slices, the off-limits folders are untouched, and `npm run check` passes (513 tests). My own sweep of 60 poses (228,240 samples) found 3 samples where the look and a tap disagree, all in one odd valve outline that the plain image's even-odd fill also draws that way. Browser tests (frame budget at 4x throttle, lost context, toggle, alignment on all 12 presets) were read, not run, so those results rest on the author's runs.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/076559588275/scratchpad/review/R3/r1.json",
+            "report_sha": "f64860854d0e1e77",
+            "agent": "a5970abb13d19442d",
+            "in_session": "558f39cb-a8fb-44e5-a71f-0491e15a93a5",
+            "head_time": "2026-12-30T23:31:36+01:00",
+            "branch": "claude/inspiring-jang-9bbaad",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "R3-1",
+            "severity": "Nit",
+            "path": "src/look/layer.ts",
+            "line": 142,
+            "defect": "draw() returns true as soon as a picture has been asked for, although nothing has been drawn yet and the look canvas is still hidden. view.ts then paints with under=true, which leaves out the plain regions and the black sector.",
+            "failure": "On first load the sector is empty, with labels floating over nothing, until the worker script has loaded, its shaders have compiled and the first picture is back. If the worker script's download stalls without an error, it stays empty. The same gap, shorter, appears when Scan look is switched from Off to On after the probe moved, and after a failed slice.",
+            "requirement": "The plain image is the fallback when there is no look to show.",
+            "note": "Found by reading; the length of the gap was not measured. Possible fix: keep painting the plain image until the first picture arrives (element not hidden), then repaint through changed().",
+            "status": "new",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "Fixed in 8d5b4a5"
+          },
+          {
+            "id": "R3-2",
+            "severity": "Nit",
+            "path": "src/slice/view.ts",
+            "line": 199,
+            "defect": "The top canvas (labels, highlight fill and white outline) is painted from the new slice at once, while the look canvas still shows the previous slice until its worker replies.",
+            "failure": "While the probe moves with a structure highlighted, the outline runs ahead of the image under it by at least one worker picture, more on a slow phone, so it briefly does not lie on the structure. It settles when the probe stops. The browser tests wait for state().look before comparing, so they do not cover this.",
+            "requirement": "The look works while the probe moves and moves no boundary.",
+            "note": "Transient, and taps use the newest slice throughout. Painting the overlay for the slice whose look is on screen would remove it; otherwise worth a line in the notes for R4, where the image never stops moving.",
+            "status": "new"
+          },
+          {
+            "id": "R3-3",
+            "severity": "Nit",
+            "path": "src/look/beam-map.ts",
+            "line": 177,
+            "defect": "The comment says the model's most folded part stays far below 32 crossings per beam. It does not: crossings above 32 are dropped silently.",
+            "failure": "In a sweep of 252 poses (12 presets, rotation -90 to 90, tilt -20 to 20), the pulmonary valve reached 36 crossings on one beam at psax-av, rotation 60, tilt 20. The dropped crossings can leave a small wrong stretch on that single beam. No visible effect was found.",
+            "requirement": "The look moves no boundary.",
+            "note": "Raising the constant to 64 costs only a little memory.",
+            "status": "new",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "Fixed in 8d5b4a5"
+          },
+          {
+            "id": "R3-4",
+            "severity": "Nit",
+            "path": "src/look/shaders.ts",
+            "line": 103,
+            "defect": "`precision highp float` does not apply to samplers: sampler2D defaults to lowp in GLSL ES 3.00 fragment shaders. uField (lines 103 and 119) reads half-float textures without a highp declaration; only sampler3D is declared highp.",
+            "failure": "The specification lets a GPU return these signed, wide-range echoes at low precision, which would clip bright surfaces or band dark blood. Most phone GPUs treat lowp as 16-bit, so this is unlikely in practice, and desktop test runs would not show it.",
+            "requirement": "The look works on phones.",
+            "note": "Not observed. Adding `precision highp sampler2D;` to the shaders settles it.",
+            "status": "new",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "Fixed in 8d5b4a5"
+          }
+        ],
+        "state": "risk",
+        "head": "13459d129749",
+        "risk": [
+          {"rule": "diff_size", "text": "1569 lines changed, over the 800 a change may bring in unseen"},
+          {
+            "rule": "outside_area",
+            "text": "changes files outside the step's area: CHANGELOG.md, docs/echoview-v2.md, docs/look-study/looks.json, docs/look-study/render.ts, playwright.config.ts"
+          }
+        ],
+        "before": {
+          "head": "177ae861294a8edda40707fd123afbfc3c6d27c7",
+          "dirty": [],
+          "top": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5"
+        }
+      }
     },
     "H1": {
       "title": "Move the probe by touch",
