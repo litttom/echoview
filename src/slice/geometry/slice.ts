@@ -235,14 +235,24 @@ function samplePoint(ring: readonly PlanePoint[]): PlanePoint {
   return { lateral: (p.lateral + q.lateral) / 2, depth: (p.depth + q.depth) / 2 };
 }
 
+/**
+ * Whether a ring lies in another one. Rings of a part made of several closed
+ * pieces (the leaflets of a valve) may touch or overlap a little: those are
+ * side by side, not a hole.
+ */
+function ringInside(ring: readonly PlanePoint[], other: readonly PlanePoint[]): boolean {
+  if (!pointInRing(samplePoint(ring), other)) return false;
+  const outside = ring.reduce((n, p) => n + (pointInRing(p, other) ? 0 : 1), 0);
+  return outside <= ring.length / 10; // a hole may touch the outline
+}
+
 /** Nest rings into polygons by containment parity and orient them (outer CCW, holes CW). */
 function assemble(rings: PlanePoint[][]): SlicePolygon[] {
   const area = rings.map((r) => Math.abs(ringArea(r)));
   const containers = rings.map((r, i) => {
-    const p = samplePoint(r);
     const out: number[] = [];
     rings.forEach((other, j) => {
-      if (j !== i && area[j]! > area[i]! && pointInRing(p, other)) out.push(j);
+      if (j !== i && area[j]! > area[i]! && ringInside(r, other)) out.push(j);
     });
     return out;
   });

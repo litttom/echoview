@@ -44,6 +44,8 @@ export interface Slicer {
  * wait behind.
  */
 const AHEAD = 4;
+/** The same for phases of a later beat: they take the builder next to no time, so the waiting would be most of it. */
+const AHEAD_LIKE = 16;
 
 interface Job {
   readonly seq: number;
@@ -83,6 +85,12 @@ export function createSlicer(source: HeartSource, onSlice: (r: LoopSlice) => voi
   const settled = (): boolean => !newest || newest.answered > 0;
   const looped = (): boolean => !newest || newest.answered === total(newest);
 
+  /** The whole slice that differs from the job's nth only in what breathing moves, if it is there. */
+  const likeFor = (job: Job, n: number) => {
+    const state = job.loop?.states[job.order[n]!];
+    return state && job.whole.get(state.cardiac);
+  };
+
   const next = (): void => {
     const ready = waiting.filter((w) => w.until());
     waiting = waiting.filter((w) => !ready.includes(w));
@@ -93,14 +101,14 @@ export function createSlicer(source: HeartSource, onSlice: (r: LoopSlice) => voi
       return;
     }
     if (newest.answered === 0) return;
-    while (newest.sent < total(newest) && newest.sent - newest.answered < Math.min(AHEAD, newest.answered)) send(newest);
+    while (newest.sent < total(newest) && newest.sent - newest.answered < Math.min(likeFor(newest, newest.sent) ? AHEAD_LIKE : AHEAD, newest.answered)) send(newest);
   };
 
   const send = (job: Job): void => {
     const first = job.sent === 0;
     const frame = job.order[job.sent]!;
     const state = job.loop?.states[frame];
-    const like = state && job.whole.get(state.cardiac);
+    const like = likeFor(job, job.sent);
     job.sent++;
     if (first) poseInFlight = true;
     source.slice({ plane: job.plane, ...(state ? { state } : {}), ...(first ? {} : { steady: true }), ...(like ? { like: like.state } : {}) }, (r: SliceReply) => {

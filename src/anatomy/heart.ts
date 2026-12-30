@@ -92,10 +92,15 @@ const BASE_CENTRE: Plane2 = [
 ];
 const lvRound = (t: number) => smoothstep(LV_T_BASE, LV_ROUND_FROM, t);
 export const lvCentre = (t: number): Plane2 => [BASE_CENTRE[0] * (1 - lvRound(t)), BASE_CENTRE[1] * (1 - lvRound(t))];
+// the last direction is remembered: a moving vertex asks for the same one several times (`motion.ts`)
+let ovalAt = NaN;
+let oval = 0;
 const baseOval = (th: number) => {
+  if (th === ovalAt) return oval;
   const c = Math.abs(Math.cos(th - AORTIC_ANGLE)) / BASE_HALF[0];
   const s = Math.abs(Math.sin(th - AORTIC_ANGLE)) / BASE_HALF[1];
-  return Math.pow(c * c * Math.sqrt(c) + s * s * Math.sqrt(s), -1 / 2.5);
+  ovalAt = th;
+  return (oval = Math.pow(c * c * Math.sqrt(c) + s * s * Math.sqrt(s), -1 / 2.5));
 };
 const endoRound = prolate(LV_R_ENDO, 16, LV_LENGTH_ENDO);
 const epiRound = prolate(LV_R_EPI, 16, LV_LENGTH_EPI);
@@ -370,10 +375,16 @@ const COMMISSURE_DEG = 5;
 /** An AV-valve leaflet, from closed (`k` = 0, meeting the others across the orifice) to open (1, hanging into the ventricle). */
 function avLeaflet(l: AvLeaflet, k: number): PartMesh {
   const [from, to] = [l.arc[0] - COMMISSURE_DEG * (1 - k), l.arc[1] + COMMISSURE_DEG * (1 - k)];
+  const outlines = new Map<number, number>(); // the same few directions over and over
+  const outline = (th: number): number => {
+    let r = outlines.get(th);
+    if (r === undefined) outlines.set(th, (r = l.outline(th)));
+    return r;
+  };
   return sheet(
     (a, b) => {
       const th = ((from + (to - from) * a) * Math.PI) / 180;
-      const hinge = l.outline(th) - 1.3 - 0.6 * Math.min(1, 6 * (1 - k)); // clear of the wall as it turns
+      const hinge = outline(th) - 1.3 - 0.6 * Math.min(1, 6 * (1 - k)); // clear of the wall as it turns
       const h = offset(l.orifice, th, hinge);
       const m = l.meets(h);
       const across = Math.hypot(m[0] - h[0], m[1] - h[1]);

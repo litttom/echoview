@@ -85,6 +85,18 @@ export interface TissueMotion {
 
 type Motion = Pick<TissueMotion, 'toMoved' | 'toRest'>;
 
+/** A place in the heart: along the LV's axis, distance from it (from `lvCentre(t)`), direction. */
+interface Place {
+  t: number;
+  r: number;
+  readonly th: number;
+}
+/**
+ * A step in the heart's own coordinates: changes `at` and leaves its direction.
+ * The two ventricles work on the same place, so a vertex is converted only once.
+ */
+type Step = { readonly shift: (at: Place) => void } & Pick<TissueMotion, 'toRest'>;
+
 const STILL: TissueMotion = Object.freeze({ moves: false, toMoved: (p: Vec3) => p, toRest: (q: Vec3) => q });
 
 const { origin, axis, u, v } = LV_FRAME;
@@ -96,8 +108,7 @@ const point = (t: number, a: number, b: number): Vec3 => [
 ];
 
 /** The LV: `inward` = share of its radius lost, `travel` = of the mitral ring, mm. */
-function lvMotion(inward: number, travel: number): Motion {
-
+function lvMotion(inward: number, travel: number): Step {
   /** The section at rest position t, direction θ: endo- and epicardial radius, at rest and moved. */
   const section = (t: number, th: number) => {
     const endo = lvEndo(t, th);
@@ -110,25 +121,17 @@ function lvMotion(inward: number, travel: number): Motion {
   };
 
   return {
-    toMoved(p) {
-      const d = sub(p, origin);
-      const t = dot(d, axis);
-      const [ca, cb] = lvCentre(t);
-      const a = dot(d, u) - ca;
-      const b = dot(d, v) - cb;
-      const r = Math.hypot(a, b);
-      const th = Math.atan2(b, a);
+    // it moves away from the axis at `t`, not from the one where it ends up
+    shift(at) {
+      const { t, r, th } = at;
       const s = section(t, th);
       const outside = Math.max(0, r - s.epi);
-      if (outside >= REACH_MM) return p;
-      const rTo =
+      if (outside >= REACH_MM) return;
+      at.r =
         r <= s.endo ? s.k * r
         : r <= s.epi ? Math.sqrt(s.endoTo * s.endoTo + (r * r - s.endo * s.endo) / s.thin)
         : r + (s.epiTo - s.epi) * near(outside);
-      const tTo = t + travel * slide(t) * nearAlong(outside, th);
-      if (tTo === t && rTo === r) return p;
-      const k = r > 0 ? rTo / r : 1;
-      return point(tTo, ca + a * k, cb + b * k);
+      at.t = t + travel * slide(t) * nearAlong(outside, th);
     },
     toRest(q) {
       const d = sub(q, origin);
@@ -212,7 +215,7 @@ const rvBeside = (th: number): number => {
 const rvSqueeze = (t: number): number => smoothstep(-7, 24, t);
 
 /** The RV: `size` = its depth at rest, 1 = normal, `inward` = share of that depth lost, `travel` = of the free-wall ring, mm. */
-function rvMotion(size: number, inward: number, travel: number): Motion {
+function rvMotion(size: number, inward: number, travel: number): Step {
   /** In the direction θ: from rest (t, d) to moved, d = distance outside the LV's outer surface. */
   const move = (t: number, d: number, th: number): readonly [number, number] => {
     const free = rvFree(Math.min(Math.max(t, 4), 74), th);
@@ -245,11 +248,14 @@ function rvMotion(size: number, inward: number, travel: number): Motion {
   // inside the LV, behind the atria, past the apex, or too far out for a wall that has moved
   const untouched = (t: number, d: number): boolean => d <= 0 || d >= 140 || t <= ROOF_T || t >= 110;
   return {
-    toMoved(p) {
-      const [t, d, th] = chart(p);
-      if (untouched(t, d)) return p;
+    shift(at) {
+      const { t, r, th } = at;
+      const d = r - lvEpi(t, th);
+      if (untouched(t, d)) return;
       const [tTo, dTo] = move(t, d, th);
-      return tTo === t && dTo === d ? p : back(tTo, dTo, th);
+      if (tTo === t && dTo === d) return;
+      at.t = tTo;
+      at.r = lvEpi(tTo, th) + dTo;
     },
     toRest(q) {
       const [tTo, dTo, th] = chart(q);
@@ -349,20 +355,42 @@ function ivcMotion(width: number): Motion {
 export function tissueMotion(state: HeartState): TissueMotion {
   const { lv, rv, ivc } = state.conditions;
   const beat = contractionAt(state.cardiac);
-  const steps: Motion[] = [];
   const width = ivc.size * (1 - ivc.collapse * inspirationAt(state.breathing));
-  if (width !== 1) steps.push(ivcMotion(width));
+  const vein = width === 1 ? undefined : ivcMotion(width);
   const rvInward = RV_INWARD * rv.inward * beat;
   const rvTravel = RV_LENGTHWISE_MM * rv.lengthwise * beat;
-  if (rv.size !== 1 || rvInward !== 0 || rvTravel !== 0) steps.push(rvMotion(rv.size, rvInward, rvTravel));
+  let right: Step | undefined;
+  if (rv.size !== 1 || rvInward !== 0 || rvTravel !== 0) right = rvMotion(rv.size, rvInward, rvTravel);
   const lvInward = LV_INWARD * lv.inward * beat;
   const lvTravel = LV_LENGTHWISE_MM * lv.lengthwise * beat;
-  if (lvInward !== 0 || lvTravel !== 0) steps.push(lvMotion(lvInward, lvTravel));
-  if (steps.length === 0) return STILL;
-  const back = [...steps].reverse();
+  const left = lvInward !== 0 || lvTravel !== 0 ? lvMotion(lvInward, lvTravel) : undefined;
+  if (!vein && !right && !left) return STILL;
+  /** Both ventricles, for the place `p` takes once the IVC has moved. */
+  const beatTo = (p: Vec3): Vec3 => {
+    const [x, y, z] = [p[0] - origin[0], p[1] - origin[1], p[2] - origin[2]];
+    const t = x * axis[0] + y * axis[1] + z * axis[2];
+    const c = lvCentre(t);
+    const a = x * u[0] + y * u[1] + z * u[2] - c[0];
+    const b = x * v[0] + y * v[1] + z * v[2] - c[1];
+    const r = Math.sqrt(a * a + b * b);
+    const at: Place = { t, r, th: Math.atan2(b, a) };
+    right?.shift(at);
+    const [ca, cb] = at.t === t ? c : lvCentre(at.t);
+    left?.shift(at);
+    if (at.t === t && at.r === r) return p;
+    const k = r > 0 ? at.r / r : 1;
+    return point(at.t, ca + a * k, cb + b * k);
+  };
   return {
     moves: true,
-    toMoved: (p) => steps.reduce((q, m) => m.toMoved(q), p),
-    toRest: (q) => back.reduce((p, m) => m.toRest(p), q),
+    toMoved(p) {
+      const q = vein ? vein.toMoved(p) : p;
+      return right || left ? beatTo(q) : q;
+    },
+    toRest(q) {
+      const p = left ? left.toRest(q) : q;
+      const o = right ? right.toRest(p) : p;
+      return vein ? vein.toRest(o) : o;
+    },
   };
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createDisplay,
   echoOptions,
+  heartbeat,
   INITIAL_DISPLAY,
   namedHighlight,
   type Display,
@@ -27,7 +28,15 @@ describe('display state (K2)', () => {
       main: 'echo',
       quiz: 'off',
       probeTouched: false,
+      playing: true,
     });
+  });
+
+  it('the heart beats while playing, is held in its phase when paused, and lies still through any quiz', () => {
+    const at = (quiz: DisplayState['quiz'], playing: boolean) => heartbeat({ ...INITIAL_DISPLAY, quiz, playing });
+    expect(at('off', true)).toBe('beats');
+    expect(at('off', false)).toBe('held');
+    for (const playing of [true, false]) for (const quiz of ['asking', 'revealed'] as const) expect(at(quiz, playing)).toBe('still');
   });
 
   const setters: [string, (d: Display) => void, Partial<DisplayState>][] = [
@@ -39,6 +48,7 @@ describe('display state (K2)', () => {
     ['setView', (d) => d.setView('a4c'), { view: 'a4c' }],
     ['setMain', (d) => d.setMain('scene'), { main: 'scene' }],
     ['setQuiz', (d) => d.setQuiz('asking'), { quiz: 'asking' }],
+    ['setPlaying', (d) => d.setPlaying(false), { playing: false }],
     ['setProbeTouched', (d) => d.setProbeTouched(), { probeTouched: true }],
   ];
   for (const [name, run, patch] of setters) {

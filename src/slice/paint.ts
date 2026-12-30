@@ -93,7 +93,7 @@ function ringTo(path: Path2D, ring: readonly ScreenPoint[]): void {
   path.closePath();
 }
 
-/** One path per region: every polygon's outer ring and holes (filled even-odd). */
+/** One path per region: every polygon's outer ring and holes (wound the other way, so filled by winding). */
 export function regionPath(polygons: readonly ScreenPolygon[]): Path2D {
   const path = new Path2D();
   for (const p of polygons) {
@@ -140,7 +140,7 @@ export function paintEcho(
   if (!under) {
     for (const { item, path } of items) {
       g.fillStyle = fillColour(item.shade, item.colour, o.colour);
-      g.fill(path, 'evenodd');
+      g.fill(path, 'nonzero');
     }
     g.globalCompositeOperation = 'multiply';
     g.fillStyle = g.createPattern(speckleTile(), 'repeat') ?? '#bfbfbf';
@@ -151,7 +151,7 @@ export function paintEcho(
   if (hi) {
     g.globalAlpha = HIGHLIGHT_ALPHA;
     g.fillStyle = o.highlightColour ?? hi.item.colour;
-    g.fill(hi.path, 'evenodd');
+    g.fill(hi.path, 'nonzero');
     g.globalAlpha = 1;
     g.strokeStyle = '#fff';
     g.lineWidth = 2;

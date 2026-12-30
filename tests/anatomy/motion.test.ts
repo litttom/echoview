@@ -82,7 +82,7 @@ describe('a moved state', () => {
 
   it('is a valid model at every phase: closed outward meshes, each part inside its parent', () => {
     for (const phase of [0.1, 0.2, END_SYSTOLE, 0.6, 0.9]) {
-      const parts = model.parts(heartState({ cardiac: phase }));
+      const parts = model.parts(heartState({ cardiac: phase, breathing: phase }));
       expect(validateParts(parts), `phase ${phase}`).toEqual([]);
     }
     for (const p of moved) {
@@ -227,6 +227,7 @@ describe('parts that exist only in some states', () => {
 
   it('says so, instead of showing a normal heart, when a condition is not modelled yet', () => {
     expect(() => model.parts(heartState({ conditions: withConditions({ pericardialFluid: { posteriorMm: 12 } }) }))).toThrow(/pericardialFluid\.posteriorMm/);
-    expect(() => model.parts(heartState({ conditions: withConditions({ rv: { size: 1.5 } }) }))).toThrow(/rv\.size/);
+    expect(() => model.parts(heartState({ conditions: withConditions({ lv: { size: 1.5 } }) }))).toThrow(/lv\.size/);
+    expect(() => model.parts(heartState({ conditions: withConditions({ septum: { diastole: 1 } }) }))).toThrow(/septum\.diastole/);
   });
 });

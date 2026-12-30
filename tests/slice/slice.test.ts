@@ -232,3 +232,12 @@ describe('sliceParts: labelled regions', () => {
     expect(s.warnings.join(' ')).toContain('broken');
   });
 });
+
+it('closed pieces of one part that overlap a little lie side by side: neither is a hole in the other (valve leaflets)', () => {
+  // the small box's long left side lies inside the big one, the rest of it outside
+  const part = combine(box([0, 50, 0], [40, 40, 40]), box([24, 50, 0], [10, 30, 10]));
+  const { polygons } = sliceMesh(part, axialPlane());
+  expect(polygons).toHaveLength(2);
+  expect(polygons.flatMap((p) => p.holes)).toEqual([]);
+  expect(totalArea(polygons)).toBeCloseTo(40 * 40 + 10 * 30, 3);
+});

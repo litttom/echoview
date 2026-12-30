@@ -40,6 +40,22 @@ describe('scene playback', () => {
     expect(playback.bytes()).toBe(0);
   });
 
+  it('takes the later beats as what differs from the first, and shows them whole', () => {
+    const { content, playback } = setup();
+    const [first, later] = [heartState({ cardiac: 0.25 }), heartState({ cardiac: 0.25, breathing: 0.5 })];
+    const r = answerer(model.parts)({ seq: 0, meshes: later, like: first });
+    if (!('meshes' in r)) throw new Error('no meshes');
+    expect(r.meshes.moved.map((m) => m.id).sort()).toEqual(['ivc-lumen', 'ivc-wall']);
+    playback.set(1, frame(first));
+    const held = playback.bytes();
+    playback.set(5, r.meshes, 1);
+    expect(playback.bytes() - held).toBeLessThan(held / 5);
+    playback.show(5);
+    for (const id of ['lv-wall', 'ivc-lumen']) expect(positions(content, id)).toEqual(meshOf(later, id));
+    playback.show(1);
+    for (const id of ['lv-wall', 'ivc-lumen']) expect(positions(content, id)).toEqual(meshOf(first, id));
+  });
+
   it('keeps the shown phase when one is not there yet', () => {
     const { content, playback } = setup();
     playback.set(1, frame(states[1]!));

@@ -66,9 +66,18 @@ function papillary(state: HeartState, rest: PartMesh): PartMesh {
 
 /** The parts of `rest` that hinge or keep their own shape, as state parts in their own places. */
 export function beatingParts(rest: readonly Part[]): StatePart[] {
+  // a valve is shut, or open alike, for many phases of the beat
+  const swung = new Map<string, PartMesh['positions']>();
+  const leaflets = (id: ValveId, opening: number): PartMesh['positions'] => {
+    if (opening !== 0 && opening !== 1) return valveMesh(id, opening).positions;
+    const key = `${id} ${opening}`;
+    let p = swung.get(key);
+    if (!p) swung.set(key, (p = valveMesh(id, opening).positions));
+    return p;
+  };
   const meshOf = (id: string): ((state: HeartState, mesh: PartMesh) => PartMesh) | undefined =>
     id.startsWith('papillary-') ? papillary
-    : (VALVE_IDS as readonly string[]).includes(id) ? (state, mesh) => ({ positions: valveMesh(id as ValveId, openingAt(id as ValveId, state.cardiac)).positions, indices: mesh.indices })
+    : (VALVE_IDS as readonly string[]).includes(id) ? (state, mesh) => ({ positions: leaflets(id as ValveId, openingAt(id as ValveId, state.cardiac)), indices: mesh.indices })
     : undefined;
   return rest.flatMap((part) => {
     const mesh = meshOf(part.id);

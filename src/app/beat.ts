@@ -41,6 +41,8 @@ export interface BeatFigures {
 export const BEAT_MS = 1000;
 export const BEATS_PER_BREATH = 4;
 
+const LATER_BEATS_AT_ONCE = 8;
+
 export function createBeat({ echo, scene, source }: { echo: EchoView; scene: SceneView; source: HeartSource }, conditions: Conditions = NORMAL_CONDITIONS): Beat {
   const { phases } = MOTION_BUDGET;
   const states = loopStates(conditions, { phases, beatsPerBreath: BEATS_PER_BREATH });
@@ -57,35 +59,45 @@ export function createBeat({ echo, scene, source }: { echo: EchoView; scene: Sce
     echo.showFrame(frame);
     scene.playback?.show(frame);
   };
-  /** One phase after another, so slices for a moving probe get their turn in between. */
+  /**
+   * The first beat one phase after another, so slices for a moving probe get
+   * their turn in between; of the later ones several at a time, for they are
+   * quickly made: they differ from the first only in what breathing moves.
+   */
   const load = (mine: number): Promise<void> =>
     new Promise((resolve) => {
       const since = performance.now();
       const there = new Set<number>();
-      const step = (i: number): void => {
-        if (mine !== run || !scene.playback || i === states.length) {
+      let asked = 0;
+      let open = 0;
+      const next = (): void => {
+        if (mine !== run || !scene.playback || (asked === states.length && open === 0)) {
           if (mine === run) meshLoopMs = performance.now() - since;
           resolve();
           return;
         }
-        // the later beats differ from the first only in what breathing moves
+        while (asked < states.length && open < (asked < phases ? 1 : LATER_BEATS_AT_ONCE)) ask(asked++);
+      };
+      const ask = (i: number): void => {
         const first = i % phases;
         const like = there.has(first) ? first : undefined;
+        open++;
         source.meshes(
           states[i]!,
           (r) => {
+            open--;
             if (mine === run) {
               if ('meshes' in r) {
                 scene.playback?.set(i, r.meshes, like);
                 there.add(i);
               } else console.error(`EchoView: no 3D meshes for phase ${i}: ${r.error}`);
             }
-            step(i + 1);
+            next();
           },
           like === undefined ? undefined : states[like],
         );
       };
-      step(0);
+      next();
     });
   const pause = (): void => {
     playing = false;

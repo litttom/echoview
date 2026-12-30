@@ -6,23 +6,27 @@
  * crescent round the left.
  */
 import { describe, expect, it } from 'vitest';
-import { patientToPlane, planeFromPose, type PlanePoint } from '../../src/core';
-import { AORTIC_VALVE, LA_CENTRE, LV_AXIS, MITRAL_CENTRE, RA_CENTRE, TRICUSPID_CENTRE, buildHeartModel, cardiac } from '../../src/anatomy';
+import { END_SYSTOLE, heartState, patientToPlane, planeFromPose, type PlanePoint } from '../../src/core';
+import { createHeartModel, AORTIC_VALVE, LA_CENTRE, LV_AXIS, MITRAL_CENTRE, RA_CENTRE, TRICUSPID_CENTRE, buildHeartModel, cardiac } from '../../src/anatomy';
 import { pickRegion, pointInPolygon, sliceParts, type Slice } from '../../src/slice/geometry';
 import { viewPreset, type ViewId } from '../../src/views';
 
 const parts = buildHeartModel();
+const model = createHeartModel(parts);
 interface Cut {
   readonly slice: Slice;
   readonly to: (p: readonly [number, number, number]) => PlanePoint;
 }
-const cuts = new Map<ViewId, Cut>();
-const cut = (id: ViewId): Cut => {
-  let c = cuts.get(id);
+const cuts = new Map<string, Cut>();
+/** The slice of a view at a cardiac phase; `to` finds tissue of the rest heart in it, where it is at that phase. */
+const cut = (id: ViewId, cardiac = 0): Cut => {
+  let c = cuts.get(`${id} ${cardiac}`);
   if (!c) {
     const plane = planeFromPose(viewPreset(id, parts).pose);
-    c = { slice: sliceParts(parts, plane), to: (p) => patientToPlane(p, plane) };
-    cuts.set(id, c);
+    const state = heartState({ cardiac });
+    const { toMoved } = model.motion(state);
+    c = { slice: sliceParts(model.parts(state), plane), to: (p) => patientToPlane(toMoved(p), plane) };
+    cuts.set(`${id} ${cardiac}`, c);
   }
   return c;
 };
@@ -234,6 +238,71 @@ describe('the right ventricle on the slices: a smooth crescent', () => {
     }
     return false;
   };
+});
+
+describe('the joins hold through the beat', () => {
+  // tension, ejection, end-systole, relaxation, early filling, mid-diastole, atrial kick
+  const phases = [0.05, 0.17, END_SYSTOLE, 0.43, 0.55, 0.75, 0.95];
+  // from 6 mm on the atrial side of the hinge to 4 mm on the ventricular side: below that the moving leaflets and walls take over
+  const levels = Array.from({ length: 21 }, (_, i) => -6 + 0.5 * i);
+
+  it.each(phases)('phase %s: both AV orifices stay open wall to wall between chamber and chamber, leaflets apart', (phase) => {
+    for (const [id, centre, open] of [
+      ['a4c', MITRAL_CENTRE, LEFT], ['a2c', MITRAL_CENTRE, LEFT], ['a3c', MITRAL_CENTRE, LEFT], ['plax', MITRAL_CENTRE, LEFT],
+      ['a4c', TRICUSPID_CENTRE, RIGHT],
+    ] as const) {
+      const c = cut(id, phase);
+      const { along, across } = axes(c);
+      for (const t of levels) expect(openWidth(c, go(c.to(centre), along, t), across, open), `${id} ${t} mm`).toBeGreaterThanOrEqual(19);
+    }
+  });
+
+  it.each(phases)('phase %s: the septa meet at the crux, and only septum lies between the atria', (phase) => {
+    const c = cut('a4c', phase);
+    const iv = region(c, 'iv-septum');
+    expect(region(c, 'ia-septum').polygons.some((p) => p.outer.some((q) => iv.polygons.some((r) => pointInPolygon(q, r))))).toBe(true);
+    for (const t of [-5, -10, -15]) {
+      const a = c.to(cardiac(t, ...sw(MITRAL_CENTRE)));
+      const b = c.to(cardiac(t, ...sw(TRICUSPID_CENTRE)));
+      const d = unit(minus(b, a));
+      const seen: string[] = [];
+      for (let s = 0; s <= Math.hypot(b.lateral - a.lateral, b.depth - a.depth); s += 0.25) seen.push(top(c, go(a, d, s)));
+      // the wall the ventricular septum lies in shows as a sliver of its edge
+      const sliver = seen.filter((x) => x === 'lv-wall' || x === 'rv-wall').length / 4;
+      expect(sliver, `${t} mm`).toBeLessThanOrEqual(1);
+      for (const x of seen) expect(['la-cavity', 'ra-cavity', 'la-wall', 'ra-wall', 'ia-septum', 'iv-septum', 'lv-wall', 'rv-wall'], `${t} mm`).toContain(x);
+    }
+  });
+
+  /** Lines along the heart from atrium to ventricle, across the orifice: where those run that meet no leaflet, mm from the middle. */
+  const leaks = (id: ViewId, phase: number, centre: readonly [number, number, number], open: ReadonlySet<string>): number[] => {
+    const c = cut(id, phase);
+    const { along, across } = axes(c);
+    const through: number[] = [];
+    for (let x = -30; x <= 30; x += 0.5) {
+      const line = Array.from({ length: 153 }, (_, i) => top(c, go(go(c.to(centre), across, x), along, -8 + 0.25 * i)));
+      if (line.every((p) => open.has(p) && !/leaflet|valve/.test(p))) through.push(x);
+    }
+    return through;
+  };
+  const mm = (xs: readonly number[]): number => xs.length / 2;
+  /** Shut: about 2 mm beside each hinge (seen at a slant, a little more), and a seam of 1 mm where the leaflets meet. */
+  const shut = (xs: readonly number[], what: string): void => {
+    for (const side of [1, -1]) expect(mm(xs.filter((x) => side * x > 9)), `${what}, beside the hinge`).toBeLessThanOrEqual(2.5);
+    expect(mm(xs.filter((x) => Math.abs(x) <= 9)), `${what}, in the middle`).toBeLessThanOrEqual(1);
+  };
+
+  // a closed leaflet keeps up to 2 mm clear of the wall at its hinge, so that it never cuts into it as it swings
+  it('closed mitral and tricuspid leaflets shut the orifice but for that clearance; open ones let the blood through', () => {
+    for (const phase of [0.05, 0.17, 0.3, END_SYSTOLE, 0.41]) {
+      for (const id of ['a4c', 'a2c', 'a3c', 'plax'] as const) shut(leaks(id, phase, MITRAL_CENTRE, LEFT), `${id} ${phase}`);
+      shut(leaks('a4c', phase, TRICUSPID_CENTRE, RIGHT), `tricuspid ${phase}`);
+    }
+    for (const phase of [0.52, 0.93]) {
+      expect(mm(leaks('a4c', phase, MITRAL_CENTRE, LEFT)), `mitral ${phase}`).toBeGreaterThan(8);
+      expect(mm(leaks('a4c', phase, TRICUSPID_CENTRE, RIGHT)), `tricuspid ${phase}`).toBeGreaterThan(6);
+    }
+  });
 });
 
 it('keeps the atria and the aortic valve where the presets aim (landmarks lie in their own blood)', () => {
