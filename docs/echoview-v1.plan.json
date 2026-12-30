@@ -1367,7 +1367,7 @@
       "outcome_detail": "No code changed. The requests go beyond v1's scope (motion and pathology were excluded), so they are workstreams in docs/echoview-v2.md, together with the atria/valve join and the IVC angle."
     },
     "AR2": {
-      "title": "Architect review of the release",
+      "title": "Architect review before it goes on the site",
       "stream": "core",
       "kind": "arch",
       "phase": "release",
@@ -1514,7 +1514,7 @@
       ]
     },
     "D1": {
-      "title": "Release v1",
+      "title": "Put version 1 on the site",
       "stream": "core",
       "deps": ["AR2"],
       "track": "quick",

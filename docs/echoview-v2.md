@@ -298,8 +298,8 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
   look, motion, touch probe and cases, budgets re-measured. Track standard.
 - **G2 Gate: her review.** She uses the preview on her phone.
 - **F1 Fixes from her review.** Track standard.
-- **AR2 Architect review of the release.**
-- **D1 Release v2.** Track quick.
+- **AR2 Architect review before it goes on the site.**
+- **D1 Put version 2 on the site.** Track quick.
 
 ## 4. Architecture decisions
 
@@ -333,3 +333,6 @@ phase and the painting method. From the architect review of this plan:
 ## 5. Decisions
 
 (Filled in from the plan page.)
+
+Wording (user, 2026-12-30): updating the GitHub Pages site is not called a
+release; that word is kept for an app store. "Release notes" is fine.

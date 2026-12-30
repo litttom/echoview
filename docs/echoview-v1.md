@@ -368,8 +368,8 @@ detail.
   type-checked and its README is stale; a duplicate `.nearest` CSS rule.
   Release notes, in plain words for the first user, are readable in the app.
   Track standard.
-- **AR2 Architect review of the release.** Before deploy.
-- **D1 Release v1.** Tag the reviewed build and pin the production URL to
+- **AR2 Architect review before it goes on the site.** Before deploy.
+- **D1 Put version 1 on the site.** Tag the reviewed build and pin the production URL to
   it, so unfinished v2 work on `main` reaches only the preview URL; hand the
   link over. Track quick.
 
@@ -436,3 +436,6 @@ Decision on the release (AR2·R3, 2026-12-30): known problems are fixed as
 soon as they are found, not carried to a later version, and release notes
 say what was fixed. So the two anatomy flaws and the open app flaws are
 fixed in v1 (F2, F3), before AR2's last round and D1.
+
+Wording (user, 2026-12-30): updating the GitHub Pages site is not called a
+release; that word is kept for an app store. "Release notes" is fine.

@@ -324,7 +324,7 @@
       "track": "standard"
     },
     "AR2": {
-      "title": "Architect review of the release",
+      "title": "Architect review before it goes on the site",
       "stream": "core",
       "deps": ["F1"],
       "what": "The combined change against the goal and the architecture decisions.",
@@ -334,7 +334,7 @@
       "phase": "release"
     },
     "D1": {
-      "title": "Release v2",
+      "title": "Put version 2 on the site",
       "stream": "core",
       "deps": ["AR2"],
       "what": "Tag the reviewed build and move the production URL to it.",
