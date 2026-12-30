@@ -1,0 +1,170 @@
+import type { PlanePoint } from '../core';
+import { pickRegion, pointInRing, type Slice, type SlicePolygon } from '../slice/geometry';
+
+/**
+ * Measures the fluid signs on a slice, on what is seen there: the topmost part
+ * at each point. The state never enters, so tests can hold the picture
+ * against the state's settings.
+ */
+
+/** Smallest pericardial depth a case shows, at end-diastole (docs/fusic-reference.md, question 7), mm. */
+export const PERICARDIAL_CASE_MM = 10;
+/** Smallest pleural depth a case shows, mm. Our own choice: no source gives a size. */
+export const PLEURAL_CASE_MM = 10;
+
+/** A measured depth and its two ends, for showing where it was taken. */
+export interface Span {
+  readonly mm: number;
+  readonly from: PlanePoint;
+  readonly to: PlanePoint;
+}
+
+export type PleuralSide = 'left' | 'right';
+const PERICARDIAL = 'pericardial-fluid';
+export const pleuralPart = (side: PleuralSide): string => `pleural-fluid-${side}`;
+
+const STEP = 0.5;
+const lerp = (a: PlanePoint, b: PlanePoint, k: number): PlanePoint => ({ lateral: a.lateral + (b.lateral - a.lateral) * k, depth: a.depth + (b.depth - a.depth) * k });
+const distance = (a: PlanePoint, b: PlanePoint): number => Math.hypot(a.lateral - b.lateral, a.depth - b.depth);
+const seen = (slice: Slice, p: PlanePoint): string | undefined => pickRegion(slice, p)?.partId;
+const polygonsOf = (slice: Slice, id: string): readonly SlicePolygon[] => slice.regions.find((r) => r.partId === id)?.polygons ?? [];
+const ringsOf = (slice: Slice, id: string): PlanePoint[][] => polygonsOf(slice, id).flatMap((p) => [p.outer, ...p.holes]);
+
+/** Points along a ring, at most 2 mm apart. */
+function along(ring: readonly PlanePoint[]): PlanePoint[] {
+  return ring.flatMap((a, i) => {
+    const b = ring[(i + 1) % ring.length]!;
+    const n = Math.max(1, Math.ceil(distance(a, b) / 2));
+    return Array.from({ length: n }, (_, k) => lerp(a, b, k / n));
+  });
+}
+
+function nearestOn(p: PlanePoint, rings: readonly (readonly PlanePoint[])[]): PlanePoint | undefined {
+  let best: PlanePoint | undefined;
+  let bestMm = Infinity;
+  for (const r of rings) {
+    for (let i = 0; i < r.length; i++) {
+      const a = r[i]!;
+      const b = r[(i + 1) % r.length]!;
+      const l2 = distance(a, b) ** 2;
+      const k = l2 === 0 ? 0 : Math.min(1, Math.max(0, ((p.lateral - a.lateral) * (b.lateral - a.lateral) + (p.depth - a.depth) * (b.depth - a.depth)) / l2));
+      const q = lerp(a, b, k);
+      const mm = distance(p, q);
+      if (mm < bestMm) [best, bestMm] = [q, mm];
+    }
+  }
+  return best;
+}
+
+/** The longest stretch of `id` seen on the way from `a` to `b`. */
+function longest(slice: Slice, id: string, a: PlanePoint, b: PlanePoint): Span | null {
+  const n = Math.max(1, Math.ceil(distance(a, b) / STEP));
+  let best: Span | null = null;
+  let start = -1;
+  for (let i = 0; i <= n + 1; i++) {
+    const on = i <= n && seen(slice, lerp(a, b, i / n)) === id;
+    if (on && start < 0) start = i;
+    if (!on && start >= 0) {
+      const from = lerp(a, b, start / n);
+      const to = lerp(a, b, (i - 1) / n);
+      if (!best || distance(from, to) > best.mm) best = { mm: distance(from, to), from, to };
+      start = -1;
+    }
+  }
+  return best;
+}
+const larger = (a: Span | null, b: Span | null): Span | null => (b && (!a || b.mm > a.mm) ? b : a);
+
+/**
+ * Depth of the pericardial fluid: the largest gap between a ventricle's outer
+ * surface and the pericardium that fluid fills from one to the other,
+ * measured the shortest way across.
+ */
+export function pericardialDepth(slice: Slice, walls: readonly string[] = ['lv-wall', 'rv-wall']): Span | null {
+  const sac = ringsOf(slice, 'pericardium');
+  let best: Span | null = null;
+  for (const p of walls.flatMap((w) => polygonsOf(slice, w)).flatMap((poly) => along(poly.outer))) {
+    const q = nearestOn(p, sac);
+    if (!q || distance(p, q) <= (best?.mm ?? 0)) continue;
+    const run = longest(slice, PERICARDIAL, p, q);
+    // fluid all the way: half a step and the hairline round a cut may go to either side
+    if (run && distance(p, run.from) <= 1 && distance(run.to, q) <= 1) best = larger(best, { mm: distance(p, q), from: p, to: q });
+  }
+  return best;
+}
+
+/** The descending aorta's outline in a parasternal long-axis slice: the aorta's cut behind the left atrium. */
+export function descendingAorta(slice: Slice): readonly PlanePoint[] | undefined {
+  const deepest = (ring: readonly PlanePoint[]): number => Math.max(...ring.map((p) => p.depth));
+  const nearest = (ring: readonly PlanePoint[]): number => Math.min(...ring.map((p) => p.depth));
+  const heart = Math.max(...['la-wall', 'lv-wall'].flatMap((w) => polygonsOf(slice, w).map((p) => deepest(p.outer))));
+  return polygonsOf(slice, 'aorta-wall').map((p) => p.outer).find((ring) => nearest(ring) > heart);
+}
+
+/** Fluid along the beams through the descending aorta: between the heart and it, and behind it. */
+export function atDescendingAorta(slice: Slice, fluid: string): { readonly inFront: Span | null; readonly behind: Span | null } {
+  const ring = descendingAorta(slice);
+  let inFront: Span | null = null;
+  let behind: Span | null = null;
+  if (!ring) return { inFront, behind };
+  const angles = ring.map((p) => Math.atan2(p.lateral, p.depth));
+  const [lo, hi] = [Math.min(...angles), Math.max(...angles)];
+  const beam = (a: number, r: number): PlanePoint => ({ lateral: r * Math.sin(a), depth: r * Math.cos(a) });
+  const BEAMS = 15;
+  for (let k = 0; k < BEAMS; k++) {
+    const a = lo + ((hi - lo) * (k + 0.5)) / BEAMS;
+    let first = 0;
+    let last = 0;
+    for (let r = 0; r < 260; r += STEP) {
+      if (!pointInRing(beam(a, r), ring)) continue;
+      first ||= r;
+      last = r;
+    }
+    if (last === 0) continue;
+    inFront = larger(inFront, longest(slice, fluid, beam(a, 0), beam(a, first)));
+    behind = larger(behind, longest(slice, fluid, beam(a, last), beam(a, last + 60)));
+  }
+  return { inFront, behind };
+}
+
+/** Pleural fluid lying against the outside of the pericardium, and the wall of the heart it lies beside. */
+export interface Beside extends Span {
+  readonly wall: string;
+}
+
+/** Most tissue between the pericardium and pleural fluid that lies "beside" it, mm. */
+const AGAINST_MM = 4;
+/** No depth is looked for beyond this, mm. */
+const FAR_MM = 60;
+
+/** The largest depth of a side's pleural fluid beside the heart, measured square to the pericardium. */
+export function pleuralBesideHeart(slice: Slice, side: PleuralSide): Beside | null {
+  const id = pleuralPart(side);
+  if (!slice.regions.some((r) => r.partId === id)) return null;
+  const walls = ['lv-wall', 'rv-wall', 'la-wall', 'ra-wall'];
+  let best: Beside | null = null;
+  for (const { outer } of polygonsOf(slice, 'pericardium')) {
+    const ring = along(outer);
+    ring.forEach((p, i) => {
+      // the ring runs counter-clockwise in (lateral, depth): outside is to its right
+      const a = ring[(i + ring.length - 2) % ring.length]!;
+      const b = ring[(i + 2) % ring.length]!;
+      const len = distance(a, b);
+      if (len === 0) return;
+      const n = { lateral: (b.depth - a.depth) / len, depth: -(b.lateral - a.lateral) / len };
+      const at = (mm: number): PlanePoint => ({ lateral: p.lateral + n.lateral * mm, depth: p.depth + n.depth * mm });
+      let gap = 0;
+      while (gap <= AGAINST_MM && seen(slice, at(gap)) !== id) gap += STEP;
+      if (gap > AGAINST_MM) return;
+      let end = gap;
+      while (end < FAR_MM && seen(slice, at(end + STEP)) === id) end += STEP;
+      if (end - gap <= (best?.mm ?? 0)) return;
+      const wall = walls
+        .map((w) => ({ w, q: nearestOn(p, ringsOf(slice, w)) }))
+        .filter((x) => x.q !== undefined)
+        .sort((x, y) => distance(p, x.q!) - distance(p, y.q!))[0]?.w;
+      if (wall) best = { mm: end - gap, from: at(gap), to: at(end), wall };
+    });
+  }
+  return best;
+}
