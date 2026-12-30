@@ -9,6 +9,7 @@
  * (`src/slice`), for the echo image and the 3D scene alike.
  */
 import { changedConditions, conditionsKey, isRest, type Clock, type ConditionPath, type Conditions, type HeartState, type Part, type PartMesh, type Vec3 } from '../core';
+import { pericardialFluid, pericardiumWithFluid, pleuralFluidLeft, pleuralFluidRight } from './effusions';
 import { buildHeartModel } from './heart';
 import { tissueMotion, type TissueMotion } from './motion';
 
@@ -22,7 +23,7 @@ export interface StatePart extends Omit<Part, 'mesh'> {
   readonly presentIn: (c: Conditions) => boolean;
   /** Painted right after this part of the rest heart. */
   readonly paintAfter: string;
-  /** Clocks that move it. */
+  /** Clocks its own `mesh` depends on; the tissue round it moves it on top of that, unless it is context that stays still. */
   readonly follows: readonly Clock[];
   /**
    * Its mesh for a state, in rest-tissue coordinates (`tissueMotion` then
@@ -32,24 +33,37 @@ export interface StatePart extends Omit<Part, 'mesh'> {
   readonly mesh?: (state: HeartState, rest: readonly Part[]) => PartMesh;
 }
 
-const fluid = (id: string, label: string, paintAfter: string, presentIn: StatePart['presentIn']): StatePart =>
-  Object.freeze({ id, label, colour: '#5b7f8c', kind: 'fluid', inside: 'chest', paintAfter, follows: ['cardiac'] as const, presentIn });
+const inSac = (c: Conditions): boolean => c.pericardialFluid.posteriorMm > 0 || c.pericardialFluid.anteriorMm > 0;
+const fluid = (id: string, label: string, paintAfter: string, presentIn: StatePart['presentIn'], mesh: NonNullable<StatePart['mesh']>): StatePart =>
+  Object.freeze({ id, label, colour: '#5b7f8c', kind: 'fluid', inside: 'chest', paintAfter, follows: [], presentIn, mesh });
 
-/** The parts that exist only in some states. P2 gives them their meshes. */
+/** Parts of the rest heart that take another shape in some states: the pericardium, pushed out by fluid. */
+export const RESHAPED_PARTS: readonly StatePart[] = Object.freeze([
+  Object.freeze({ id: 'pericardium', label: 'Pericardium', colour: '#f2dc9b', kind: 'tissue', inside: 'chest', paintAfter: 'liver', follows: [], presentIn: inSac, mesh: pericardiumWithFluid } as const),
+]);
+
+/** The parts that exist only in some states. Their meshes: `effusions.ts` (P2). */
 export const STATE_PARTS: readonly StatePart[] = Object.freeze([
-  fluid('pericardial-fluid', 'Pericardial fluid', 'pericardium', (c) => c.pericardialFluid.posteriorMm > 0 || c.pericardialFluid.anteriorMm > 0),
-  fluid('pleural-fluid-left', 'Left pleural fluid', 'lung-left', (c) => c.pleuralFluid.leftMm > 0),
-  fluid('pleural-fluid-right', 'Right pleural fluid', 'lung-right', (c) => c.pleuralFluid.rightMm > 0),
+  fluid('pericardial-fluid', 'Pericardial fluid', 'pericardium', inSac, pericardialFluid),
+  fluid('pleural-fluid-left', 'Left pleural fluid', 'lung-left', (c) => c.pleuralFluid.leftMm > 0, pleuralFluidLeft),
+  fluid('pleural-fluid-right', 'Right pleural fluid', 'lung-right', (c) => c.pleuralFluid.rightMm > 0, pleuralFluidRight),
 ]);
 
 /**
  * The parameters the model answers to so far. A state that changes any other
  * is refused: a normal heart must never stand in for a pathology.
  */
-export const MODELLED_CONDITIONS: readonly ConditionPath[] = Object.freeze(['lv.inward', 'lv.lengthwise'] as const);
+export const MODELLED_CONDITIONS: readonly ConditionPath[] = Object.freeze([
+  'lv.inward',
+  'lv.lengthwise',
+  'pericardialFluid.posteriorMm',
+  'pericardialFluid.anteriorMm',
+  'pleuralFluid.leftMm',
+  'pleuralFluid.rightMm',
+] as const);
 
 /** The context round the heart, which no clock moves. Everything else follows the beat. */
-const STILL_PARTS: ReadonlySet<string> = new Set(['chest', 'sternum', 'lung-left', 'lung-right', 'liver']);
+const STILL_PARTS: ReadonlySet<string> = new Set(['chest', 'sternum', 'lung-left', 'lung-right', 'liver', 'pleural-fluid-left', 'pleural-fluid-right']);
 const BEATING: readonly Clock[] = ['cardiac'];
 
 /** Most mesh data a model keeps, bytes; the phases used longest ago go first. One beat takes about 7 MB. */
@@ -88,7 +102,7 @@ function moveMesh(mesh: PartMesh, motion: TissueMotion): PartMesh {
 }
 
 export function createHeartModel(rest: readonly Part[] = buildHeartModel(), options: HeartModelOptions = {}): HeartModel {
-  const stateParts = options.stateParts ?? STATE_PARTS;
+  const stateParts = options.stateParts ?? [...RESHAPED_PARTS, ...STATE_PARTS];
   const limit = options.cacheBytes ?? MESH_CACHE_BYTES;
   const restIds = new Set(rest.map((p) => p.id));
   for (const s of stateParts) if (!restIds.has(s.paintAfter)) throw new Error(`state part ${s.id} is painted after ${s.paintAfter}, which the model does not have`);
@@ -144,7 +158,8 @@ export function createHeartModel(rest: readonly Part[] = buildHeartModel(), opti
       const motion = tissueMotion(state);
       const present = stateParts.filter((s) => s.presentIn(state.conditions));
       const place = (s: StatePart): Part => {
-        const mesh = moved(s.id, own(s, state), state, s.follows, motion);
+        const shape = own(s, state);
+        const mesh = STILL_PARTS.has(s.id) ? shape : moved(s.id, shape, state, [...BEATING, ...s.follows], motion);
         const { id, label, colour, kind, inside } = s;
         return { id, label, colour, kind, ...(inside === undefined ? {} : { inside }), mesh };
       };

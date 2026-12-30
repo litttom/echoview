@@ -4,7 +4,7 @@ import { mountScene, type SceneView } from '../scene';
 import { createHeartSource, mountEcho, type EchoView, type HeartSource } from '../slice';
 import { createProbeControls, createSkin, ProbeControlModel, type ProbeControls } from '../controls';
 import { viewPresets, type ViewId } from '../views';
-import { buildHeartModel } from '../anatomy';
+import { STATE_PARTS, buildHeartModel } from '../anatomy';
 import { nextHighlight, selectedView, viewButtons, type ViewButton } from './linking';
 import { quizData } from '../quiz';
 import { createQuizPanel, type QuizPanel } from './quiz';
@@ -183,8 +183,10 @@ export function mountShell(root: HTMLElement): Shell {
     onGrab: display.setProbeTouched,
   });
 
+  /** Name and colour of a part; one that exists only in some states may not have reached the 3D scene yet. */
+  const nameOf = (partId: string): { label: string; colour: string } | undefined => scene3d.content?.info(partId) ?? STATE_PARTS.find((p) => p.id === partId);
   const drawCaption = (highlighted: string | null): void => {
-    const info = highlighted ? scene3d.content?.info(highlighted) : undefined;
+    const info = highlighted ? nameOf(highlighted) : undefined;
     caption.hidden = highlighted === null;
     captionName.textContent = info?.label ?? highlighted ?? '';
     swatch.style.background = info?.colour ?? 'transparent';
@@ -227,7 +229,7 @@ export function mountShell(root: HTMLElement): Shell {
 
   /** Highlights a structure of the model in both views; an unknown one clears the highlight. */
   const setHighlight = (partId: string | null): void => {
-    const known = partId && (!scene3d.content || scene3d.content.info(partId));
+    const known = partId && (!scene3d.content || nameOf(partId));
     display.setHighlight(known ? partId : null);
   };
   const swap = (): void => display.setMain(display.state().main === 'echo' ? 'scene' : 'echo');

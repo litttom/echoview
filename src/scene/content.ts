@@ -43,6 +43,9 @@ export const SEE_THROUGH: Readonly<Record<string, number>> = Object.freeze({
   liver: 0.22,
   pericardium: 0.28,
   sternum: 0.45,
+  'pericardial-fluid': 0.4,
+  'pleural-fluid-left': 0.4,
+  'pleural-fluid-right': 0.4,
 });
 
 /** Fan segments along the far arc: 32 triangles in the fill. */
@@ -83,6 +86,10 @@ export interface SceneContent {
   /** Colour on: parts in their A1 colours (as the echo tint); off: grey at the same luminance. */
   setColour(on: boolean): void;
   colour(): boolean;
+  /** Adds a part that exists only in some states (an effusion); it is then known like any other. Returns its mesh, the same one each time. */
+  addPart(part: Part): Mesh;
+  /** Takes an added part away again, with its highlight. */
+  removePart(partId: string): void;
   /** A part's display name, A1 colour and bounding-sphere centre (patient frame, mm). */
   info(partId: string): { label: string; colour: string; centre: Vec3 } | undefined;
 }
@@ -216,30 +223,33 @@ export function createSceneContent(parts: readonly Part[], initialPose: ProbePos
   scene.add(sun);
 
   const meshes = new Map<string, Mesh>();
-  let sx = 0;
-  let sy = 0;
-  let sz = 0;
-  let heartParts = 0;
-  for (const part of parts) {
+  const named = new Map<string, Part>();
+  const makeMesh = (part: Part): Mesh => {
     const alpha = SEE_THROUGH[part.id];
     const see = alpha !== undefined;
-    const mat = new MeshLambertMaterial({
-      color: part.colour,
-      transparent: see,
-      opacity: alpha ?? 1,
-      depthWrite: !see,
-      side: FrontSide,
-    });
-    const mesh = new Mesh(partGeometry(part), mat);
+    const mesh = new Mesh(
+      partGeometry(part),
+      new MeshLambertMaterial({ color: part.colour, transparent: see, opacity: alpha ?? 1, depthWrite: !see, side: FrontSide }),
+    );
     mesh.name = part.id;
     mesh.userData['partId'] = part.id;
+    mesh.userData['kind'] = part.kind;
     // see-through context draws after the opaque heart, the outer chest last
     if (see) mesh.renderOrder = part.id === 'chest' ? 2 : 1;
     // cavities sit inside opaque walls: never visible in 3D, so not drawn
     mesh.visible = part.kind !== 'blood';
     meshes.set(part.id, mesh);
+    named.set(part.id, part);
     patient.add(mesh);
-    if (!see && part.id !== 'chest') {
+    return mesh;
+  };
+  let sx = 0;
+  let sy = 0;
+  let sz = 0;
+  let heartParts = 0;
+  for (const part of parts) {
+    const mesh = makeMesh(part);
+    if (SEE_THROUGH[part.id] === undefined) {
       const c = mesh.geometry.boundingSphere!.center;
       sx += c.x;
       sy += c.y;
@@ -254,7 +264,6 @@ export function createSceneContent(parts: readonly Part[], initialPose: ProbePos
   const { fan, fanOutline } = buildFan();
   patient.add(probe, fan, fanOutline);
 
-  const colourOf = new Map(parts.map((p) => [p.id, p.colour]));
   let highlighted: string | null = null;
   let colourOn = true;
   let hiMaterial: MeshLambertMaterial | null = null;
@@ -276,7 +285,7 @@ export function createSceneContent(parts: readonly Part[], initialPose: ProbePos
     if (id === null) return;
     const m = meshes.get(id)!;
     restore.set(id, { material: m.material, visible: m.visible, renderOrder: m.renderOrder });
-    const c = colourOf.get(id)!;
+    const c = named.get(id)!.colour;
     // context parts (chest, lungs, liver …) stay see-through and in place, so they never hide the heart
     const context = SEE_THROUGH[id] !== undefined;
     hiMaterial = new MeshLambertMaterial({
@@ -297,7 +306,7 @@ export function createSceneContent(parts: readonly Part[], initialPose: ProbePos
     colourOn = on;
     for (const [id, mesh] of meshes) {
       const mat = (restore.get(id)?.material ?? mesh.material) as MeshLambertMaterial;
-      const c = colourOf.get(id)!;
+      const c = named.get(id)!.colour;
       mat.color.set(on ? c : greyOf(c));
     }
   };
@@ -346,8 +355,25 @@ export function createSceneContent(parts: readonly Part[], initialPose: ProbePos
     highlight: () => highlighted,
     setColour,
     colour: () => colourOn,
+    addPart(part) {
+      const there = meshes.get(part.id);
+      if (there) return there;
+      const mesh = makeMesh(part);
+      if (!colourOn) (mesh.material as MeshLambertMaterial).color.set(greyOf(part.colour));
+      return mesh;
+    },
+    removePart(partId) {
+      const mesh = meshes.get(partId);
+      if (!mesh) return;
+      if (highlighted === partId) setHighlight(null);
+      patient.remove(mesh);
+      mesh.geometry.dispose();
+      (mesh.material as MeshLambertMaterial).dispose();
+      meshes.delete(partId);
+      named.delete(partId);
+    },
     info(partId) {
-      const part = parts.find((p) => p.id === partId);
+      const part = named.get(partId);
       const mesh = meshes.get(partId);
       if (!part || !mesh) return undefined;
       const c = mesh.geometry.boundingSphere!.center;

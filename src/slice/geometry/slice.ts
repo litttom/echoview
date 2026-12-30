@@ -35,7 +35,7 @@ export interface SliceRegion {
   readonly colour: string;
   readonly kind: TissueKind;
   readonly polygons: SlicePolygon[];
-  /** Where to put the label: well inside the part, and not under a part that lies inside it. */
+  /** Where to put the label: well inside the part, and not under a part that lies inside it (for fluid: that is painted over it). */
   readonly anchor: PlanePoint;
 }
 
@@ -297,7 +297,9 @@ export function sliceParts(parts: readonly Part[], plane: ScanPlane, options: Sl
     const polygons = cut.get(id);
     if (!polygons) continue;
     const part = byId.get(id)!;
-    const covering = parts.filter((p) => cut.has(p.id) && isInsideOf(p, id)).flatMap((p) => cut.get(p.id)!);
+    // fluid runs on a little under what it lies against: all that is painted over it hides it
+    const over = part.kind === 'fluid' ? order.slice(order.indexOf(id) + 1) : parts.filter((p) => isInsideOf(p, id)).map((p) => p.id);
+    const covering = over.flatMap((o) => cut.get(o) ?? []);
     const last = steady ? memo?.anchors.get(id) : undefined;
     const shows = (q: PlanePoint) => polygons.some((p) => pointInPolygon(q, p)) && !covering.some((p) => pointInPolygon(q, p));
     const anchor = last && shows(last) ? last : labelAnchor(polygons, covering);

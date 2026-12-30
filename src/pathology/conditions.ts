@@ -1,4 +1,4 @@
-import type { Conditions } from '../core';
+import { DEFAULT_SECTOR, NORMAL_CONDITIONS, withConditions, type Conditions } from '../core';
 import type { ViewId } from '../views';
 
 /**
@@ -36,7 +36,44 @@ export interface NamedCondition {
   readonly shownIn: readonly ShownIn[];
 }
 
-export const NAMED_CONDITIONS: readonly NamedCondition[] = Object.freeze([]);
+/** "Extra depth" [L1]: reaches past the descending aorta in a parasternal long-axis view, and to the pleura, mm. */
+const DEEP_MM = 200;
+const SECTOR_MM = DEFAULT_SECTOR.depthMm;
+const pericardial = (id: string, name: string, posteriorMm: number, anteriorMm: number): NamedCondition => ({
+  id,
+  name,
+  conditions: withConditions({ pericardialFluid: { posteriorMm, anteriorMm } }),
+  findings: ['pericardial-fluid'],
+  shownIn: [
+    { view: 'plax', depthMm: DEEP_MM },
+    { view: 'subcostal-4c', depthMm: DEEP_MM },
+    { view: 'a4c', depthMm: SECTOR_MM },
+    { view: 'psax-pm', depthMm: SECTOR_MM },
+  ],
+});
+
+export const NAMED_CONDITIONS: readonly NamedCondition[] = Object.freeze([
+  { id: 'normal', name: 'Normal heart', conditions: NORMAL_CONDITIONS, findings: [], shownIn: [] },
+  pericardial('pericardial-effusion-moderate', 'Moderate pericardial effusion', 15, 12),
+  pericardial('pericardial-effusion-large', 'Large pericardial effusion', 24, 16),
+  {
+    id: 'pleural-effusion-left',
+    name: 'Left pleural effusion',
+    conditions: withConditions({ pleuralFluid: { leftMm: 22 } }),
+    findings: ['pleural-fluid'],
+    shownIn: [
+      { view: 'plax', depthMm: DEEP_MM },
+      { view: 'a4c', depthMm: DEEP_MM },
+    ],
+  },
+  {
+    id: 'pleural-effusion-right',
+    name: 'Right pleural effusion',
+    conditions: withConditions({ pleuralFluid: { rightMm: 25 } }),
+    findings: ['pleural-fluid'],
+    shownIn: [{ view: 'subcostal-4c', depthMm: DEEP_MM }],
+  },
+]);
 
 /** One condition by id. */
 export function namedCondition(id: string): NamedCondition {

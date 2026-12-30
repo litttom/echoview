@@ -1,4 +1,4 @@
-import type { PlanePoint } from '../core';
+import { DEFAULT_SECTOR, type PlanePoint } from '../core';
 import { pickRegion, pointInRing, type Slice, type SlicePolygon } from '../slice/geometry';
 
 /**
@@ -24,9 +24,12 @@ const PERICARDIAL = 'pericardial-fluid';
 export const pleuralPart = (side: PleuralSide): string => `pleural-fluid-${side}`;
 
 const STEP = 0.5;
+const shows = (slice: Slice, id: string): boolean => slice.regions.some((r) => r.partId === id);
 const lerp = (a: PlanePoint, b: PlanePoint, k: number): PlanePoint => ({ lateral: a.lateral + (b.lateral - a.lateral) * k, depth: a.depth + (b.depth - a.depth) * k });
 const distance = (a: PlanePoint, b: PlanePoint): number => Math.hypot(a.lateral - b.lateral, a.depth - b.depth);
-const seen = (slice: Slice, p: PlanePoint): string | undefined => pickRegion(slice, p)?.partId;
+/** The part seen at a point; nothing beside the sector, which no image shows. */
+const HALF = Math.tan(((DEFAULT_SECTOR.angleDeg / 2) * Math.PI) / 180);
+const seen = (slice: Slice, p: PlanePoint): string | undefined => (Math.abs(p.lateral) <= p.depth * HALF ? pickRegion(slice, p)?.partId : undefined);
 const polygonsOf = (slice: Slice, id: string): readonly SlicePolygon[] => slice.regions.find((r) => r.partId === id)?.polygons ?? [];
 const ringsOf = (slice: Slice, id: string): PlanePoint[][] => polygonsOf(slice, id).flatMap((p) => [p.outer, ...p.holes]);
 
@@ -81,6 +84,7 @@ const larger = (a: Span | null, b: Span | null): Span | null => (b && (!a || b.m
  * measured the shortest way across.
  */
 export function pericardialDepth(slice: Slice, walls: readonly string[] = ['lv-wall', 'rv-wall']): Span | null {
+  if (!shows(slice, PERICARDIAL)) return null;
   const sac = ringsOf(slice, 'pericardium');
   let best: Span | null = null;
   for (const p of walls.flatMap((w) => polygonsOf(slice, w)).flatMap((poly) => along(poly.outer))) {
@@ -103,7 +107,7 @@ export function descendingAorta(slice: Slice): readonly PlanePoint[] | undefined
 
 /** Fluid along the beams through the descending aorta: between the heart and it, and behind it. */
 export function atDescendingAorta(slice: Slice, fluid: string): { readonly inFront: Span | null; readonly behind: Span | null } {
-  const ring = descendingAorta(slice);
+  const ring = shows(slice, fluid) ? descendingAorta(slice) : undefined;
   let inFront: Span | null = null;
   let behind: Span | null = null;
   if (!ring) return { inFront, behind };
@@ -137,10 +141,10 @@ const AGAINST_MM = 4;
 /** No depth is looked for beyond this, mm. */
 const FAR_MM = 60;
 
-/** The largest depth of a side's pleural fluid beside the heart, measured square to the pericardium. */
+/** The largest depth of a side's pleural fluid beside the heart, measured the shortest way across the layer. */
 export function pleuralBesideHeart(slice: Slice, side: PleuralSide): Beside | null {
   const id = pleuralPart(side);
-  if (!slice.regions.some((r) => r.partId === id)) return null;
+  if (!shows(slice, id)) return null;
   const walls = ['lv-wall', 'rv-wall', 'la-wall', 'ra-wall'];
   let best: Beside | null = null;
   for (const { outer } of polygonsOf(slice, 'pericardium')) {
@@ -152,18 +156,28 @@ export function pleuralBesideHeart(slice: Slice, side: PleuralSide): Beside | nu
       const len = distance(a, b);
       if (len === 0) return;
       const n = { lateral: (b.depth - a.depth) / len, depth: -(b.lateral - a.lateral) / len };
-      const at = (mm: number): PlanePoint => ({ lateral: p.lateral + n.lateral * mm, depth: p.depth + n.depth * mm });
-      let gap = 0;
-      while (gap <= AGAINST_MM && seen(slice, at(gap)) !== id) gap += STEP;
-      if (gap > AGAINST_MM) return;
-      let end = gap;
-      while (end < FAR_MM && seen(slice, at(end + STEP)) === id) end += STEP;
-      if (end - gap <= (best?.mm ?? 0)) return;
+      const at = (mm: number, turn = 0): PlanePoint => ({
+        lateral: p.lateral + mm * (n.lateral * Math.cos(turn) - n.depth * Math.sin(turn)),
+        depth: p.depth + mm * (n.lateral * Math.sin(turn) + n.depth * Math.cos(turn)),
+      });
+      // the layer may run away from the heart: the shortest way across it, within 60° of square to the pericardium
+      let across: Span | null = null;
+      for (let deg = -60; deg <= 60; deg += 15) {
+        const turn = (deg * Math.PI) / 180;
+        let gap = 0;
+        while (gap <= AGAINST_MM && seen(slice, at(gap, turn)) !== id) gap += STEP;
+        if (gap > AGAINST_MM) continue;
+        let end = gap;
+        while (end < FAR_MM && seen(slice, at(end + STEP, turn)) === id) end += STEP;
+        if (!across || end - gap < across.mm) across = { mm: end - gap, from: at(gap, turn), to: at(end, turn) };
+        if (across.mm <= (best?.mm ?? 0)) return;
+      }
+      if (!across) return;
       const wall = walls
         .map((w) => ({ w, q: nearestOn(p, ringsOf(slice, w)) }))
         .filter((x) => x.q !== undefined)
         .sort((x, y) => distance(p, x.q!) - distance(p, y.q!))[0]?.w;
-      if (wall) best = { mm: end - gap, from: at(gap), to: at(end), wall };
+      if (wall) best = { ...across, wall };
     });
   }
   return best;
