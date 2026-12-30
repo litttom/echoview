@@ -23,6 +23,7 @@ interface EchoRegionState {
   inSector: boolean;
 }
 interface EchoState {
+  look: boolean;
   pose: ProbePose | null;
   regions: EchoRegionState[];
   labels: number;
@@ -178,6 +179,8 @@ const quantile = (xs: readonly number[], p: number): number => {
 test('echo image in the main view stays within the frame budget under 4x CPU throttle, scene in the inset', async ({ page }, info) => {
   const errors = await open(page);
   await showPose(page, DEMO_POSE);
+  const lookShown = () => page.evaluate(() => (window as unknown as { __echoview: Hook }).__echoview.echo.state().look);
+  await expect.poll(lookShown).toBe(true); // measured with the ultrasound look on
   const poses = Array.from({ length: FRAMES }, (_, i) => tiltPose(rotatePose(DEMO_POSE, 2 * i), 10 * Math.sin(i / 8)));
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
@@ -273,4 +276,5 @@ test('echo image in the main view stays within the frame budget under 4x CPU thr
   expect(figures.echoOnlyFrameMs.median).toBeLessThanOrEqual(BUDGET.frameMs);
   // the image keeps following the probe during the sweep, not only at the end
   expect(figures.slicesDuringSweep).toBeGreaterThanOrEqual(5);
+  await expect.poll(lookShown).toBe(true);
 });

@@ -27,9 +27,8 @@ interface Hook {
   echo: {
     settled(): Promise<void>;
     renderNow(): void;
-    setOptions(o: { look: boolean }): void;
     screenAt(q: PlanePoint): { x: number; y: number } | undefined;
-    state(): { labels: number; highlight: string | null };
+    state(): { look: boolean; labels: number; highlight: string | null };
   };
   quiz: {
     state(): { running: boolean; index: number; length: number; question: Question | null; answered: { correct: boolean } | null };
@@ -123,13 +122,14 @@ test('the quiz opens from the echo view and fits 390x844, hiding what gives the 
 
 /** How many pixels of the echo image, the scan look under it included, are clearly not grey; the marker dot at the apex is blue in every image and left out. */
 async function colouredPixels(page: Page): Promise<number> {
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
     const h = (window as unknown as { __echoview: Hook }).__echoview;
-    // off and on: the look is drawn again, so it can be read before the browser shows it
-    for (const look of [false, true]) {
-      h.echo.setOptions({ look });
-      h.echo.renderNow();
-    }
+    const frame = (): Promise<number> => new Promise((r) => requestAnimationFrame(r));
+    h.echo.renderNow();
+    // the look comes from its worker a moment later, and reaches its canvas with the next frame
+    for (let i = 0; i < 300 && !h.echo.state().look; i++) await frame();
+    await frame();
+    await frame();
     const [under, over] = document.querySelectorAll<HTMLCanvasElement>('#view-main canvas');
     const c = document.createElement('canvas');
     c.width = over!.width;
@@ -174,8 +174,9 @@ test('a slice that fails says so instead of freezing, and the quiz skips the que
   // while `breakSlices` is set, poses reach the worker without a plane, so the real slicing code throws
   await page.addInitScript(() => {
     const post = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (this: Worker, m: { seq: number }) {
-      post.call(this, (window as unknown as { breakSlices?: boolean }).breakSlices ? { ...m, plane: null } : m);
+    Worker.prototype.postMessage = function (this: Worker, m: object, ...rest: [Transferable[]]) {
+      const broken = (window as unknown as { breakSlices?: boolean }).breakSlices && 'plane' in m;
+      post.call(this, broken ? { ...m, plane: null } : m, ...rest);
     };
   });
   const setBroken = (on: boolean) => page.evaluate((b) => void ((window as unknown as { breakSlices: boolean }).breakSlices = b), on);

@@ -84,7 +84,7 @@ export interface EchoState {
   readonly inWorker: boolean;
   /** Device pixels per CSS pixel of the canvas (capped at 2: real phones rasterise this). */
   readonly pixelRatio: number;
-  /** The last frame showed the ultrasound look (off, or plain because it could not be drawn: false). */
+  /** The ultrasound look of this very slice is on screen (false while it is being drawn, off, or not possible). */
   readonly look: boolean;
 }
 
@@ -129,7 +129,6 @@ export function mountEcho(
   const paintListeners = new Set<() => void>();
   let ratio = 1;
   const lookLayer = createLookLayer(() => request());
-  let lookShown = false;
   // cache: draw list and paths for the slice and layout on screen
   let cache: { slice: Slice; w: number; h: number; layout: EchoLayout; items: EchoItem[]; prepared: PreparedItem[] } | null =
     null;
@@ -197,11 +196,10 @@ export function mountEcho(
     g.setTransform(pw / w, 0, 0, ph / h, 0, 0);
     labelIds = [];
     if (c) {
-      lookShown = options.look === true && lookLayer.draw(c.slice, c.layout, ratio, options.colour);
-      if (!lookShown) lookLayer.hide();
-      labels = paintEcho(g, c.layout, c.prepared, options, labelIds, lookShown);
+      const under = options.look === true && lookLayer.draw(c.slice, c.layout, ratio, options.colour);
+      if (!under) lookLayer.hide();
+      labels = paintEcho(g, c.layout, c.prepared, options, labelIds, under);
     } else {
-      lookShown = false;
       lookLayer.hide();
       labels = 0;
       paintUnavailable(g, w, h, UNAVAILABLE_TEXT);
@@ -288,7 +286,7 @@ export function mountEcho(
         sliceMs,
         inWorker: slicer.inWorker,
         pixelRatio: ratio,
-        look: lookShown,
+        look: lookLayer.shown(),
       };
     },
   };

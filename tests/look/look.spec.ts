@@ -34,7 +34,7 @@ interface Hook {
 }
 type W = Window & { __echoview: Hook };
 
-async function open(page: Page): Promise<string[]> {
+async function open(page: Page, look = true): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {
@@ -43,17 +43,19 @@ async function open(page: Page): Promise<string[]> {
   await page.goto('./?debug');
   await expect.poll(() => state(page).then((s) => s.frames)).toBeGreaterThan(0);
   await expect.poll(() => page.evaluate(() => (window as unknown as W).__echoview.echo.element.width)).toBe(780);
+  if (look) await expect.poll(() => state(page).then((s) => s.look)).toBe(true);
   return errors;
 }
 const state = (page: Page): Promise<EchoState> => page.evaluate(() => (window as unknown as W).__echoview.echo.state());
 
-async function show(page: Page, pose: ProbePose): Promise<void> {
+async function show(page: Page, pose: ProbePose, look = true): Promise<void> {
   await page.evaluate(async (pose) => {
     const app = (window as unknown as W).__echoview;
     app.scene.setPose(pose);
     await app.echo.settled();
     app.echo.renderNow();
   }, pose);
+  await expect.poll(async () => (await state(page)).look).toBe(look);
 }
 
 /**
@@ -62,16 +64,20 @@ async function show(page: Page, pose: ProbePose): Promise<void> {
  * offset, CSS px. Also what taps pick over the whole image, and the labels, both ways.
  */
 async function compare(page: Page): Promise<{ best: { dx: number; dy: number; c: number }; here: number; picks: string[][]; labels: string[][] }> {
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
     const { echo } = (window as unknown as W).__echoview;
     const w = echo.element.clientWidth;
     const h = echo.element.clientHeight;
-    const image = (look: boolean): Float64Array => {
-      // colour off and on again: the look is drawn anew, and can be read before the browser shows it
-      echo.setOptions({ labels: false, colour: true, look });
+    const show = async (o: { labels: boolean; colour: boolean; look: boolean }): Promise<void> => {
+      echo.setOptions(o);
       echo.renderNow();
-      echo.setOptions({ colour: false });
-      echo.renderNow();
+      for (let i = 0; i < 300 && echo.state().look !== o.look; i++) await new Promise((r) => requestAnimationFrame(r));
+      if (echo.state().look !== o.look) throw new Error(`look is ${o.look ? 'not ' : ''}shown`);
+      // the worker's picture reaches this canvas with the next frame
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    };
+    const image = async (look: boolean): Promise<Float64Array> => {
+      await show({ labels: false, colour: false, look });
       const c = document.createElement('canvas');
       c.width = w;
       c.height = h;
@@ -95,17 +101,16 @@ async function compare(page: Page): Promise<{ best: { dx: number; dy: number; c:
     };
     const picks: string[][] = [];
     const labels: string[][] = [];
-    const [plain, look] = [false, true].map((on) => {
-      const f = image(on);
-      echo.setOptions({ labels: true });
-      echo.renderNow();
-      if (echo.state().look !== on) throw new Error(`look is ${on ? 'not ' : ''}shown`);
+    const both: Float64Array[] = [];
+    for (const on of [false, true]) {
+      both.push(await image(on));
+      await show({ labels: true, colour: false, look: on });
       labels.push(echo.state().labelIds);
       const p: string[] = [];
       for (let y = 4; y < h; y += 9) for (let x = 4; x < w; x += 9) p.push(echo.pick(x, y)?.partId ?? '-');
       picks.push(p);
-      return f;
-    }) as [Float64Array, Float64Array];
+    }
+    const [plain, look] = both as [Float64Array, Float64Array];
     // inside the sector only: its outline is the same in both and would hide a shift of the anatomy
     const inside: number[] = [];
     for (let y = 40; y < 270; y++) {
@@ -191,49 +196,79 @@ test('taps go through to the echo image, and the look moves with it into the ins
   await expect
     .poll(() => page.evaluate(() => {
       const { echo } = (window as unknown as W).__echoview;
-      return echo.under.width === echo.element.width && echo.under.clientWidth === document.getElementById('view-inset')!.clientWidth;
+      const inset = document.getElementById('view-inset')!;
+      return echo.state().look && echo.under.clientWidth === inset.clientWidth && echo.under.clientHeight <= inset.clientHeight;
     }))
     .toBe(true);
   expect((await state(page)).look).toBe(true);
   expect(errors).toEqual([]);
 });
 
-test('without WebGL 2 the plain image is shown and everything else works', async ({ page }) => {
+/** Whether the plain image is painted: the middle of the sector is not clear. */
+const plainPainted = (page: Page): Promise<boolean> =>
+  page.evaluate(() => {
+    const { echo } = (window as unknown as W).__echoview;
+    return echo.element.getContext('2d')!.getImageData(390, 250, 1, 1).data[3] === 255;
+  });
+
+for (const [name, setUp] of [
+  [
+    'without WebGL 2',
+    (page: Page) =>
+      page.addInitScript(() => {
+        HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
+          apply: (get, canvas: HTMLCanvasElement, a) => (canvas.classList.contains('look-canvas') ? null : Reflect.apply(get, canvas, a)),
+        });
+        OffscreenCanvas.prototype.getContext = (() => null) as typeof OffscreenCanvas.prototype.getContext;
+      }),
+  ],
+  [
+    'when its worker cannot start',
+    (page: Page) => page.route('**/look.worker*', (r) => r.abort()),
+  ],
+] as const) {
+  test(`${name} the plain image is shown and everything else works`, async ({ page }) => {
+    await setUp(page);
+    const errors = await open(page, false);
+    await expect.poll(() => plainPainted(page)).toBe(true);
+    const s = await state(page);
+    expect(s.look).toBe(false);
+    expect(s.labels).toBeGreaterThan(2);
+    await expect(page.locator('.look-canvas')).toBeHidden();
+    await show(page, viewPreset('a4c').pose, false);
+    expect(await plainPainted(page)).toBe(true);
+    // the only complaint is that the look is off
+    expect(errors.filter((e) => !/ultrasound look is off|ERR_FAILED/.test(e))).toEqual([]);
+  });
+}
+
+test('where a worker cannot draw, the page draws the look itself', async ({ page }) => {
   await page.addInitScript(() => {
-    const get = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...a: Parameters<typeof get>) {
-      return this.classList.contains('look-canvas') ? null : get.apply(this, a);
-    } as typeof get;
+    delete (HTMLCanvasElement.prototype as Partial<HTMLCanvasElement>).transferControlToOffscreen;
   });
   const errors = await open(page);
-  const s = await state(page);
-  expect(s.look).toBe(false);
-  expect(s.labels).toBeGreaterThan(2);
-  await expect(page.locator('.look-canvas')).toBeHidden();
-  // painted: the sector's middle is not clear
-  const alpha = await page.evaluate(() => {
-    const { echo } = (window as unknown as W).__echoview;
-    return echo.element.getContext('2d')!.getImageData(390, 250, 1, 1).data[3];
-  });
-  expect(alpha).toBe(255);
+  expect(page.workers().filter((w) => w.url().includes('look.worker'))).toHaveLength(0);
+  await show(page, viewPreset('a4c').pose);
+  await expect(page.locator('#view-main .look-canvas')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 test('a lost WebGL context falls back to the plain image; a restored one brings the look back', async ({ page }) => {
   const errors = await open(page);
-  expect((await state(page)).look).toBe(true);
-  await page.evaluate(() => {
-    const { echo } = (window as unknown as W).__echoview;
-    const ext = echo.under.getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
-    (window as unknown as { ext: WEBGL_lose_context }).ext = ext;
-    ext.loseContext();
+  expect(await plainPainted(page)).toBe(false);
+  type LookWorker = { lookCanvas: OffscreenCanvas; ext: WEBGL_lose_context };
+  const worker = page.workers().find((w) => w.url().includes('look.worker'))!;
+  await worker.evaluate(() => {
+    const w = self as unknown as LookWorker;
+    w.ext = w.lookCanvas.getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+    w.ext.loseContext();
   });
-  await expect.poll(async () => (await state(page)).look).toBe(false);
+  await expect.poll(() => plainPainted(page)).toBe(true);
   await expect(page.locator('.look-canvas')).toBeHidden();
   // still works while it is gone
-  await show(page, viewPreset('a4c').pose);
-  expect((await state(page)).look).toBe(false);
-  await page.evaluate(() => (window as unknown as { ext: WEBGL_lose_context }).ext.restoreContext());
+  await show(page, viewPreset('a4c').pose, false);
+  expect(await plainPainted(page)).toBe(true);
+  await worker.evaluate(() => (self as unknown as LookWorker).ext.restoreContext());
   await expect.poll(async () => (await state(page)).look).toBe(true);
   const r = await compare(page);
   expect(r.here).toBeGreaterThan(0.3);
