@@ -268,6 +268,25 @@
             "base": "origin/main",
             "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
             "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/cool-aryabhata-5be0d9"
+          },
+          {
+            "n": 3,
+            "on": "2026-12-30 23:41",
+            "head": "f3b99c2345f0",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "Each file outside the step's area is changed for a reason the step gives, and I found no path by which a visitor without ?debug gets a beating heart: the loop is only created and started in main.ts behind the debug check. No existing test was deleted, skipped or weakened; the one changed assertion follows from removing the model singleton, which the step asks for. Lint, typecheck, a production build and 495 unit tests pass here, CI passed all 54 browser tests, and HEAD merges into origin/main without conflict. Three nits remain.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/745038646800/scratchpad/review/K1/r3.json",
+            "report_sha": "6be5422640effc2b",
+            "agent": "a8d5dad197da9747e",
+            "in_session": "e5f7f2b1-77b3-4299-b99c-df3e80db226b",
+            "head_time": "2026-12-30T23:34:45+01:00",
+            "branch": "claude/zealous-banach-387d16",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/cool-aryabhata-5be0d9",
+            "tree": "unchanged"
           }
         ],
         "findings": [
@@ -276,11 +295,11 @@
             "severity": "Important",
             "path": "tests/scene/motion.spec.ts",
             "line": 47,
-            "defect": "The test that guards 'users see no motion' took its first screenshot after a fixed 500 ms, possibly before the first echo image was drawn, and failed in CI.",
+            "defect": "The test that guards 'users see no motion' took its first screenshot after a fixed 500 ms, possibly before the first echo image was drawn.",
             "failure": "It failed in CI run 52853196613.",
-            "requirement": "Users must see no change on main; existing and new tests pass (K1 done-when).",
-            "note": "Ruling on the change in 64b6787: it is right and does not weaken the test. It waits until the canvas has a non-zero pixel, then a further 500 ms, and compares the same two screenshots 700 ms apart. The checks for exact equality, no play control, no debug hook and no page errors are unchanged. A canvas that never draws still fails, by the test timeout. The page is still opened without ?debug, and …",
-            "plain": "The automatic check that visitors see no change on the live site used to look before the picture had loaded. It now waits for the picture, checks the same things as before, and passes.",
+            "requirement": "Tests pin the contract; users see no motion until R2.",
+            "note": "Looked at again: the test waits for a non-zero canvas pixel, then 500 ms, then compares two screenshots 700 ms apart for exact equality. It opens the page without ?debug and still checks for no play control, no debug hook and no page errors. It passed in CI run 52854130171.",
+            "plain": "The check that visitors see a still heart could fail by chance. It now waits for the picture first, and passes.",
             "status": "fixed",
             "answer": "fixed",
             "answered_round": 1,
@@ -293,8 +312,8 @@
             "line": 69,
             "defect": "Four loop phases were asked for ahead even while the probe moved, so a new pose could wait behind them.",
             "failure": "The moving-probe benchmark had dropped to 13 phases against a budget of at least 12.",
-            "requirement": "Motion budget: at least 12 different phases in 2 s while the probe moves.",
-            "note": "Read-ahead now starts at one and grows with each answer, up to four. I traced the send loop: it cannot stall, since each answer allows at least one more request until the loop is whole. CI shows 24 phases, and 362-418 ms by the clock for a new pose's loop.",
+            "requirement": "Motion budget: at least 12 phases while the probe moves.",
+            "note": "Read-ahead is limited to min(4, answers so far), and at least one request can always follow an answer, so it does not stall. CI log: 24 phases seen; 362-418 ms by the clock for a new pose's loop.",
             "status": "fixed"
           },
           {
@@ -302,10 +321,10 @@
             "severity": "Nit",
             "path": "tests/scene/motion.spec.ts",
             "line": 186,
-            "defect": "Mostly fixed: the plan doc now separates the builder's work from time by the clock and names motion-worker.spec.ts, which holds a new pose to 1 s by the clock. What remains is the first start: the check still takes the larger of the echo builder's work and the clock time of the 3D meshes, and never the clock time of the first echo loop (echoLoopWallMs).",
-            "failure": "If the first echo loop became slow by the clock while the builder's work stayed small, the 3 s first-start budget would still pass. There is no sign of this now: CI shows 809 ms of echo work and 1990 ms by the clock for the meshes.",
+            "defect": "The first-start check takes the larger of the echo builder's work and the clock time of the 3D meshes, never the clock time of the first echo loop (echoLoopWallMs).",
+            "failure": "If the first echo loop became slow by the clock while the builder's work stayed small, the 3 s first-start budget would still pass. No sign of it now: 809 ms of echo work and 1990 ms by the clock for the meshes in CI.",
             "requirement": "Motion budget: first start, all phases built and cut for both views, 3 s.",
-            "note": "Include first.echoLoopWallMs in the figure, or say in the doc table that the echo part of the first start is measured as work. Can be done in a later step.",
+            "note": "The plan doc says in general that the loop figures are the builder's own work, but the first-start row does not say so, and the test is unchanged. Add first.echoLoopWallMs to the figure, or say it in that row. Can wait for a later step.",
             "status": "open",
             "answer": "fixed",
             "answered_round": 1,
@@ -318,12 +337,34 @@
             "line": 107,
             "defect": "The builder's memory estimate left out the cut outlines the worker keeps.",
             "failure": "The reported total was somewhat low.",
-            "requirement": "Motion budget: memory a loop holds, builder included.",
-            "note": "The estimate now adds half of the echo image's figure for the cuts, and the comment says so. The CI total is about 24.4 MB against 48 MB.",
+            "requirement": "Memory ceiling meets the stated budget.",
+            "note": "The estimate adds half of the echo figure for the cuts. CI total: 5.3 + 11.0 + 8.1 = 24.4 MB against 48 MB.",
             "status": "fixed"
+          },
+          {
+            "id": "K1-5",
+            "severity": "Nit",
+            "path": "src/slice/source.ts",
+            "line": 24,
+            "defect": "With the model cache gone, the main-thread fallback builds a second rest model by default, although the shell already holds one (`rest` in src/app/shell.ts:100) and does not pass it on.",
+            "failure": "On a browser where the worker is missing or fails to load, the first echo image waits for a second model build on the main thread; before this change the fallback reused the page's cached model. The image itself is the same. Visitors with a working worker are not affected.",
+            "requirement": "Visitors without ?debug see no change; the model is passed on rather than fetched by each caller.",
+            "note": "In the shell: createHeartSource({ local: () => createHeartModel(rest).parts }). Read from the code; the extra time was not measured.",
+            "status": "new"
+          },
+          {
+            "id": "K1-6",
+            "severity": "Nit",
+            "path": "docs/echoview-v2.views/views.json",
+            "line": 20,
+            "defect": "The motion-budget view is registered as `current` with the takeaway `TBD`, and the data.json it names is not in the repository.",
+            "failure": "Until collect.mjs is run on a CI log and its output committed, the plan page has no figures for this view. Documentation only: nothing on the live site reads it.",
+            "requirement": "Step K1 lists the view motion-budget.",
+            "note": "Run collect.mjs on the log of CI run 52854130171, commit data.json and write the takeaway when the step is closed. I did not check how the page builder treats missing data.",
+            "status": "new"
           }
         ],
-        "state": "risk",
+        "state": "passed",
         "head": "f3b99c2345f0",
         "risk": [
           {"rule": "diff_size", "text": "2365 lines changed, over the 800 a change may bring in unseen"},
@@ -331,6 +372,10 @@
             "rule": "outside_area",
             "text": "changes files outside the step's area: docs/anatomy.md, playwright.config.ts, src/app/beat.ts, src/app/main.ts, src/app/shell.ts, src/views/presets.ts"
           }
+        ],
+        "risk_reviewed": [
+          "2365 lines changed, over the 800 a change may bring in unseen",
+          "changes files outside the step's area: docs/anatomy.md, playwright.config.ts, src/app/beat.ts, src/app/main.ts, src/app/shell.ts, src/views/presets.ts"
         ]
       }
     },
@@ -756,7 +801,7 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-30 23:39",
+  "updated": "2026-12-30 23:41",
   "hours": {
     "updated": "2026-12-30 23:16",
     "days": {
