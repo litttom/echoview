@@ -26,7 +26,7 @@
     "path": {
       "label": "Pathology",
       "color": 3,
-      "sessions": ["local_c2e516ee-768e-4fc7-bf15-d911ee2acb0a"]
+      "sessions": ["local_c2e516ee-768e-4fc7-bf15-d911ee2acb0a", "local_88ca6f29-acf1-46a6-b192-e2294a004b69"]
     }
   },
   "head": ["AR1", "K1"],
@@ -839,7 +839,9 @@
       "track": "full",
       "area": ["src/pathology/", "src/anatomy/", "tests/"],
       "views": ["pathology-coverage"],
-      "notes": ["Build on the reference's suggested answers to its open questions; the mentor checks them in G2."]
+      "notes": ["Build on the reference's suggested answers to its open questions; the mentor checks them in G2."],
+      "status": "active",
+      "sessions": ["local_88ca6f29-acf1-46a6-b192-e2294a004b69"]
     },
     "P3": {
       "title": "Low preload and the ventricles",
