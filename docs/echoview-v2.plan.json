@@ -376,7 +376,12 @@
         "risk_reviewed": [
           "2365 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: docs/anatomy.md, playwright.config.ts, src/app/beat.ts, src/app/main.ts, src/app/shell.ts, src/views/presets.ts"
-        ]
+        ],
+        "before": {
+          "head": "66f1075602776feae0251fec96e0e3ddf7a82608",
+          "dirty": [],
+          "top": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/cool-aryabhata-5be0d9"
+        }
       },
       "outcome": "LV beats in echo and 3D behind ?debug; heart is a function of state, within all motion budgets",
       "outcome_detail": "The heart is now a function of a state: a heartbeat clock, a breathing clock and condition settings (src/core/state.ts). One smooth reversible motion (src/anatomy/motion.ts) thickens the LV wall, shrinks the cavity and pulls the mitral ring 14 mm down: EF 58 %, 26 % with impaired settings. The worker builds each phase once and feeds the echo and the 3D view; the global model and the ignored parts argument are gone. The beat shows only with ?debug (?debug&beat starts it). CI run 52854130171: 495 unit and 54 browser tests pass, all budgets met at simulated phone speed (no real phone measured). Merged to main; three review rounds, the last on risk.\nOpen small points: the first echo loop's clock time is not tested on its own (K1-3); without a worker the page builds the rest model twice (K1-5, one line in src/app/shell.ts: pass the model it holds to createHeartSource). For R2: papillary muscles shrink with the cavity, only the LV moves, only lv.inward and lv.lengthwise are modelled, and labels can hop between phases."
