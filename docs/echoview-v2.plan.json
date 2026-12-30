@@ -231,7 +231,84 @@
         "From F2: src/anatomy/heart.ts builds the walls from functions of t (along the LV axis) and angle, and openLeaflet is hinged, so a beat can drive both. tests/anatomy/joins.test.ts guards the joins."
       ],
       "status": "active",
-      "sessions": ["local_b755e4e6-8192-443d-874c-0fea9409163a"]
+      "sessions": ["local_b755e4e6-8192-443d-874c-0fea9409163a"],
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-30 23:34",
+            "head": "f1189161b1c9",
+            "verdict": "not ready",
+            "summary": "The state contract, motion field, shared builder and failure recovery hold up: lint, types and 495 unit tests pass, tests were not weakened after face01a, and toRest undoes toMoved in an independent sweep over seven contraction settings. In CI run 52853196613 for this commit every benchmark meets its budget. That run is red, however: the test that guards 'users see no motion' failed. I found no path in the code that plays the beat for users, so a race in the test is the likely cause, but this has not been shown.",
+            "open_important": 1,
+            "report": "/private/tmp/claude-501/s/745038646800/scratchpad/review/K1/r1.json",
+            "report_sha": "96d7059915622ff0",
+            "agent": "a51d68454373972ff",
+            "in_session": "e5f7f2b1-77b3-4299-b99c-df3e80db226b",
+            "head_time": "2026-12-30T23:28:50+01:00",
+            "branch": "claude/zealous-banach-387d16",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/cool-aryabhata-5be0d9",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "K1-1",
+            "severity": "Important",
+            "path": "tests/scene/motion.spec.ts",
+            "line": 53,
+            "defect": "The browser check is red for HEAD f1189161 (CI run 52853196613: 1 failed, 53 passed). 'users do not see any motion or control for it until R2' found two screenshots of the main canvas, 700 ms apart, to be different. The test waits a fixed 500 ms after load instead of waiting for the first echo image to be painted.",
+            "failure": "Likely cause (inferred, not reproduced): on a slow runner the worker is still building the model at 500 ms, so the first screenshot is taken before the first slice is painted and the second after it. The same test passed on the previous commit 50fa31d, and createBeat is only called under ?debug in src/app/main.ts. Until this is confirmed, the one test proving that the live site is unchanged is fa…",
+            "requirement": "Users must see no change on main; existing and new tests pass (K1 done-when).",
+            "note": "Confirm the cause, for example from the before and after screenshots. Then wait for a painted, stable image without relying on ?debug (e.g. poll until the canvas has non-background pixels) before the first screenshot, and get a green CI run.",
+            "plain": "The automatic check that visitors see no change on the live site failed on this version. It is probably the check looking before the picture has loaded, not a real change, but that has to be confirmed and the check made reliable before this goes live.",
+            "status": "new",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "Reproduced: the first image is drawn 300-400 ms after load here, later on a slow runner, and nothing changes after it. The test now waits until the canvas has drawn pixels, then compares as before."
+          },
+          {
+            "id": "K1-2",
+            "severity": "Nit",
+            "path": "src/slice/slicer.ts",
+            "line": 34,
+            "defect": "Asking for four loop phases ahead also happens while the probe is moving, so a new pose can wait behind up to four slices of the old pose.",
+            "failure": "The moving-probe benchmark showed 20 different phases in 2 s on the previous commit and 13 on this one, against a budget of at least 12. This is one run each, so noise is possible, but the read-ahead is the plausible cause and the margin is now thin enough for the benchmark to fail at random.",
+            "requirement": "Motion budget: at least 12 different phases in 2 s while the probe moves.",
+            "note": "One option is to start the read-ahead only once the pose has stayed for a moment, or to ramp it up from one.",
+            "status": "new"
+          },
+          {
+            "id": "K1-3",
+            "severity": "Nit",
+            "path": "docs/echoview-v2.md",
+            "line": 348,
+            "defect": "The Motion budget section does not say that the new-pose figure is the builder's own time rather than elapsed time, nor mention tests/scene/motion-worker.spec.ts, which measures elapsed time with an unthrottled worker. For the first start, the elapsed time of the echo loop is recorded (echoLoopWallMs) but not checked: motion.spec.ts takes the larger of the echo builder time and the elapsed time o…",
+            "failure": "A later step reading 'New pose: 1 s' would take it as what a user waits. In CI the builder's time was 293 ms at phone speed; with the worker removed, elapsed time on the previous commit was 2551 ms, and with an unthrottled worker it is now 472-506 ms.",
+            "requirement": "Budgets are stated in the plan doc and measured by the throttled benchmark.",
+            "note": "State both definitions in the table, and include echoLoopWallMs in the first-start figure.",
+            "status": "new",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "The plan doc now tells builder time from clock time and names motion-worker.spec.ts."
+          },
+          {
+            "id": "K1-4",
+            "severity": "Nit",
+            "path": "src/app/beat.ts",
+            "line": 124,
+            "defect": "The builder's memory is estimated as half of the 3D scene's data, which counts only the moved vertex positions. The cut outlines that the worker keeps for the loop at the current plane (the slice memo in src/slice/reply.ts) are left out.",
+            "failure": "The reported total is somewhat low. It does not threaten the budget: the reported total is about 22 MB against 48 MB, and the omitted outlines should be no larger than the echo image's own 5 MB.",
+            "requirement": "Motion budget: memory a loop holds, builder included.",
+            "note": "Add the outlines to the estimate, or say in the comment that they are not counted.",
+            "status": "new"
+          }
+        ],
+        "state": "open",
+        "head": "f1189161b1c9"
+      }
     },
     "R2": {
       "title": "Normal beating heart",
