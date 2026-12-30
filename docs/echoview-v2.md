@@ -343,6 +343,23 @@ phase and the painting method. From the architect review of this plan:
    (user, 2026-12-30). The anatomy fixes first planned here as R1 are now
    step F2 of v1, so the moving heart starts from the corrected model.
 
+### Motion budget (K1)
+
+Measured by `tests/scene/motion.spec.ts` at 390x844 and phone speed (4x CPU
+throttle); the numbers live in `src/slice/budget.ts`. Chromium throttles the
+page but not its workers, so build times are taken with the worker removed: the
+same builder then runs on the throttled page, which is slower than real use.
+
+| What | Budget | Why |
+|---|---|---|
+| Phases of one beat | 24 | 24 pictures a second at 60 beats a minute |
+| One frame, echo image and 3D together | 33 ms main thread (median; 90th percentile half as much again) | v1's frame budget, for each view and for both |
+| 3D scene while it plays | 80,000 triangles, 60 draw calls | v1's budget |
+| First start: all phases built and cut for both views | 3 s | the still image is there meanwhile, and phases show as they arrive |
+| New pose: all phases cut again | 1 s | the phase the beat is at comes first |
+| Memory a loop holds: builder, echo image, 3D scene | 48 MB | safe on an older phone; the builder's own cache is capped at 24 MB |
+| While the probe moves | one phase per pose, the one the beat is at; at least 12 different phases in 2 s | the heart keeps beating under a moving probe |
+
 ## 5. Decisions
 
 - **AR1·C8 who vouches for the pathology teaching (2026-12-30):** a
