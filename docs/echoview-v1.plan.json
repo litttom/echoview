@@ -1767,15 +1767,97 @@
       "what": "A slice that fails no longer freezes the echo image or the quiz; quiz tap tolerance fits the size of the structure; the Color toggle gives no quiz hints; deploy rights only on the deploy job; debug code is type-checked; stale docs and duplicate styles go. Release notes start and are readable from the app.",
       "done_when": "Each flaw has a test or a check that fails without its fix; CHANGELOG.md exists and the app shows it as 'What's new'; CI green.",
       "source": "Plan §3 F3",
-      "status": "active",
-      "sessions": ["local_5a5bd604-9cd9-43ec-9286-0b6b718ad34c"]
+      "status": "done",
+      "sessions": ["local_5a5bd604-9cd9-43ec-9286-0b6b718ad34c"],
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-30 22:39",
+            "head": "d9e71bedc686",
+            "verdict": "ready",
+            "summary": "All the listed flaws are fixed and each has a test or check aimed at it (judged by reading them; I did not revert the fixes to watch them fail). Lint, typecheck and 405 unit tests pass locally, and CI on d9e71be is green, including 48 browser tests at 390x844. Measured on the real model, tap tolerance is 0 to 1 mm for chambers and 2.5 to 3 mm for valve leaflets, at most 18 ms per tap on this Mac. One Nit.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/128524471421/scratchpad/review/F3/r1.json",
+            "report_sha": "6e22837c017b10bb",
+            "agent": "ac1f20ac55c1312d2",
+            "in_session": "7d679f85-f083-4b6a-a16a-ebcda9727450",
+            "head_time": "2026-12-30T22:35:31+01:00",
+            "branch": "claude/trusting-hodgkin-8952f1",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-30 22:43",
+            "head": "6131493ba244",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "The risky files are each intended, needed and safe: the Pages workflow only narrows permissions (build is read-only, deploy keeps the pages and id-token rights it uses), package.json only adds the debug type-check to an existing script with no dependency change, vitest.config.ts only lets a test read the style sheet, and CHANGELOG.md is the step's own deliverable. Each flaw has a test or check, judged by reading them (I did not revert the fixes to watch them fail). Lint, typecheck and 405 unit tests pass locally, and both CI jobs, including the 390x844 browser tests, are green on 6131493.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/128524471421/scratchpad/review/F3/r2.json",
+            "report_sha": "39883911b1b05894",
+            "agent": "a644c75c7c44f189e",
+            "in_session": "7d679f85-f083-4b6a-a16a-ebcda9727450",
+            "head_time": "2026-12-30T22:40:44+01:00",
+            "branch": "claude/trusting-hodgkin-8952f1",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "R1-1",
+            "severity": "Nit",
+            "path": "src/app/quiz.ts",
+            "line": 180,
+            "defect": "finish() showed 'Every answer right.' for a quiz in which nothing was scored.",
+            "failure": "If every image failed, the end screen read 'Quiz done: 0 of 0' with 'Every answer right.'",
+            "requirement": "Quiz feedback must be true.",
+            "note": "finish() now shows 'No image could be drawn, so nothing was scored.' when score.asked is 0; tests/app/quiz.spec.ts plays a whole quiz of failed images and checks that line.",
+            "status": "fixed"
+          },
+          {
+            "id": "R2-1",
+            "severity": "Nit",
+            "path": "src/slice/view.ts",
+            "line": 91,
+            "defect": "The notice drawn in place of a failed image always says 'Move the probe a little.', also during a quiz, where the probe controls are hidden.",
+            "failure": "When a quiz question's image fails, the image area tells the user to move the probe, which she cannot do there. The quiz panel below correctly says the question does not count and offers Next, so she is not stuck.",
+            "requirement": "Plan F3: a failed slice is reported clearly in the app and the quiz.",
+            "note": "Optional: leave out the second line while a quiz runs.",
+            "status": "new"
+          }
+        ],
+        "state": "passed",
+        "head": "6131493ba244",
+        "risk": [
+          {"rule": "risky_path", "text": "changes .github/workflows/pages.yml under risky paths (.github/**)"},
+          {"rule": "risky_path", "text": "changes package.json under risky paths (**/package.json)"},
+          {"rule": "diff_size", "text": "852 lines changed, over the 800 a change may bring in unseen"},
+          {"rule": "outside_area", "text": "changes files outside the step's area: CHANGELOG.md, package.json, vitest.config.ts"}
+        ],
+        "risk_reviewed": [
+          "852 lines changed, over the 800 a change may bring in unseen",
+          "changes .github/workflows/pages.yml under risky paths (.github/**)",
+          "changes files outside the step's area: CHANGELOG.md, package.json, vitest.config.ts",
+          "changes package.json under risky paths (**/package.json)"
+        ],
+        "audit": {"on": "2026-12-30 22:47", "ok": true}
+      },
+      "outcome": "Failed images, quiz taps and colour hints fixed; What's new is in the app; deploy rights and debug checks tightened.",
+      "outcome_detail": "Merged from f3-app-flaws (6131493). Slicer: src/slice/reply.ts answers every request with a slice or a failure, in the worker and on the main thread; after a failure the image says so, the next pose works and the quiz skips the question unscored. Quiz taps: tolerance from the target's visible width (8 mm easy target, at most 3 mm, none for chambers). Quiz questions are asked in grey with a white highlight; the toggles are hidden during a quiz. pages.yml: write rights only on deploy. npm run check type-checks debug/; its README is current; tests/repo guards the workflow, debug check and duplicate CSS rules. CHANGELOG.md, by date, is shown as What's new (src/app/notes.ts). Each new test was seen failing without its fix. Review: 2 rounds (2 = risk round), 0 Important; one Nit fixed, one left: the failed-image notice says 'Move the probe a little' during a quiz too, where the controls are hidden."
     }
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-30 22:26",
+  "updated": "2026-12-30 22:44",
   "hours": {
-    "updated": "2026-12-30 22:28",
+    "updated": "2026-12-30 22:47",
     "days": {
       "2026-12-15": {
         "core": {"active": 0.89, "background": 0.37},
@@ -1783,8 +1865,8 @@
         "app": {"active": 1.1, "background": 0.67}
       },
       "2026-12-30": {
-        "anat": {"active": 0.03, "background": 0.0},
-        "app": {"active": 0.04, "background": 0.0}
+        "anat": {"active": 0.29, "background": 0.06},
+        "app": {"active": 0.17, "background": 0.18}
       }
     }
   },

@@ -13,7 +13,7 @@ Plan step A2. Each standard view of plan §1 is a preset in `src/views/presets.t
 
 ## Model corrections made by A2
 
-- **Anterior mitral leaflet faces the aortic valve.** In A1 it was centred about 89° away from the aortic valve, so PLAX and A3C cut only its edge. Its 125° sector is now centred on the aortic valve (aorto-mitral continuity) and the posterior leaflet takes the opposite 195° (`AML_FROM` in `src/anatomy/heart.ts`).
+- **Anterior mitral leaflet faces the aortic valve.** In A1 it was centred about 89° away from the aortic valve, so PLAX and A3C cut only its edge. A2 centred it on the aortic valve (aorto-mitral continuity), with the posterior leaflet opposite; F2 then widened it towards the septum.
 - **Liver reaches forward under the xiphisternum.** Its left lobe now lies between the subcostal window and the heart, so the subcostal views look through it (centre and radii changed; its top stays below the pericardium).
 - **New landmarks** exported for the presets: `LA_CENTRE`, `RA_CENTRE`, `AORTA_CENTRELINE`, `IVC_CENTRELINE` (the IVC mesh now reads its centreline from the export).
 
@@ -32,12 +32,12 @@ The anatomy tests, chirality checks and triangle budget still pass.
 | View | Window | Marker | Rotation | Checks | Guideline |
 |---|---|---|---|---|---|
 | [PLAX](#plax) | parasternal | Towards the right shoulder (about 10 o'clock) | -42.2° | pass (9 shown, 5 not cut) | Agrees. |
-| [PSAX AV](#psax-av) | parasternal | Towards the left shoulder (about 2 o'clock) | 33.7° | pass (7 shown, 5 not cut) | Agrees. |
+| [PSAX AV](#psax-av) | parasternal | Towards the left shoulder (about 2 o'clock) | 33.1° | pass (7 shown, 5 not cut) | Agrees. |
 | [PSAX MV](#psax-mv) | parasternal | Towards the left shoulder (about 2 o'clock) | 47.9° | pass (6 shown, 5 not cut) | Agrees. |
 | [PSAX PM](#psax-pm) | parasternal | Towards the left shoulder (about 2 o'clock) | 46.1° | pass (6 shown, 5 not cut) | Agrees. |
 | [PSAX apex](#psax-apex) | parasternal | Towards the left shoulder (about 2 o'clock) | 45.9° | pass (2 shown, 7 not cut) | Agrees. |
 | [A4C](#a4c) | apical | Towards the patient's left (about 3 o'clock) | 61° | pass (8 shown, 3 not cut) | Agrees. |
-| [A5C](#a5c) | apical | Towards the patient's left (about 3 o'clock) | 79.4° | pass (7 shown, 2 not cut) | Agrees. |
+| [A5C](#a5c) | apical | Towards the patient's left (about 3 o'clock) | 80.8° | pass (7 shown, 2 not cut) | Agrees. |
 | [A2C](#a2c) | apical | Towards the head and left shoulder (about 12-1 o'clock) | 5.5° | pass (5 shown, 5 not cut) | Agrees. |
 | [A3C](#a3c) | apical | Towards the right shoulder (about 11 o'clock) | -43.5° | pass (6 shown, 3 not cut) | Agrees. |
 | [Subcostal 4C](#subcostal-4c) | subcostal | Towards the patient's left (about 3 o'clock) | 106.5° | pass (8 shown, 2 not cut) | Agrees. |
@@ -57,7 +57,7 @@ Rotation is the `poseFromAngles` index-marker rotation (0° = towards the head, 
 - **Guideline:** RV (anterior), interventricular septum and LV inferolateral wall, LV cavity, mitral valve (both leaflets), LV outflow tract, aortic valve and root, left atrium; the descending aorta often in cross-section behind the LA. The right atrium is not in this plane.
 - **Slice:** RV in the near field, then the septum, LV cavity and inferolateral wall; both mitral leaflets, with the anterior leaflet running on from the aortic root; LVOT, closed aortic valve and root on the screen right; LA behind the root; the descending aorta in cross-section behind the LA. The apex is towards the screen left. No right atrium or tricuspid valve.
 - **Agreement:** Agrees.
-- **Must show:** Left ventricle (2702 mm²), Interventricular septum (479 mm²), Left ventricular wall (732 mm²), Right ventricle (680 mm²), Left atrium (961 mm²), Aorta (1350 mm²), Aortic valve (37 mm²), Anterior mitral leaflet (44 mm²), Posterior mitral leaflet (32 mm²)
+- **Must show:** Left ventricle (2702 mm²), Interventricular septum (479 mm²), Left ventricular wall (732 mm²), Right ventricle (680 mm²), Left atrium (971 mm²), Aorta (1350 mm²), Aortic valve (37 mm²), Anterior mitral leaflet (44 mm²), Posterior mitral leaflet (32 mm²)
 - **Must not cut:** Right atrium, Tricuspid valve, Pulmonary valve, Superior vena cava, Inferior vena cava
 - **Debug link:** `#x=22.6&y=1.2&z=70&azimuth=4.3&elevation=-11.9&rotation=-42.2&source=anatomy`
 
@@ -68,13 +68,13 @@ Rotation is the `poseFromAngles` index-marker rotation (0° = towards the head, 
 ![PSAX AV slice](views/psax-av.svg)
 
 - **Window:** Upper left sternal border, 2nd-3rd intercostal space, one interspace above PLAX; from PLAX rotate 90° clockwise. On this model the PLAX line meets the chest wall here 5 mm left of the midline, over the sternal edge (no bone is modelled). Probe at (5.1, 0.2, 90) mm, beam (0.051, 0.982, -0.181).
-- **Index marker:** Towards the left shoulder (about 2 o'clock); rotation 33.7°.
+- **Index marker:** Towards the left shoulder (about 2 o'clock); rotation 33.1°.
 - **Guideline:** Aortic valve en face in the centre, with the left atrium behind it, the right atrium and tricuspid valve to its left on screen, and the RV outflow tract curving over the front to the pulmonary valve on the right.
 - **Slice:** Closed aortic valve in the centre (one dome in the model, so no three-cusp "Mercedes" sign), LA behind it, RA and the tricuspid valve on the screen left with the interatrial septum between the atria, and the RV and RVOT curving over the front to the pulmonary valve and trunk on the right. The IVC appears deep on the left, joining the RA from behind and below.
 - **Agreement:** Agrees.
-- **Must show:** Aortic valve (37 mm²), Left atrium (853 mm²), Right atrium (898 mm²), Tricuspid valve (27 mm²), Right ventricular outflow tract (884 mm²), Pulmonary valve (35 mm²), Pulmonary artery (823 mm²)
+- **Must show:** Aortic valve (38 mm²), Left atrium (866 mm²), Right atrium (890 mm²), Tricuspid valve (32 mm²), Right ventricular outflow tract (883 mm²), Pulmonary valve (35 mm²), Pulmonary artery (815 mm²)
 - **Must not cut:** Left ventricle, Anterior mitral leaflet, Posterior mitral leaflet, Anterolateral papillary muscle, Posteromedial papillary muscle
-- **Debug link:** `#x=5.1&y=0.2&z=90&azimuth=3&elevation=-10.4&rotation=33.7&source=anatomy`
+- **Debug link:** `#x=5.1&y=0.2&z=90&azimuth=3&elevation=-10.4&rotation=33.1&source=anatomy`
 
 <a id="psax-mv"></a>
 
@@ -132,7 +132,7 @@ Rotation is the `poseFromAngles` index-marker rotation (0° = towards the head, 
 - **Guideline:** All four chambers with the apex at the top: LV and LA on the screen right, RV and RA on the left, the interventricular and interatrial septa in the middle, mitral and tricuspid valves (the tricuspid slightly nearer the apex). No LV outflow tract or aortic valve.
 - **Slice:** Apex at the top; LV and LA on the screen right, RV and RA on the left; interventricular and interatrial septa in a line down the middle, meeting at the crux; each atrium opens into its ventricle through the valve, with two mitral and two tricuspid leaflets hanging from the hinges, the tricuspid slightly nearer the apex. No LVOT or aortic valve.
 - **Agreement:** Agrees.
-- **Must show:** Left ventricle (2715 mm²), Right ventricle (1189 mm²), Left atrium (1195 mm²), Right atrium (1629 mm²), Interventricular septum (561 mm²), Interatrial septum (199 mm²), Anterior mitral leaflet (47 mm²), Tricuspid valve (65 mm²)
+- **Must show:** Left ventricle (2715 mm²), Right ventricle (1189 mm²), Left atrium (1196 mm²), Right atrium (1629 mm²), Interventricular septum (561 mm²), Interatrial septum (199 mm²), Anterior mitral leaflet (47 mm²), Tricuspid valve (65 mm²)
 - **Must not cut:** Aortic valve, Pulmonary valve, Right ventricular outflow tract
 - **Debug link:** `#x=85&y=16.5&z=-3&azimuth=-49.4&elevation=25&rotation=61&source=anatomy`
 
@@ -142,14 +142,14 @@ Rotation is the `poseFromAngles` index-marker rotation (0° = towards the head, 
 
 ![A5C slice](views/a5c.svg)
 
-- **Window:** As A4C, tilted anteriorly. Probe at (85, 16.5, -3) mm, beam (-0.622, 0.534, 0.572).
-- **Index marker:** Towards the patient's left (about 3 o'clock); rotation 79.4°.
+- **Window:** As A4C, tilted anteriorly. Probe at (85, 16.5, -3) mm, beam (-0.624, 0.537, 0.568).
+- **Index marker:** Towards the patient's left (about 3 o'clock); rotation 80.8°.
 - **Guideline:** A4C tilted anteriorly until the LV outflow tract and aortic valve open in the middle of the image (the "fifth chamber"), with LV, RV and atria still in view.
-- **Slice:** A4C tilted anteriorly: the LVOT and the aortic valve open in the middle, between the RA and the LA, with the LV, RV and septum above. The SVC shows at the far edge, behind the RA.
+- **Slice:** A4C tilted anteriorly: the LVOT and the aortic valve open in the middle, between the RA and the LA, with the LV, RV and septum above. The LA opens through the mitral valve on the right; the SVC shows at the far edge, behind the RA.
 - **Agreement:** Agrees.
-- **Must show:** Left ventricle (2792 mm²), Right ventricle (1496 mm²), Left atrium (89 mm²), Right atrium (592 mm²), Aortic valve (40 mm²), Aorta (394 mm²), Interventricular septum (617 mm²)
+- **Must show:** Left ventricle (2788 mm²), Right ventricle (1494 mm²), Left atrium (280 mm²), Right atrium (598 mm²), Aortic valve (30 mm²), Aorta (373 mm²), Interventricular septum (618 mm²)
 - **Must not cut:** Pulmonary valve, Inferior vena cava
-- **Debug link:** `#x=85&y=16.5&z=-3&azimuth=-49.3&elevation=34.9&rotation=79.4&source=anatomy`
+- **Debug link:** `#x=85&y=16.5&z=-3&azimuth=-49.3&elevation=34.6&rotation=80.8&source=anatomy`
 
 <a id="a2c"></a>
 
@@ -162,7 +162,7 @@ Rotation is the `poseFromAngles` index-marker rotation (0° = towards the head, 
 - **Guideline:** LV and LA only: the LV inferior wall on the screen left, the anterior wall on the right, and the mitral valve. No right heart and no outflow tract.
 - **Slice:** LV and LA only, with the mitral valve between them and the posteromedial papillary muscle; the inferior wall on the screen left (the liver lies outside it there), the anterior wall on the right. No RV, RA, septum or aortic valve. Beyond the LA, at the edge of the sector, the model shows a pulmonary artery branch; the guideline does not list far-field structures for this view.
 - **Agreement:** Agrees.
-- **Must show:** Left ventricle (2676 mm²), Left ventricular wall (1607 mm²), Left atrium (1046 mm²), Anterior mitral leaflet (64 mm²), Posterior mitral leaflet (29 mm²)
+- **Must show:** Left ventricle (2676 mm²), Left ventricular wall (1607 mm²), Left atrium (1053 mm²), Anterior mitral leaflet (64 mm²), Posterior mitral leaflet (29 mm²)
 - **Must not cut:** Right ventricle, Right atrium, Tricuspid valve, Aortic valve, Interventricular septum
 - **Debug link:** `#x=85&y=16.5&z=-3&azimuth=-39.5&elevation=29.4&rotation=5.5&source=anatomy`
 
@@ -177,7 +177,7 @@ Rotation is the `poseFromAngles` index-marker rotation (0° = towards the head, 
 - **Guideline:** LV, LA, mitral valve, and the LV outflow tract with the aortic valve and root on the screen right: the parasternal long-axis seen from the apex (anteroseptal and inferolateral walls).
 - **Slice:** The PLAX seen from the apex: LV, LA, both mitral leaflets, and the LVOT with the aortic valve and root on the screen right; a strip of RV beside the anteroseptum. No RA or tricuspid valve.
 - **Agreement:** Agrees.
-- **Must show:** Left ventricle (2752 mm²), Left atrium (932 mm²), Aortic valve (36 mm²), Aorta (1663 mm²), Anterior mitral leaflet (45 mm²), Posterior mitral leaflet (32 mm²)
+- **Must show:** Left ventricle (2752 mm²), Left atrium (950 mm²), Aortic valve (36 mm²), Aorta (1663 mm²), Anterior mitral leaflet (45 mm²), Posterior mitral leaflet (32 mm²)
 - **Must not cut:** Right atrium, Tricuspid valve, Pulmonary valve
 - **Debug link:** `#x=85&y=16.5&z=-3&azimuth=-44.3&elevation=33.9&rotation=-43.5&source=anatomy`
 
@@ -192,7 +192,7 @@ Rotation is the `poseFromAngles` index-marker rotation (0° = towards the head, 
 - **Guideline:** Liver in the near field, then the RV, with the four chambers lying across the screen and the interatrial and interventricular septa nearly perpendicular to the beam.
 - **Slice:** Liver in the near field, then the RV, with the four chambers lying across the screen and the septa across the beam. The atria lie at the far edge of the 160 mm sector; real exams often use more depth for subcostal views.
 - **Agreement:** Agrees.
-- **Must show:** Liver (3176 mm²), Right ventricle (992 mm²), Right atrium (1728 mm²), Left ventricle (1152 mm²), Left atrium (370 mm²), Interventricular septum (405 mm²), Interatrial septum (149 mm²), Tricuspid valve (58 mm²)
+- **Must show:** Liver (3176 mm²), Right ventricle (992 mm²), Right atrium (1728 mm²), Left ventricle (1152 mm²), Left atrium (377 mm²), Interventricular septum (405 mm²), Interatrial septum (149 mm²), Tricuspid valve (58 mm²)
 - **Must not cut:** Pulmonary valve, Aortic valve
 - **Debug link:** `#x=-5&y=0.2&z=-60&azimuth=7&elevation=51.2&rotation=106.5&source=anatomy`
 

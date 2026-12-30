@@ -20,6 +20,8 @@ export interface PaintOptions {
    * outline, and its label drawn first, also when `labels` is off.
    */
   readonly highlight?: string | null;
+  /** Overlay colour of the highlight instead of the part's own (Q1: the part colour would give the answer away). */
+  readonly highlightColour?: string | undefined;
   /** Whether the highlighted part's label is drawn when `labels` is off (default true). Q1: the quiz highlights without naming. */
   readonly highlightLabel?: boolean;
 }
@@ -140,7 +142,7 @@ export function paintEcho(
   const hi = o.highlight ? items.find((p) => p.item.partId === o.highlight) : undefined;
   if (hi) {
     g.globalAlpha = HIGHLIGHT_ALPHA;
-    g.fillStyle = hi.item.colour;
+    g.fillStyle = o.highlightColour ?? hi.item.colour;
     g.fill(hi.path, 'evenodd');
     g.globalAlpha = 1;
     g.strokeStyle = '#fff';
@@ -164,6 +166,20 @@ export function paintEcho(
 
   if (o.labels) return paintLabels(g, layout, items, drawn, hi?.item.partId);
   return hi && o.highlightLabel !== false ? paintLabels(g, layout, [hi], drawn, hi.item.partId) : 0;
+}
+
+/** A plain notice in place of the image, for a pose that could not be sliced; one line per text, shrunk to fit the inset. */
+export function paintUnavailable(g: CanvasRenderingContext2D, w: number, h: number, lines: readonly string[]): void {
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = '#e8eaee';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const font = (px: number): string => `600 ${px}px system-ui, -apple-system, sans-serif`;
+  g.font = font(16);
+  const widest = Math.max(...lines.map((l) => g.measureText(l).width));
+  const px = Math.min(16, (16 * (w - 12)) / widest);
+  g.font = font(px);
+  lines.forEach((l, i) => g.fillText(l, w / 2, h / 2 + (i - (lines.length - 1) / 2) * px * 1.5));
 }
 
 const LABEL_PRIORITY: Readonly<Record<Shade, number>> = { blood: 0, bright: 1, tissue: 2, air: 3 };

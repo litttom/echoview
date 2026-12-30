@@ -8,6 +8,7 @@ import { buildHeartModel } from '../anatomy';
 import { nextHighlight, selectedView, viewButtons, type ViewButton } from './linking';
 import { quizData } from '../quiz';
 import { createQuizPanel, type QuizPanel } from './quiz';
+import { createNotesSheet } from './notes';
 
 /**
  * The phone-first app shell, laid out like AngioView: toggle rows on top, a
@@ -112,7 +113,10 @@ export function mountShell(root: HTMLElement): Shell {
     el('span', { class: 'hint' }, 'tap again to clear'),
   );
   const quizOpen = el('button', { type: 'button', id: 'quiz-open', 'aria-label': 'Start a quiz' }, 'Quiz');
-  const viewArea = el('div', { id: 'view-area' }, main, inset, caption, quizOpen);
+  const notes = createNotesSheet();
+  const notesOpen = el('button', { type: 'button', id: 'notes-open', 'aria-haspopup': 'dialog' }, "What's new");
+  notesOpen.addEventListener('click', () => notes.open());
+  const viewArea = el('div', { id: 'view-area' }, main, inset, caption, quizOpen, notesOpen);
 
   const echoView = mountEcho(controls.pose());
   const scene3d = mountScene(controls.pose());
@@ -148,6 +152,13 @@ export function mountShell(root: HTMLElement): Shell {
   };
   echoView.onPaint(syncLabels);
 
+  // Color: tissue tints and the highlight's part colour tell structures apart, so a quiz question is asked in grey.
+  let colourOn = true;
+  const syncColour = (): void => {
+    const asking = quizPhase === 'asking';
+    echoView.setOptions({ colour: colourOn && !asking, highlightColour: asking ? '#fff' : undefined });
+  };
+
   const setHighlight = (partId: string | null): void => {
     const info = partId ? scene3d.content?.info(partId) : undefined;
     highlighted = partId && (info || !scene3d.content) ? partId : null;
@@ -167,8 +178,9 @@ export function mountShell(root: HTMLElement): Shell {
       syncLabels();
     }
     if (name === 'color') {
-      echoView.setOptions({ colour: value === 'On' });
-      scene3d.setColour(value === 'On');
+      colourOn = value === 'On';
+      syncColour();
+      scene3d.setColour(colourOn);
     }
   });
 
@@ -228,7 +240,9 @@ export function mountShell(root: HTMLElement): Shell {
       quizPose = null;
       controls.setPreset(id);
       await echoView.settled();
-      quizPose = echoView.state().pose;
+      const shown = echoView.state();
+      quizPose = shown.pose;
+      return !shown.failed;
     },
     highlight(partId, named) {
       if (named) {
@@ -243,6 +257,7 @@ export function mountShell(root: HTMLElement): Shell {
       if (phase === 'off') delete root.dataset['quiz'];
       else root.dataset['quiz'] = phase;
       echoView.setOptions({ labels: phase === 'asking' ? false : labelsOn });
+      syncColour();
       if (phase === 'off') setHighlight(null);
       syncLabels();
     },
@@ -254,7 +269,7 @@ export function mountShell(root: HTMLElement): Shell {
 
   const footer = el('footer', { id: 'disclaimer', role: 'note' }, 'Educational aid only. Not for clinical use.');
 
-  root.replaceChildren(toggles, viewArea, controls.element, quiz.element, footer);
+  root.replaceChildren(toggles, viewArea, controls.element, quiz.element, footer, notes.element);
   return {
     mainContent: () => content,
     swap,

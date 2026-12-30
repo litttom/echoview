@@ -14,7 +14,11 @@
       "color": 1,
       "sessions": ["local_9b6c1ccf-de66-49b9-9d69-3be70892bfc2"]
     },
-    "probe": {"label": "Probe", "color": 2},
+    "probe": {
+      "label": "Probe",
+      "color": 2,
+      "sessions": ["local_12672e69-d7f6-4f84-b57e-46dbd64ae426"]
+    },
     "path": {
       "label": "Pathology",
       "color": 3,
@@ -222,9 +226,12 @@
       "track": "full",
       "area": ["src/core/", "src/anatomy/", "src/slice/", "src/scene/", "tests/"],
       "views": ["motion-budget"],
-      "notes": ["Waits only because F2 and F3 of the version 1 plan are editing the same files."],
+      "notes": [
+        "Waits only because F2 of the version 1 plan is editing the same files.",
+        "From P1 (docs/fusic-reference.md section 4): the state needs separate LV and RV contraction, each with a lengthwise part; septal shape with timing; IVC size separate from collapse; pleural depth by side."
+      ],
       "status": "blocked",
-      "blocked_by": ["Fix steps F2 and F3 of the version 1 plan (same files)"]
+      "blocked_by": ["Fix step F2 of the version 1 plan (same files)"]
     },
     "R2": {
       "title": "Normal beating heart",
@@ -279,7 +286,11 @@
       "what": "A FUSIC-accredited mentor and your sister read one page: the findings, signs and views the quiz will teach. Your sister also looks at the image mock-ups: what looks least like a real scan?",
       "done_when": "The mentor and she have confirmed or corrected the list, and she has said what matters most in the look.",
       "source": "Plan §3 G1",
-      "kind": "gate"
+      "kind": "gate",
+      "notes": [
+        "Both read https://github.com/litttom/echoview/blob/main/docs/fusic-reference.md (sections 1 to 3 and 12 questions with suggested answers, about ten minutes).",
+        "Your sister also looks at the mock-ups: https://claude.ai/artifact/6qgAap1dEW6xJ4yGXMn9m7 (share it with her from the Share menu)."
+      ]
     },
     "P2": {
       "title": "Pericardial and pleural effusion",
@@ -371,8 +382,8 @@
       "done_when": "All v1 tests pass unchanged; the shell reads and writes display state only through the module.",
       "source": "Plan §3 K2",
       "notes": ["Waits only because F3 of the version 1 plan is editing the same files."],
-      "status": "blocked",
-      "blocked_by": ["Fix step F3 of the version 1 plan (same files)"]
+      "status": "active",
+      "sessions": ["local_12672e69-d7f6-4f84-b57e-46dbd64ae426"]
     },
     "E1": {
       "title": "Study: what would look more real",
@@ -392,14 +403,15 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-30 22:33",
+  "updated": "2026-12-30 22:46",
   "hours": {
-    "updated": "2026-12-30 22:28",
+    "updated": "2026-12-30 22:47",
     "days": {
       "2026-12-30": {
-        "core": {"active": 0.16, "background": 0.03},
-        "real": {"active": 0.02, "background": 0.0},
-        "path": {"active": 0.02, "background": 0.0}
+        "core": {"active": 0.21, "background": 0.03},
+        "real": {"active": 0.12, "background": 0.0},
+        "probe": {"active": 0.01, "background": 0.0},
+        "path": {"active": 0.11, "background": 0.0}
       }
     }
   },
