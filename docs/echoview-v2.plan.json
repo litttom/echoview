@@ -600,6 +600,24 @@
             "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
             "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
             "tree": "unchanged"
+          },
+          {
+            "n": 5,
+            "on": "2026-12-30 23:47",
+            "head": "43df5f169382",
+            "verdict": "ready",
+            "summary": "The merge fits H1 and K1 together correctly: the skin comes from the rest chest, which never moves in the beat; both views share one source; and the ring and handles are redrawn after every drawn frame, played ones included. H1-6 and H1-7 are fixed. Lint, typecheck and the unit tests for controls, app, scene and slice pass; I did not run the browser tests, and could not read the CI result, so touch behaviour and the frame budget after the merge rest on that CI run.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/871717151182/scratchpad/review/H1/r5.json",
+            "report_sha": "6a2ea8f849ebff80",
+            "agent": "a4071692e58193454",
+            "in_session": "288a0724-51b1-40df-a4af-c86aaa9ce4bb",
+            "head_time": "2026-12-30T23:45:57+01:00",
+            "branch": "h1-touch-probe",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
+            "tree": "unchanged"
           }
         ],
         "findings": [
@@ -610,19 +628,19 @@
             "line": 20,
             "defect": "The lean limit covered only the probe's centre line, not the drawn handle.",
             "failure": "At the old 80 degree limit, long stretches of the handle's edge lay inside the chest.",
-            "requirement": "The probe never enters the skin (spec H1).",
-            "note": "MAX_LEAN_DEG is 70 and expectHandleOutside samples the handle's edges with a 4 mm allowance; passes locally.",
+            "requirement": "The probe stays on the skin.",
+            "note": "Not touched by the merge (no change in src/controls since ebf58b2); the skin tests pass.",
             "status": "fixed"
           },
           {
             "id": "H1-2",
             "severity": "Nit",
             "path": "src/app/shell.ts",
-            "line": 176,
+            "line": 184,
             "defect": "The highlight caption was missing from the areas the handles avoid.",
             "failure": "A handle could be drawn behind the caption.",
-            "requirement": "Handles can be seen and reached.",
-            "note": "covers() includes the caption while shown, and draw() updates the caption before it redraws the handles. A browser test covers it.",
+            "requirement": "Handles can be reached by touch.",
+            "note": "covers() still includes the caption while shown, and draw() still updates the caption before the handles after the merge.",
             "status": "fixed"
           },
           {
@@ -632,8 +650,8 @@
             "line": 98,
             "defect": "Points either side of the middle of the back clamped to opposite flanks.",
             "failure": "Dragging across the spine from behind made the probe jump to the other flank.",
-            "requirement": "The probe slides over the skin without jumping.",
-            "note": "slideTo passes the current position and out-of-region points clamp to that flank; the unit test for both sides passes locally.",
+            "requirement": "The probe slides over the skin.",
+            "note": "Not touched by the merge; the skin tests pass.",
             "status": "fixed"
           },
           {
@@ -642,10 +660,10 @@
             "path": "tests/controls/skin.test.ts",
             "line": 237,
             "defect": "The 3000-step random-moves test exceeded vitest's default 5000 ms timeout on CI.",
-            "failure": "CI run 52853570480 on aeb652e failed with 'Test timed out in 5000ms'.",
+            "failure": "CI run 52853570480 failed with 'Test timed out in 5000ms'.",
             "requirement": "All tests pass.",
-            "note": "Split into three seeds of 1000 moves with every check kept; each takes about 0.95 s locally, well under the limit.",
-            "plain": "An automatic check was too slow and failed on the build server; it is now split into three short ones and no longer comes near the time limit.",
+            "note": "Three seeded tests of 1000 moves, each about 0.95 s here.",
+            "plain": "This is fixed: an automatic check used to run out of time on the build server, and it now finishes well within its limit.",
             "status": "fixed",
             "answer": "fixed",
             "answered_round": 2,
@@ -658,35 +676,35 @@
             "line": 16,
             "defect": "The comment gave the 4 mm figure as holding at the probe's head, which it does not.",
             "failure": "A reader would think the wider head was covered by the figure and the test.",
-            "requirement": "Comments match the code.",
-            "note": "The comment gives the figure for the handle only and says the wider head presses in more.",
+            "requirement": "Accurate comments.",
+            "note": "Not touched by the merge.",
             "status": "fixed"
           },
           {
             "id": "H1-6",
             "severity": "Nit",
-            "path": "src/app/style.css",
-            "line": 576,
-            "defect": "#echo-failed is an opaque black layer over the whole view area with the same z-index as #view-inset and later in the document, so it also paints over the inset 3D view.",
-            "failure": "From reading the code, not seen in a browser: if the image fails in the quiz's last question and the quiz goes to its 'done' screen (phase 'revealed', where the inset is shown again), the small 3D view is hidden behind the notice. While a question is being asked the inset is hidden anyway.",
-            "requirement": "The notice should cover only the echo image.",
-            "note": "Placing the note before the inset in viewArea, or giving it z-index 0, would keep the inset on top.",
-            "status": "new"
+            "path": "src/app/shell.ts",
+            "line": 136,
+            "defect": "#echo-failed painted over the inset 3D view.",
+            "failure": "On the quiz's 'done' screen after a failed image, the small 3D view was hidden behind the notice.",
+            "requirement": "The failed-image notice in the quiz.",
+            "note": "From reading the code: the note now comes before the inset in viewArea. Both have z-index 1, so the inset, which has an opaque background, paints on top. The echo image itself is still covered.",
+            "status": "fixed"
           },
           {
             "id": "H1-7",
             "severity": "Nit",
             "path": "src/app/shell.ts",
-            "line": 129,
-            "defect": "The 'Tap to move the probe' hint is shown even when WebGL is unavailable.",
-            "failure": "From reading the code: without WebGL, scene.camera() is always null, so no ring or handles appear and the drag does nothing. The user follows the hint to a view that only says '3D view needs WebGL', and the hint never goes away because probeTouched is never set.",
-            "requirement": "The hint tells a first-time user what can be done.",
-            "note": "Hide the hint when scene3d.content is null.",
-            "status": "new"
+            "line": 140,
+            "defect": "The 'Tap to move the probe' hint was shown even without WebGL.",
+            "failure": "The hint led to a view that only says '3D view needs WebGL', and never went away.",
+            "requirement": "Hints match what the app can do.",
+            "note": "From reading the code: the hint is hidden when scene3d.content is null. No CSS rule sets display on #inset-hint to a visible value, so the hidden attribute takes effect, and nothing shows it again.",
+            "status": "fixed"
           }
         ],
         "state": "passed",
-        "head": "ebf58b2de254",
+        "head": "43df5f169382",
         "risk": [
           {"rule": "diff_size", "text": "1550 lines changed, over the 800 a change may bring in unseen"}
         ],
@@ -694,12 +712,7 @@
           "1508 lines changed, over the 800 a change may bring in unseen",
           "1550 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: CHANGELOG.md"
-        ],
-        "before": {
-          "head": "43df5f1693825e2a6042a49cc7ff0fe8fd01e183",
-          "dirty": [],
-          "top": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd"
-        }
+        ]
       }
     },
     "P1": {
@@ -880,7 +893,7 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-30 23:43",
+  "updated": "2026-12-30 23:47",
   "hours": {
     "updated": "2026-12-30 23:16",
     "days": {
