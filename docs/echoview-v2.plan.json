@@ -7,7 +7,11 @@
     "core": {
       "label": "Coordination and integration",
       "color": 0,
-      "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9", "local_b755e4e6-8192-443d-874c-0fea9409163a"]
+      "sessions": [
+        "local_cf50fa50-3622-4257-a251-e3c367daa9b9",
+        "local_b755e4e6-8192-443d-874c-0fea9409163a",
+        "local_4912a2f8-5c83-44c9-b609-1bcab43cc483"
+      ]
     },
     "real": {
       "label": "Realism",
@@ -26,7 +30,12 @@
     "path": {
       "label": "Pathology",
       "color": 3,
-      "sessions": ["local_c2e516ee-768e-4fc7-bf15-d911ee2acb0a", "local_88ca6f29-acf1-46a6-b192-e2294a004b69"]
+      "sessions": [
+        "local_c2e516ee-768e-4fc7-bf15-d911ee2acb0a",
+        "local_88ca6f29-acf1-46a6-b192-e2294a004b69",
+        "local_e4734d31-5474-4f54-9e1e-64a7fc9baf32",
+        "local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392"
+      ]
     }
   },
   "head": ["AR1", "K1"],
@@ -852,7 +861,8 @@
       "source": "Plan §3 P3",
       "track": "full",
       "area": ["src/pathology/", "src/anatomy/", "tests/"],
-      "views": ["pathology-coverage"]
+      "views": ["pathology-coverage"],
+      "sessions": ["local_e4734d31-5474-4f54-9e1e-64a7fc9baf32"]
     },
     "P4": {
       "title": "Case quiz: find the views, name the finding",
@@ -866,7 +876,8 @@
       "notes": [
         "Until F1 is done the quiz says on screen that its content has not been checked by an accredited trainer yet.",
         "From H1: the probe is out of reach during any quiz. Change probeInReach in src/app/display.ts and the quiz CSS that hides the controls and inset. Read the pose from controls.pose()."
-      ]
+      ],
+      "sessions": ["local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392"]
     },
     "M1": {
       "title": "Join everything",
@@ -877,7 +888,8 @@
       "source": "Plan §3 M1",
       "track": "standard",
       "area": ["src/", "tests/"],
-      "views": ["motion-budget"]
+      "views": ["motion-budget"],
+      "sessions": ["local_4912a2f8-5c83-44c9-b609-1bcab43cc483"]
     },
     "G2": {
       "title": "A FUSIC mentor checks the pathology teaching",
@@ -988,13 +1000,18 @@
   "asana": {"ticket": null, "notified": "2026-12-30"},
   "updated": "2026-12-31 00:04",
   "hours": {
-    "updated": "2026-12-30 23:59",
+    "updated": "2026-12-31 00:06",
     "days": {
       "2026-12-30": {
         "core": {"active": 0.86, "background": 0.46},
-        "real": {"active": 0.59, "background": 0.45},
+        "real": {"active": 0.59, "background": 0.47},
         "probe": {"active": 0.42, "background": 0.64},
         "path": {"active": 0.11, "background": 0.0}
+      },
+      "2026-12-31": {
+        "core": {"active": 0.05, "background": 0.0},
+        "real": {"active": 0.04, "background": 0.07},
+        "path": {"active": 0.02, "background": 0.0}
       }
     }
   },
