@@ -1768,12 +1768,55 @@
       "done_when": "Each flaw has a test or a check that fails without its fix; CHANGELOG.md exists and the app shows it as 'What's new'; CI green.",
       "source": "Plan §3 F3",
       "status": "active",
-      "sessions": ["local_5a5bd604-9cd9-43ec-9286-0b6b718ad34c"]
+      "sessions": ["local_5a5bd604-9cd9-43ec-9286-0b6b718ad34c"],
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-30 22:39",
+            "head": "d9e71bedc686",
+            "verdict": "ready",
+            "summary": "All the listed flaws are fixed and each has a test or check aimed at it (judged by reading them; I did not revert the fixes to watch them fail). Lint, typecheck and 405 unit tests pass locally, and CI on d9e71be is green, including 48 browser tests at 390x844. Measured on the real model, tap tolerance is 0 to 1 mm for chambers and 2.5 to 3 mm for valve leaflets, at most 18 ms per tap on this Mac. One Nit.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/128524471421/scratchpad/review/F3/r1.json",
+            "report_sha": "6e22837c017b10bb",
+            "agent": "ac1f20ac55c1312d2",
+            "in_session": "7d679f85-f083-4b6a-a16a-ebcda9727450",
+            "head_time": "2026-12-30T22:35:31+01:00",
+            "branch": "claude/trusting-hodgkin-8952f1",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "R1-1",
+            "severity": "Nit",
+            "path": "src/app/quiz.ts",
+            "line": 180,
+            "defect": "finish() shows 'Every answer right.' whenever no view is weak, which now includes a quiz where every question was skipped because its image could not be drawn.",
+            "failure": "If slicing fails for every question (for example the model cannot be built), the end screen reads 'Quiz done: 0 of 0' with 'Every answer right.' Before this change a question could not be skipped, so asked was never 0 here.",
+            "requirement": "F3: a failed slice is reported plainly and its question does not count.",
+            "note": "Use a different line when score.asked is 0. Only reachable when every slice in the deck fails.",
+            "status": "new"
+          }
+        ],
+        "state": "risk",
+        "head": "d9e71bedc686",
+        "risk": [
+          {"rule": "risky_path", "text": "changes .github/workflows/pages.yml under risky paths (.github/**)"},
+          {"rule": "risky_path", "text": "changes package.json under risky paths (**/package.json)"},
+          {"rule": "diff_size", "text": "852 lines changed, over the 800 a change may bring in unseen"},
+          {"rule": "outside_area", "text": "changes files outside the step's area: CHANGELOG.md, package.json, vitest.config.ts"}
+        ]
+      }
     }
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-30 22:26",
+  "updated": "2026-12-30 22:39",
   "hours": {
     "updated": "2026-12-30 22:28",
     "days": {
