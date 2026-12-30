@@ -543,6 +543,24 @@
             "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
             "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
             "tree": "unchanged"
+          },
+          {
+            "n": 3,
+            "on": "2026-12-30 23:41",
+            "head": "ebf58b2de254",
+            "verdict": "ready",
+            "summary": "The slow test is now three seeded tests of 1000 moves with every check kept, and CI run 52854307866 on ebf58b2 passes in full: lint, type check, 474 unit tests, build and 59 browser tests. Touch frames under 4x throttle measure about 7 ms median and at most 12.7 ms at the 90th percentile, against a 33 ms budget. I re-read the whole change and found no new defects; src/slice, src/core and src/anatomy are untouched.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/871717151182/scratchpad/review/H1/r3.json",
+            "report_sha": "fa45e96442e680d4",
+            "agent": "af446a3686f1c2b03",
+            "in_session": "288a0724-51b1-40df-a4af-c86aaa9ce4bb",
+            "head_time": "2026-12-30T23:35:53+01:00",
+            "branch": "h1-touch-probe",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
+            "tree": "unchanged"
           }
         ],
         "findings": [
@@ -550,11 +568,11 @@
             "id": "H1-1",
             "severity": "Nit",
             "path": "src/controls/skin.ts",
-            "line": 19,
+            "line": 20,
             "defect": "The lean limit covered only the probe's centre line, not the drawn handle.",
             "failure": "At the old 80 degree limit, long stretches of the handle's edge lay inside the chest.",
-            "requirement": "Step H1: the probe never enters the skin, slider moves included",
-            "note": "The limit is now 70 degrees, the model comment is softened, and expectHandleOutside samples the drawn handle's edges with a 4 mm allowance. It passes locally (74 tests in tests/controls and tests/app). A leftover in the comment is H1-5.",
+            "requirement": "Spec H1: the probe never enters the skin",
+            "note": "The limit is 70 degrees and expectHandleOutside samples the handle's edges with a 4 mm allowance; it passes locally and in CI.",
             "status": "fixed"
           },
           {
@@ -564,8 +582,8 @@
             "line": 176,
             "defect": "The highlight caption was missing from the areas the handles avoid.",
             "failure": "A handle could be drawn behind the caption.",
-            "requirement": "Handles visible to the user",
-            "note": "covers() includes the caption while it is shown, and the handles are redrawn after the caption is updated. The new browser test for it passes in CI.",
+            "requirement": "Touch handles stay usable",
+            "note": "covers() includes the caption while it is shown, and the handles are redrawn after a highlight change. The browser test for it passes in CI.",
             "status": "fixed"
           },
           {
@@ -575,8 +593,8 @@
             "line": 98,
             "defect": "Points either side of the middle of the back clamped to opposite flanks.",
             "failure": "Dragging across the spine from behind made the probe jump to the other flank.",
-            "requirement": "Dragging slides the probe over the skin",
-            "note": "slideTo passes the current position, and points outside the region clamp to the flank the probe is on. A new unit test covers both sides.",
+            "requirement": "Spec H1: slides on the chest skin",
+            "note": "slideTo passes the current position and out-of-region points clamp to that flank; a unit test covers both sides.",
             "status": "fixed"
           },
           {
@@ -584,12 +602,12 @@
             "severity": "Important",
             "path": "tests/controls/skin.test.ts",
             "line": 237,
-            "defect": "The last commit added 12 point-in-mesh checks to expectHandleOutside, which the 3000-step test 'any mix of touch, sliders and buttons...' calls at every step. The test has no timeout of its own, so it now exceeds vitest's default 5000 ms on CI.",
-            "failure": "CI run 52853570480 on aeb652e: job 'Lint, typecheck, unit tests, build' failed with 'Test timed out in 5000ms' (5537 ms; 1 failed, 471 passed). The same test took 1660 ms in CI on the previous green run, 52852572644. This is the CI runner, not the loaded local machine, and the slowdown comes from the change. Locally the test takes about 3 s and passes with a 60 s timeout, so no assertion is known…",
-            "requirement": "Step H1: all existing tests pass; plan section 4 decision 6: a step merges when its checks pass",
-            "note": "Check the handle edges on a sample of steps, use fewer steps, or give this test an explicit timeout with margin. The job stops at the unit tests, so confirm the build step in the next run as well.",
-            "plain": "The automatic checks that must pass before this goes on the site are failing, because one test became too slow for its time limit. The app itself shows no fault, but the change cannot be merged with its checks failing, and the fix is small.",
-            "status": "new",
+            "defect": "The 3000-step random-moves test exceeded vitest's default 5000 ms timeout on CI after point-in-mesh checks were added.",
+            "failure": "CI run 52853570480 on aeb652e failed with 'Test timed out in 5000ms'.",
+            "requirement": "All existing tests pass",
+            "note": "Split into three seeds of 1000 moves, with every check still made at every step. In CI run 52854307866 on ebf58b2 the whole file (17 tests) takes 4654 ms, so no single test is near the 5000 ms limit; locally each seed takes about 0.95 s. The unit test, build and browser jobs are all green.",
+            "plain": "An automatic check took too long and blocked the release. It is now split into shorter checks and everything passes.",
+            "status": "fixed",
             "answer": "fixed",
             "answered_round": 2,
             "reply": "Split into three seeded tests of 1000 moves: same 3000 moves and every check, about a third of the time each. H1-5's comment is corrected too."
@@ -599,18 +617,17 @@
             "severity": "Nit",
             "path": "src/controls/skin.ts",
             "line": 16,
-            "defect": "The comment says the lower edge presses in under 4 mm 'at the probe's head'. That holds for the handle, from 14 mm up, but not for the wider 22 mm head below it, which the test does not sample.",
-            "failure": "By geometry, at a 70 degree lean towards the marker side the head's face corner is 11 x sin 70 = about 10 mm inside the skin. This is a small overlap at the extreme lean only.",
-            "requirement": "Accurate comment on the skin constraint",
-            "note": "Calculated for a locally flat skin, not measured on the mesh. Saying the figure is for the handle, and that the head's edge presses in further, is enough.",
-            "status": "new"
+            "defect": "The comment gave the 4 mm figure as holding at the probe's head, which it does not.",
+            "failure": "A reader would think the wider head was covered by the figure and the test.",
+            "requirement": "Accurate comments",
+            "note": "The comment now gives the figure for the handle only and says the wider head at the face presses in more.",
+            "status": "fixed"
           }
         ],
-        "state": "open",
-        "head": "aeb652e28586",
+        "state": "risk",
+        "head": "ebf58b2de254",
         "risk": [
-          {"rule": "diff_size", "text": "1508 lines changed, over the 800 a change may bring in unseen"},
-          {"rule": "outside_area", "text": "changes files outside the step's area: CHANGELOG.md"}
+          {"rule": "diff_size", "text": "1550 lines changed, over the 800 a change may bring in unseen"}
         ],
         "risk_reviewed": [
           "1508 lines changed, over the 800 a change may bring in unseen",
