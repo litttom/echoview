@@ -382,7 +382,7 @@
       "done_when": "All v1 tests pass unchanged; the shell reads and writes display state only through the module.",
       "source": "Plan §3 K2",
       "notes": ["Waits only because F3 of the version 1 plan is editing the same files."],
-      "status": "active",
+      "status": "done",
       "sessions": ["local_12672e69-d7f6-4f84-b57e-46dbd64ae426"],
       "review": {
         "rounds": [
@@ -408,7 +408,9 @@
         "findings": [],
         "state": "passed",
         "head": "729e1e17aef1"
-      }
+      },
+      "outcome": "The shell's display state is one small module, src/app/display.ts; nothing changes on screen.",
+      "outcome_detail": "Merged to main (abdea56; branch k2-display-state, 729e1e1). createDisplay() holds labels, colour, highlight, lit view, main view and quiz phase, with setters and onChange(state, before); echoOptions() and namedHighlight() derive what is painted. mountShell has one draw listener; input only calls setters. New state = a field, a setter and a line in draw. The probe pose stays in ProbeControlModel; view only says which button is lit. No existing test changed; 420 unit tests (15 new) and all 48 browser tests pass. Review: 1 round, no findings."
     },
     "E1": {
       "title": "Study: what would look more real",
