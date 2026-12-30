@@ -52,6 +52,11 @@ const slide = (t: number): number => (t < 0 ? smoothstep(ROOF_T, -6, t) : 1 - sh
 const squeeze = (t: number): number => smoothstep(-14, 18, t);
 /** 1 on the LV, 0 from `REACH_MM` outside it. */
 const near = (outside: number): number => 1 - smoothstep(0, REACH_MM, outside);
+/** As `near`, for the lengthwise slide in direction θ: the outflow tract and the pulmonary valve, in front of the aortic root, are held by the great vessels. */
+const OUTFLOW = 0.7;
+const OUTFLOW_REACH_MM = 30;
+const nearAlong = (outside: number, th: number): number =>
+  1 - smoothstep(0, REACH_MM + (OUTFLOW_REACH_MM - REACH_MM) * (1 - smoothstep(0.35, 1, Math.abs(th - OUTFLOW))), outside);
 
 /** Cardiac phases at which the valves have closed or start to open: between them all four are shut and no volume changes. */
 export const EJECTION_START = 0.05;
@@ -112,14 +117,15 @@ function lvMotion(inward: number, travel: number): Motion {
       const a = dot(d, u) - ca;
       const b = dot(d, v) - cb;
       const r = Math.hypot(a, b);
-      const s = section(t, Math.atan2(b, a));
+      const th = Math.atan2(b, a);
+      const s = section(t, th);
       const outside = Math.max(0, r - s.epi);
       if (outside >= REACH_MM) return p;
       const rTo =
         r <= s.endo ? s.k * r
         : r <= s.epi ? Math.sqrt(s.endoTo * s.endoTo + (r * r - s.endo * s.endo) / s.thin)
         : r + (s.epiTo - s.epi) * near(outside);
-      const tTo = t + travel * slide(t) * near(outside);
+      const tTo = t + travel * slide(t) * nearAlong(outside, th);
       if (tTo === t && rTo === r) return p;
       const k = r > 0 ? rTo / r : 1;
       return point(tTo, ca + a * k, cb + b * k);
@@ -135,7 +141,8 @@ function lvMotion(inward: number, travel: number): Motion {
         const a = qa - ca;
         const b = qb - cb;
         const rTo = Math.hypot(a, b);
-        const s = section(t, Math.atan2(b, a));
+        const th = Math.atan2(b, a);
+        const s = section(t, th);
         let r: number;
         if (rTo <= s.endoTo) r = rTo / s.k;
         else if (rTo <= s.epiTo) r = Math.sqrt(s.endo * s.endo + s.thin * (rTo * rTo - s.endoTo * s.endoTo));
@@ -144,7 +151,7 @@ function lvMotion(inward: number, travel: number): Motion {
           for (let i = 0; i < 12; i++) r = rTo - (s.epiTo - s.epi) * near(Math.max(0, r - s.epi));
         }
         const k = rTo > 0 ? r / rTo : 1;
-        return { a: ca + a * k, b: cb + b * k, miss: t + travel * slide(t) * near(Math.max(0, r - s.epi)) - tTo };
+        return { a: ca + a * k, b: cb + b * k, miss: t + travel * slide(t) * nearAlong(Math.max(0, r - s.epi), th) - tTo };
       };
       // the tissue came from at most `travel` nearer the base: close in on it from both ends
       let lo = tTo - travel;
@@ -172,18 +179,20 @@ function lvMotion(inward: number, travel: number): Motion {
 }
 
 /** Normal loss of the RV's depth (free wall to septum) and travel of its free-wall ring beyond what the LV gives it, mm. */
-const RV_INWARD = 0.37;
+const RV_INWARD = 0.4;
 const RV_LENGTHWISE_MM = 16;
 const RV_WALL_MM = 4;
 /** Its shortening: from the tricuspid ring to its apex; the ring's plane itself moves as one. */
 const RV_RING_T = 7;
 const RV_APEX_T = 72;
-/** The slide grows from the septum, which goes with the LV, to the free wall, and is gone this far out, mm. */
+/** The slide grows from the septum, which goes with the LV, to the free wall, and fades over this length outside it, mm. */
 const RV_SLIDE_FULL = 24;
-const RV_SLIDE_OUT: readonly [number, number] = [36, 72];
-/** Beside the crescent the RV moves nothing: directions (radians) up to which it does in full, and where it stops. */
-const RV_MIDDLE = -0.45;
-const RV_BESIDE: readonly [number, number] = [0.8, 1.9];
+const RV_SLIDE_OUT = 36;
+/** The slide ends here outside the LV: far out at the ring, and before the skin further down. */
+const rvSlideEnd = (t: number): number => 72 - 24 * smoothstep(12, 45, t);
+/** The free wall by the tricuspid ring slides most, the outflow tract hardly: radians from the middle up to which it does in full, and where it stops. */
+const RV_MIDDLE = -0.7;
+const RV_BESIDE: readonly [number, number] = [0.5, 1.4];
 
 /** Share of the ring's travel along the RV: 1 at the ring, 0 at the apex and at the atrial roof. */
 const rvSlide = (t: number): number => (t < RV_RING_T ? smoothstep(ROOF_T, 2, t) : 1 - rvShortening(t));
@@ -200,7 +209,7 @@ const rvBeside = (th: number): number => {
   return 1 - smoothstep(...RV_BESIDE, off);
 };
 /** The RV narrows below its ring; the ring itself a little, the atrium not. */
-const rvSqueeze = (t: number): number => smoothstep(-12, 20, t);
+const rvSqueeze = (t: number): number => smoothstep(-7, 24, t);
 
 /** The RV: `size` = its depth at rest, 1 = normal, `inward` = share of that depth lost, `travel` = of the free-wall ring, mm. */
 function rvMotion(size: number, inward: number, travel: number): Motion {
@@ -214,8 +223,8 @@ function rvMotion(size: number, inward: number, travel: number): Motion {
     const dTo =
       d <= free ? d * k
       : d <= free + wall ? free * k + (d - free) * thick
-      : d + shift * (1 - smoothstep(0, Math.max(40, 2.2 * shift), d - free - wall));
-    const g = smoothstep(0, RV_SLIDE_FULL, d) * (1 - smoothstep(...RV_SLIDE_OUT, d));
+      : d + shift * (1 - smoothstep(0, Math.max(24, 2.2 * shift), d - free - wall));
+    const g = smoothstep(0, RV_SLIDE_FULL, d) * (1 - smoothstep(rvSlideEnd(t) - RV_SLIDE_OUT, rvSlideEnd(t), d));
     return [t + travel * rvSlide(t) * g * rvBeside(th), dTo];
   };
   /** Chart coordinates: t, distance outside the LV, direction. */

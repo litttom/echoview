@@ -17,7 +17,7 @@ import { EJECTION_START, FILLING_START, tissueMotion } from './motion';
  */
 export function avOpening(cardiac: number): number {
   if (cardiac < FILLING_START) return 1 - smoothstep(0, 0.04, cardiac);
-  return smoothstep(FILLING_START, 0.49, cardiac) - 0.4 * (smoothstep(0.58, 0.7, cardiac) - smoothstep(0.78, 0.86, cardiac));
+  return 0.9 * smoothstep(FILLING_START, 0.49, cardiac) - 0.35 * smoothstep(0.58, 0.7, cardiac) + 0.45 * smoothstep(0.78, 0.9, cardiac);
 }
 
 /** How open the aortic and pulmonary valves are: only while the ventricles eject. */
@@ -28,8 +28,8 @@ export function semilunarOpening(cardiac: number): number {
 const openingAt = (id: ValveId, cardiac: number): number => (id === 'aortic-valve' || id === 'pulmonary-valve' ? semilunarOpening : avOpening)(cardiac);
 
 /** Room left between a papillary muscle and the endocardium, mm; it shortens and thickens by these shares when the LV shortens as normal. */
-const PAPILLARY_GAP = 0.7;
-const PAPILLARY_SHORTER = 0.2;
+const PAPILLARY_GAP = 0.4;
+const PAPILLARY_SHORTER = 0.12;
 
 /**
  * A papillary muscle's mesh in rest-tissue coordinates such that `tissueMotion`

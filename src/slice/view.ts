@@ -1,6 +1,7 @@
-import { DEFAULT_SECTOR, planeFromPose, planeToScreen, screenToPlane, type HeartState, type PlanePoint, type ProbePose, type SectorSettings, type Vec3 } from '../core';
+import { DEFAULT_SECTOR, END_DIASTOLE, END_SYSTOLE, isInSector, planeFromPose, planeToScreen, screenToPlane, type HeartState, type PlanePoint, type ProbePose, type SectorSettings, type Vec3 } from '../core';
 import type { Slice, SliceRegion } from './geometry';
 import { echoDrawList, echoLayout, pickEcho, type EchoItem, type EchoLayout } from './image';
+import { labelPlaces } from './labels';
 import { labelOrder, paintEcho, paintUnavailable, prepareItems, type PaintOptions, type PreparedItem } from './paint';
 import type { Shade } from './shading';
 import { createSlicer, type LoopRequest } from './slicer';
@@ -139,11 +140,15 @@ export function mountEcho(
     readonly since: number;
     /** Slices so far, by loop state. */
     readonly slices: Map<number, Slice>;
+    /** Where each structure is named; a loop has one place for all its phases. */
+    places: ReadonlyMap<string, PlanePoint>;
     buildMs: number;
   }
   let pose = initialPose;
   let states: readonly HeartState[] | null = null;
   let at = 0;
+  /** The loop states nearest end-diastole and end-systole: they settle where the names stand. */
+  let ends: readonly [number, number] = [0, 0];
   let whole = { buildMs: 0, wallMs: 0 };
   let shown: { slice: Slice; frame: number; of: Asked } | null = null;
   const requested = new Map<number, Asked>();
@@ -164,7 +169,7 @@ export function mountEcho(
     readonly items: EchoItem[];
     readonly prepared: PreparedItem[];
   }
-  const drawings = new WeakMap<Slice, Drawing>();
+  let drawings = new WeakMap<Slice, Drawing>();
   // the beats of a loop share every region that breathing leaves alone, and its path
   const paths = new WeakMap<SliceRegion, { w: number; h: number; drawn: PreparedItem }>();
   const prepare = (slice: Slice, layout: EchoLayout, w: number, h: number): PreparedItem[] =>
@@ -196,6 +201,14 @@ export function mountEcho(
       sliceMs = r.ms;
       req.slices.set(r.frame, r.slice);
       req.buildMs += r.ms;
+      if (req.looping) {
+        const [diastole, systole] = ends.map((i) => req.slices.get(i));
+        if (diastole && systole && ends.includes(r.frame)) {
+          req.places = labelPlaces(diastole, systole);
+          drawings = new WeakMap();
+          request();
+        } else if (req.places.size === 0) req.places = new Map(r.slice.regions.map((x) => [x.partId, x.anchor]));
+      }
       if (states && req.slices.size === states.length) whole = { buildMs: req.buildMs, wallMs: performance.now() - req.since };
       // a new pose shows its first slice; its later ones wait for their turn
       if (shown?.of === req && r.frame !== at) return;
@@ -223,7 +236,10 @@ export function mountEcho(
     let c = drawings.get(slice);
     if (!c || c.w !== w || c.h !== h) {
       const layout = echoLayout({ width: w, height: h }, of.sector);
-      const prepared = prepare(slice, layout, w, h);
+      const prepared = prepare(slice, layout, w, h).map((p) => {
+        const place = of.places.get(p.item.partId);
+        return place ? { ...p, item: { ...p.item, anchor: planeToScreen(place, layout), inSector: isInSector(place, of.sector) } } : p;
+      });
       c = { slice, w, h, layout, items: prepared.map((p) => p.item), prepared };
       drawings.set(slice, c);
     }
@@ -269,9 +285,9 @@ export function mountEcho(
   const setPose = (p: ProbePose, s: SectorSettings = sector): void => {
     pose = p;
     sector = s;
-    const loop: LoopRequest | undefined = states ? { states, at } : undefined;
+    const loop: LoopRequest | undefined = states ? { states, at, soon: ends } : undefined;
     const seq = slicer.request(planeFromPose(p), loop);
-    requested.set(seq, { pose: p, sector: s, looping: loop !== undefined, since: performance.now(), slices: new Map(), buildMs: 0 });
+    requested.set(seq, { pose: p, sector: s, looping: loop !== undefined, since: performance.now(), slices: new Map(), places: new Map(), buildMs: 0 });
   };
   setPose(initialPose);
 
@@ -289,6 +305,8 @@ export function mountEcho(
       if (next === states) return;
       states = next && next.length > 0 ? next : null;
       at = 0;
+      const nearest = (phase: number): number => (states ?? []).reduce((best, s, i, all) => (Math.abs(s.cardiac - phase) < Math.abs(all[best]!.cardiac - phase) ? i : best), 0);
+      ends = [nearest(END_DIASTOLE), nearest(END_SYSTOLE)];
       whole = { buildMs: 0, wallMs: 0 };
       setPose(pose);
     },
@@ -333,7 +351,7 @@ export function mountEcho(
       return labelOrder(c.items, options.highlight).flatMap((item) => {
         const r = c.slice.regions.find((x) => x.partId === item.partId);
         if (!r) return [];
-        const { lateral: a, depth: b } = r.anchor;
+        const { lateral: a, depth: b } = shown?.of.places.get(r.partId) ?? r.anchor;
         const point: Vec3 = [o[0] + a * l[0] + b * d[0], o[1] + a * l[1] + b * d[1], o[2] + a * l[2] + b * d[2]];
         return [{ partId: r.partId, label: r.label, colour: r.colour, point }];
       });

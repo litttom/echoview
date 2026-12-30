@@ -373,7 +373,7 @@ function avLeaflet(l: AvLeaflet, k: number): PartMesh {
   return sheet(
     (a, b) => {
       const th = ((from + (to - from) * a) * Math.PI) / 180;
-      const hinge = l.outline(th) - 1.3;
+      const hinge = l.outline(th) - 1.3 - 0.6 * Math.min(1, 6 * (1 - k)); // clear of the wall as it turns
       const h = offset(l.orifice, th, hinge);
       const m = l.meets(h);
       const across = Math.hypot(m[0] - h[0], m[1] - h[1]);

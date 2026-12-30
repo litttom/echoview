@@ -1,5 +1,5 @@
-import type { HeartState, PlanePoint, ScanPlane } from '../core';
-import type { Slice, SliceRegion } from './geometry';
+import type { HeartState, ScanPlane } from '../core';
+import type { Slice } from './geometry';
 import type { SliceFailure, SliceReply, SliceResponse } from './reply';
 import type { HeartSource } from './source';
 
@@ -14,14 +14,15 @@ import type { HeartSource } from './source';
  *
  * A loop lasts a breath, several beats (R2). Its first beat is cut whole; of
  * the others only what breathing moves is sent, and the rest is shared with the
- * same phase of the first. Labels stay put while the heart moves under them:
- * each structure keeps the label place of its first slice at the pose.
+ * same phase of the first.
  */
 
 /** The states of a loop and the index of the one to show first. */
 export interface LoopRequest {
   readonly states: readonly HeartState[];
   readonly at: number;
+  /** Phases wanted right after it, before the others. */
+  readonly soon?: readonly number[];
 }
 /** A slice, its request's number and its place in the loop (0 without a loop). */
 export interface LoopSlice extends Omit<SliceResponse, 'order'> {
@@ -53,18 +54,21 @@ interface Job {
   answered: number;
   /** One whole slice of each cardiac phase, with its state. */
   readonly whole: Map<number, { readonly state: HeartState; readonly slice: Slice }>;
-  readonly anchors: Map<string, PlanePoint>;
+  /** The phases in the order they are asked for. */
+  readonly order: readonly number[];
 }
 
-/** The whole slice for a reply: what it leaves out is as in `like`, and labels are where `anchors` has them. */
-function complete({ slice, order }: SliceResponse, like: Slice | undefined, anchors: Map<string, PlanePoint>): Slice {
-  const steady = (r: SliceRegion): SliceRegion => {
-    const at = anchors.get(r.partId);
-    if (!at) anchors.set(r.partId, r.anchor);
-    return at ? { ...r, anchor: at } : r;
-  };
-  const sent = new Map(slice.regions.map((r) => [r.partId, steady(r)]));
-  if (!order || !like) return { ...slice, regions: [...sent.values()] };
+/** The phase to show now, those wanted soon, then the others in playing order. */
+function inOrder(loop: LoopRequest | undefined): readonly number[] {
+  if (!loop) return [0];
+  const n = loop.states.length;
+  return [...new Set([loop.at, ...(loop.soon ?? []), ...loop.states.map((_, i) => (loop.at + i) % n)])];
+}
+
+/** The whole slice for a reply: what it leaves out is as in `like`. */
+function complete({ slice, order }: SliceResponse, like: Slice | undefined): Slice {
+  if (!order || !like) return slice;
+  const sent = new Map(slice.regions.map((r) => [r.partId, r]));
   if (sent.size === 0 && order.length === like.regions.length) return like;
   const there = new Map(like.regions.map((r) => [r.partId, r]));
   return { ...slice, regions: order.flatMap((id) => sent.get(id) ?? there.get(id) ?? []) };
@@ -75,7 +79,7 @@ export function createSlicer(source: HeartSource, onSlice: (r: LoopSlice) => voi
   let poseInFlight = false;
   let waiting: { until: () => boolean; go: () => void }[] = [];
 
-  const total = (j: Job): number => j.loop?.states.length ?? 1;
+  const total = (j: Job): number => j.order.length;
   const settled = (): boolean => !newest || newest.answered > 0;
   const looped = (): boolean => !newest || newest.answered === total(newest);
 
@@ -94,7 +98,7 @@ export function createSlicer(source: HeartSource, onSlice: (r: LoopSlice) => voi
 
   const send = (job: Job): void => {
     const first = job.sent === 0;
-    const frame = job.loop ? (job.loop.at + job.sent) % total(job) : 0;
+    const frame = job.order[job.sent]!;
     const state = job.loop?.states[frame];
     const like = state && job.whole.get(state.cardiac);
     job.sent++;
@@ -106,7 +110,7 @@ export function createSlicer(source: HeartSource, onSlice: (r: LoopSlice) => voi
         // the probe has moved on: later phases of the old pose are no use, its first image still is
         if (!first && job !== newest) return;
         if ('slice' in r) {
-          const slice = complete(r, like?.slice, job.anchors);
+          const slice = complete(r, like?.slice);
           if (state && !like) job.whole.set(state.cardiac, { state, slice });
           onSlice({ slice, ms: r.ms, seq: job.seq, frame });
         }
@@ -121,7 +125,7 @@ export function createSlicer(source: HeartSource, onSlice: (r: LoopSlice) => voi
   const when = (until: () => boolean): Promise<void> => (until() ? Promise.resolve() : new Promise((go) => waiting.push({ until, go })));
   return {
     request(plane, loop) {
-      newest = { seq: (newest?.seq ?? 0) + 1, plane, loop, sent: 0, answered: 0, whole: new Map(), anchors: new Map() };
+      newest = { seq: (newest?.seq ?? 0) + 1, plane, loop, sent: 0, answered: 0, whole: new Map(), order: inOrder(loop) };
       next();
       return newest.seq;
     },
