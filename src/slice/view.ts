@@ -2,7 +2,7 @@ import { buildHeartModel } from '../anatomy';
 import { DEFAULT_SECTOR, planeFromPose, planeToScreen, screenToPlane, type Part, type PlanePoint, type ProbePose, type SectorSettings, type Vec3 } from '../core';
 import type { Slice } from './geometry';
 import { echoDrawList, echoLayout, pickEcho, type EchoItem, type EchoLayout } from './image';
-import { labelOrder, paintEcho, prepareItems, type PaintOptions, type PreparedItem } from './paint';
+import { labelOrder, paintEcho, paintUnavailable, prepareItems, type PaintOptions, type PreparedItem } from './paint';
 import type { Shade } from './shading';
 import { createSlicer } from './slicer';
 
@@ -62,8 +62,10 @@ export interface EchoLabelPoint {
 }
 
 export interface EchoState {
-  /** Pose of the slice on screen; `null` before the first slice arrives. */
+  /** Pose of the slice on screen; `null` before the first slice arrives and after a failed one. */
   readonly pose: ProbePose | null;
+  /** The newest pose could not be sliced: the image says so instead of showing an older slice. */
+  readonly failed: boolean;
   readonly regions: { partId: string; shade: Shade; anchor: { x: number; y: number }; inSector: boolean }[];
   /** Labels drawn in the last frame. */
   readonly labels: number;
@@ -84,6 +86,10 @@ export interface EchoState {
 /** Canvas resolution cap: 2 device px per CSS px keeps the raster cost small at DPR 3. */
 export const MAX_PIXEL_RATIO = 2;
 
+const ECHO_LABEL = 'Echo image: the scan plane through the heart';
+/** Shown in place of the image when a slice fails (F3). */
+export const UNAVAILABLE_TEXT: readonly string[] = ['This image could not be drawn.', 'Move the probe a little.'];
+
 /**
  * The 2D echo image (plan step B3): S1's slice of the heart model at the
  * probe pose, shaded (speckled myocardium, dark blood, bright valves and
@@ -102,11 +108,12 @@ export function mountEcho(
   canvas.dataset['content'] = 'echo';
   canvas.dataset['markerSide'] = 'right';
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', 'Echo image: the scan plane through the heart');
+  canvas.setAttribute('aria-label', ECHO_LABEL);
 
   let options: PaintOptions = { labels: true, colour: true };
   let shown: { slice: Slice; pose: ProbePose; sector: SectorSettings } | null = null;
   const requested = new Map<number, { pose: ProbePose; sector: SectorSettings }>();
+  let failed = false;
   let slices = 0;
   let sliceMs = 0;
   let frames = 0;
@@ -118,15 +125,39 @@ export function mountEcho(
   let cache: { slice: Slice; w: number; h: number; layout: EchoLayout; items: EchoItem[]; prepared: PreparedItem[] } | null =
     null;
 
-  const slicer = createSlicer(parts, (r) => {
-    const req = requested.get(r.seq);
-    for (const k of requested.keys()) if (k <= r.seq) requested.delete(k);
-    if (!req) return;
-    shown = { slice: r.slice, pose: req.pose, sector: req.sector };
-    slices++;
-    sliceMs = r.ms;
-    request();
-  });
+  /** The request a reply answers; forgets it and every older one. */
+  const take = (seq: number): { pose: ProbePose; sector: SectorSettings } | undefined => {
+    const req = requested.get(seq);
+    for (const k of requested.keys()) if (k <= seq) requested.delete(k);
+    return req;
+  };
+  const setFailed = (f: boolean): void => {
+    if (f === failed) return;
+    failed = f;
+    canvas.setAttribute('aria-label', f ? UNAVAILABLE_TEXT.join(' ') : ECHO_LABEL);
+  };
+  const slicer = createSlicer(
+    parts,
+    (r) => {
+      const req = take(r.seq);
+      if (!req) return;
+      setFailed(false);
+      shown = { slice: r.slice, pose: req.pose, sector: req.sector };
+      slices++;
+      sliceMs = r.ms;
+      request();
+    },
+    (f) => {
+      console.error(`EchoView: slicing failed: ${f.error}`);
+      take(f.seq);
+      // a newer pose is on its way: keep the last image until it arrives
+      if (requested.size > 0) return;
+      // never leave an older slice standing for a pose it does not show
+      setFailed(true);
+      shown = null;
+      request();
+    },
+  );
 
   const current = (): typeof cache => {
     const w = canvas.clientWidth;
@@ -142,19 +173,26 @@ export function mountEcho(
 
   const draw = (): void => {
     const c = current();
-    if (!c) return;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!c && !(failed && w > 0 && h > 0)) return;
     ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
-    const pw = Math.round(c.w * ratio);
-    const ph = Math.round(c.h * ratio);
+    const pw = Math.round(w * ratio);
+    const ph = Math.round(h * ratio);
     if (canvas.width !== pw || canvas.height !== ph) {
       canvas.width = pw;
       canvas.height = ph;
     }
     const g = canvas.getContext('2d');
     if (!g) return;
-    g.setTransform(pw / c.w, 0, 0, ph / c.h, 0, 0);
+    g.setTransform(pw / w, 0, 0, ph / h, 0, 0);
     labelIds = [];
-    labels = paintEcho(g, c.layout, c.prepared, options, labelIds);
+    if (c) {
+      labels = paintEcho(g, c.layout, c.prepared, options, labelIds);
+    } else {
+      labels = 0;
+      paintUnavailable(g, w, h, UNAVAILABLE_TEXT);
+    }
     frames++;
     for (const l of paintListeners) l();
   };
@@ -226,6 +264,7 @@ export function mountEcho(
       const c = current();
       return {
         pose: shown?.pose ?? null,
+        failed,
         regions: (c?.items ?? []).map((i) => ({ partId: i.partId, shade: i.shade, anchor: { ...i.anchor }, inSector: i.inSector })),
         labels,
         labelIds: [...labelIds],

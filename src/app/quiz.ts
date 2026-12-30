@@ -23,8 +23,8 @@ import {
 
 /** What the panel needs from the shell. */
 export interface QuizHost {
-  /** Put the view's preset on the echo image; resolves once the image shows it. */
-  showView(id: ViewId): Promise<void>;
+  /** Put the view's preset on the echo image; resolves once the image shows it (`true`) or could not be drawn (`false`). */
+  showView(id: ViewId): Promise<boolean>;
   /** Highlight a structure on the echo image; `named`: with its label (after answering) or without (while asking). */
   highlight(partId: string | null, named: boolean): void;
   /** `asking`: hide what would give the answer away; `revealed`: show labels and the 3D view again; `off`: quiz closed. */
@@ -91,12 +91,18 @@ export function createQuizPanel(data: QuizData, host: QuizHost, length = quizLen
   let score = emptyScore();
   let answered: AnswerResult | null = null;
   let ready = false; // the echo image shows the question's view
+  let skipped = false; // the question's image could not be drawn: it is not scored
   let running = false;
   let token = 0; // drops a showView that resolves after the quiz moved on
 
   const renderScore = (): void => {
     progress.textContent = `Question ${Math.min(index + 1, deck.length)} of ${deck.length}`;
     scoreLine.textContent = `Score ${score.correct}/${score.asked}${score.streak > 1 ? ` · streak ${score.streak}` : ''}`;
+  };
+
+  const showNext = (): void => {
+    next.textContent = index + 1 < deck.length ? 'Next' : 'See score';
+    next.hidden = false;
   };
 
   const answer = (r: AnswerResult): void => {
@@ -120,8 +126,7 @@ export function createQuizPanel(data: QuizData, host: QuizHost, length = quizLen
       else if (v === r.givenId) b.dataset['mark'] = 'wrong';
     }
     host.setPhase('revealed');
-    next.textContent = index + 1 < deck.length ? 'Next' : 'See score';
-    next.hidden = false;
+    showNext();
     renderScore();
   };
 
@@ -130,6 +135,7 @@ export function createQuizPanel(data: QuizData, host: QuizHost, length = quizLen
     const my = ++token;
     answered = null;
     ready = false;
+    skipped = false;
     delete element.dataset['result'];
     element.dataset['kind'] = q.kind;
     next.hidden = true;
@@ -149,8 +155,14 @@ export function createQuizPanel(data: QuizData, host: QuizHost, length = quizLen
       }
     }
     renderScore();
-    await host.showView(q.viewId);
+    const drawn = await host.showView(q.viewId);
     if (my !== token || !running) return;
+    if (!drawn) {
+      skipped = true;
+      feedback.textContent = 'This image could not be drawn, so the question does not count.';
+      showNext();
+      return;
+    }
     ready = true;
     for (const b of choices.querySelectorAll<HTMLButtonElement>('button')) b.disabled = false;
     element.dataset['ready'] = 'true';
@@ -179,7 +191,7 @@ export function createQuizPanel(data: QuizData, host: QuizHost, length = quizLen
       void panel.start();
       return;
     }
-    if (!answered) return;
+    if (!answered && !skipped) return;
     index++;
     delete element.dataset['ready'];
     if (index < deck.length) void ask();

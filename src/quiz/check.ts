@@ -4,13 +4,25 @@
  * ventricle is exactly what is painted and labelled as it.
  */
 import { DEFAULT_SECTOR, isInSector, type PlanePoint, type SectorSettings } from '../core';
-import { pickRegion, type Slice } from '../slice/geometry';
+import { pickRegion, type Slice, type SliceRegion } from '../slice/geometry';
 import type { ViewId } from '../views';
 import type { QuizData, QuizStructure } from './data';
 import type { NameQuestion, Question, TapQuestion, ViewQuestion } from './questions';
 
-/** How close (mm, in the image plane) a tap may land to the target and still count: thin leaflets are hard to hit with a finger. */
-export const TAP_TOLERANCE_MM = 3;
+/**
+ * How close (mm, in the image plane) a tap may land to the target and still
+ * count. Thin leaflets are hard to hit with a finger; a chamber is not, and a
+ * tap beside it is on some other structure. So a structure narrower than
+ * `EASY_TARGET_MM` is widened to that size, by at most `MAX_TAP_TOLERANCE_MM`
+ * on each side, and a wider one gets no tolerance.
+ */
+export const MAX_TAP_TOLERANCE_MM = 3;
+export const EASY_TARGET_MM = 8;
+
+/** Tolerance (mm) for a target whose visible part is `widthMm` wide. */
+export function tapToleranceMm(widthMm: number): number {
+  return Math.min(MAX_TAP_TOLERANCE_MM, Math.max(0, (EASY_TARGET_MM - widthMm) / 2));
+}
 
 export interface AnswerResult {
   readonly correct: boolean;
@@ -26,6 +38,7 @@ export interface AnswerResult {
 
 export interface TapOptions {
   readonly sector?: SectorSettings;
+  /** Default: fitted to the target's visible width (`tapToleranceMm`). */
   readonly toleranceMm?: number;
 }
 
@@ -51,12 +64,12 @@ function tapSamples(r: number): PlanePoint[] {
  */
 export function checkTap(data: QuizData, q: TapQuestion, slice: Slice, point: PlanePoint, options: TapOptions = {}): AnswerResult {
   const sector = options.sector ?? DEFAULT_SECTOR;
-  const r = options.toleranceMm ?? TAP_TOLERANCE_MM;
   const at = (p: PlanePoint) => (isInSector(p, sector) ? pickRegion(slice, p)?.partId : undefined);
   const under = at(point);
+  const tolerance = (): number => options.toleranceMm ?? tapToleranceMm(visibleWidthMm(slice, q.target.id, sector));
   const hit =
     under === q.target.id ||
-    tapSamples(r).some((o) => at({ lateral: point.lateral + o.lateral, depth: point.depth + o.depth }) === q.target.id);
+    tapSamples(tolerance()).some((o) => at({ lateral: point.lateral + o.lateral, depth: point.depth + o.depth }) === q.target.id);
   const givenId = hit ? q.target.id : under;
   return result(hit, q.target, givenId, givenId === undefined ? undefined : labelOf(data, slice, givenId));
 }
@@ -102,6 +115,48 @@ function result(correct: boolean, target: QuizStructure, givenId: string | undef
   return { correct, expectedId: target.id, givenId, expectedLabel: target.label, givenLabel };
 }
 
+function bounds(region: SliceRegion): { l0: number; l1: number; d0: number; d1: number } {
+  let l0 = Infinity, l1 = -Infinity, d0 = Infinity, d1 = -Infinity;
+  for (const poly of region.polygons) for (const q of poly.outer) {
+    l0 = Math.min(l0, q.lateral); l1 = Math.max(l1, q.lateral);
+    d0 = Math.min(d0, q.depth); d1 = Math.max(d1, q.depth);
+  }
+  return { l0, l1, d0, d1 };
+}
+
+/**
+ * Typical width (mm) of what is visible of a part: twice its area over its
+ * outline, so the thickness of a leaflet or a wall, and about the radius of a
+ * round chamber. Measured on a grid of topmost points in the sector, because
+ * a wall's polygon also covers the cavity painted over it. 0 if not visible.
+ */
+export function visibleWidthMm(slice: Slice, partId: string, sector: SectorSettings = DEFAULT_SECTOR, stepMm = 1): number {
+  const region = slice.regions.find((r) => r.partId === partId);
+  if (!region) return 0;
+  const { l0, l1, d0, d1 } = bounds(region);
+  const cols = Math.ceil((l1 - l0) / stepMm);
+  let cells = 0;
+  let edges = 0; // cell sides between the part and anything else
+  let above = new Array<boolean>(cols).fill(false);
+  for (let d = d0 + stepMm / 2; d < d1 + stepMm; d += stepMm) {
+    const row: boolean[] = [];
+    let left = false;
+    for (let i = 0; i < cols; i++) {
+      const p = { lateral: l0 + (i + 0.5) * stepMm, depth: d };
+      const on = isInSector(p, sector) && pickRegion(slice, p)?.partId === partId;
+      if (on) cells++;
+      if (on !== left) edges++;
+      if (on !== above[i]) edges++;
+      left = on;
+      row.push(on);
+    }
+    if (left) edges++;
+    above = row;
+  }
+  // stair steps overstate an outline's length by 4/pi, averaged over its directions
+  return edges === 0 ? 0 : (2 * cells * stepMm) / (edges * (Math.PI / 4));
+}
+
 /**
  * A point (image-plane mm, inside the sector) where the part is the topmost
  * structure: its label anchor if that works, else the first grid point that
@@ -116,17 +171,13 @@ export function pointOnPart(slice: Slice, partId: string, sector: SectorSettings
   // prefer the point deepest inside the visible area: count visible neighbours on a 3x3 ring
   let best: PlanePoint | undefined;
   let bestScore = -1;
-  let l0 = Infinity, l1 = -Infinity, d0 = Infinity, d1 = -Infinity;
-  for (const poly of region.polygons) for (const q of poly.outer) {
-    l0 = Math.min(l0, q.lateral); l1 = Math.max(l1, q.lateral);
-    d0 = Math.min(d0, q.depth); d1 = Math.max(d1, q.depth);
-  }
+  const { l0, l1, d0, d1 } = bounds(region);
   for (let d = Math.max(stepMm / 2, d0); d <= Math.min(d1, sector.depthMm); d += stepMm) {
     for (let l = l0; l <= l1; l += stepMm) {
       const p = { lateral: l, depth: d };
       if (!top(p)) continue;
       let score = 0;
-      for (const o of tapSamples(TAP_TOLERANCE_MM)) if (top({ lateral: l + o.lateral, depth: d + o.depth })) score++;
+      for (const o of tapSamples(MAX_TAP_TOLERANCE_MM)) if (top({ lateral: l + o.lateral, depth: d + o.depth })) score++;
       if (score > bestScore) {
         best = p;
         bestScore = score;

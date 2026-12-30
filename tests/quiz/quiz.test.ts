@@ -4,6 +4,8 @@ import { buildHeartModel } from '../../src/anatomy';
 import { sliceParts, type Slice } from '../../src/slice/geometry';
 import { VIEW_IDS, viewPresets, type ViewId } from '../../src/views';
 import {
+  EASY_TARGET_MM,
+  MAX_TAP_TOLERANCE_MM,
   QUESTION_KINDS,
   accuracy,
   addAnswer,
@@ -20,7 +22,9 @@ import {
   seededRandom,
   structurePool,
   tapQuestion,
+  tapToleranceMm,
   viewQuestion,
+  visibleWidthMm,
   weakest,
   type NameQuestion,
   type ViewQuestion,
@@ -199,6 +203,45 @@ describe('tap questions on the echo slice', () => {
     expect(checkTap(data, tapQuestion(v, t), s, off).correct).toBe(true);
     const far = { lateral: on.lateral + 30, depth: on.depth + 30 };
     expect(checkTap(data, tapQuestion(v, t), s, far).correct).toBe(false);
+  });
+
+  it('a tap just outside a large structure is wrong, in every preset', () => {
+    let checked = 0;
+    for (const v of data.views) {
+      const s = slice(v.id);
+      for (const t of v.targets) {
+        if (visibleWidthMm(s, t.id) < EASY_TARGET_MM) continue;
+        const q = tapQuestion(v, t);
+        const on = pointOnPart(s, t.id)!;
+        for (const [dl, dd] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          // the first point past the structure's edge in this direction
+          let k = 0;
+          while (checkTap(data, q, s, { lateral: on.lateral + k * dl, depth: on.depth + k * dd }, { toleranceMm: 0 }).correct) k += 0.5;
+          const off = { lateral: on.lateral + k * dl, depth: on.depth + k * dd };
+          expect(checkTap(data, q, s, off).correct, `${v.id}: ${t.id} (${dl}, ${dd})`).toBe(false);
+          checked++;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(50);
+  });
+
+  it('the tolerance fits the width of the structure', () => {
+    // a strip of each width down the middle of the image, on its own
+    const strip = (w: number): Slice => {
+      const half = w / 2;
+      const outer = [[-half, 50], [half, 50], [half, 110], [-half, 110]].map(([lateral, depth]) => ({ lateral: lateral!, depth: depth! }));
+      const region = { partId: 'x', label: 'X', colour: '#fff', kind: 'tissue' as const, polygons: [{ outer, holes: [] }], anchor: { lateral: 0, depth: 80 } };
+      return { plane: slice('a4c').plane, regions: [region], warnings: [] };
+    };
+    const forgiven = (w: number): number => tapToleranceMm(visibleWidthMm(strip(w), 'x'));
+    expect(forgiven(1)).toBe(MAX_TAP_TOLERANCE_MM);
+    expect(forgiven(2)).toBeCloseTo(3, 0);
+    expect(forgiven(4)).toBeGreaterThan(1.5);
+    expect(forgiven(4)).toBeLessThan(2.7);
+    expect(forgiven(12)).toBe(0);
+    expect(forgiven(40)).toBe(0);
+    expect(visibleWidthMm(strip(4), 'not-there')).toBe(0);
   });
 
   it('checkAnswer routes a tap', () => {
