@@ -527,6 +527,43 @@
             "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
             "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
             "tree": "unchanged"
+          },
+          {
+            "n": 5,
+            "on": "2026-12-31 00:03",
+            "head": "6c3dd82371a7",
+            "verdict": "ready",
+            "summary": "The merge with H1 is sound: the shell conflict keeps both the probe-touch redraw and the look option, and src/look and src/slice are unchanged since round 4 on the look side. Neither test edit weakens its check. The loop-build test still builds and cuts the loop on the page thread (inWorker must be false) against the unchanged 3000 ms, 1000 ms and memory budgets, and only takes out the look's drawing, which never shares that thread on a browser that can draw it in a worker; the probe-touch test still breaks every slice request and now also requires the look to be hidden. npm run check passes …",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/076559588275/scratchpad/review/R3/r5.json",
+            "report_sha": "49bf688e8ee68c5c",
+            "agent": "ac9e3a8130b4640fa",
+            "in_session": "558f39cb-a8fb-44e5-a71f-0491e15a93a5",
+            "head_time": "2026-12-31T00:01:57+01:00",
+            "branch": "claude/inspiring-jang-9bbaad",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
+          },
+          {
+            "n": 6,
+            "on": "2026-12-31 00:05",
+            "head": "6c3dd82371a7",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "Reviewed for size, file by file: about 960 of the 1635 changed lines are the new src/look module, 400 its own tests, and the rest is the toggle, the hook-up in shell and echo view, adapted tests and docs. All of it serves the step, no protected folder is touched, and picking, labels and quiz checks still read the slice. H1's touch code is unchanged and its redraw is kept; the edited tests keep their budgets and checks. npm run check passes (586 unit tests). The browser tests, including the 33 ms budgets, were read and not run, and no CI run or PR was found for this branch, so they need a gree…",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/076559588275/scratchpad/review/R3/r6.json",
+            "report_sha": "f4a5515955227155",
+            "agent": "a8ec3ee47a7a5e084",
+            "in_session": "558f39cb-a8fb-44e5-a71f-0491e15a93a5",
+            "head_time": "2026-12-31T00:01:57+01:00",
+            "branch": "claude/inspiring-jang-9bbaad",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
           }
         ],
         "findings": [
@@ -538,7 +575,7 @@
             "defect": "draw() returned true before any picture existed, so the plain regions were left out over a hidden look canvas.",
             "failure": "Empty sector with floating labels until the first picture was back.",
             "requirement": "Plain image as the fallback",
-            "note": "draw() returns !element.hidden and view.ts passes that to paintEcho; a browser test holds the worker back and checks the plain image stands in.",
+            "note": "draw() returns !element.hidden, view.ts passes it to paintEcho, and look.spec.ts holds the worker back and checks that the plain image stands in.",
             "status": "fixed",
             "answer": "fixed",
             "answered_round": 1,
@@ -549,10 +586,10 @@
             "severity": "Nit",
             "path": "src/slice/view.ts",
             "line": 249,
-            "defect": "Labels, highlight and outline are painted from the new slice at once, while the look canvas still shows the previous slice until its worker replies.",
-            "failure": "While the probe moves with a structure highlighted, the outline runs ahead of the image under it by at least one worker picture. With the loop playing (only with ?debug) the slice changes every phase, so the lag does not settle.",
+            "defect": "Labels, highlight and outline are painted from the new slice at once, while the look canvas still shows the previous picture until its worker replies.",
+            "failure": "While the probe moves with a structure highlighted, the outline runs ahead of the image under it by at least one worker picture. In the same way the look's tint goes a moment after Color is switched off, also when a quiz question opens.",
             "requirement": "Works while the probe moves",
-            "note": "No answer from the author, code unchanged. It settles as soon as the probe rests, and taps use the newest slice, so it does not hold the step. R4 or R2 should deal with it before the beat is released.",
+            "note": "No answer, code unchanged. It settles as soon as the probe rests, and taps use the newest slice, so it does not hold the step. R4 or R2 should deal with it before the beat is released.",
             "status": "open"
           },
           {
@@ -577,7 +614,7 @@
             "defect": "sampler2D had no highp declaration while reading half-float textures.",
             "failure": "A GPU may return the echoes at low precision.",
             "requirement": "Works on phones",
-            "note": "All four fragment shaders declare `precision highp sampler2D`.",
+            "note": "All four fragment shaders declare precision highp sampler2D.",
             "status": "fixed",
             "answer": "fixed",
             "answered_round": 1,
@@ -591,7 +628,7 @@
             "defect": "The test 'users do not see any motion' did not wait for the look to replace the plain image before comparing two screenshots.",
             "failure": "On a slow runner the first screenshot could show the plain image and the second the look, failing the test although nothing moves.",
             "requirement": "Tests adapted to the second canvas",
-            "note": "It now waits for '#view-main .look-canvas' to be visible before the pause; that canvas is unhidden only once a picture is drawn.",
+            "note": "It waits for the look canvas to be visible before the pause.",
             "status": "fixed",
             "answer": "fixed",
             "answered_round": 3,
@@ -599,13 +636,14 @@
           }
         ],
         "state": "passed",
-        "head": "12b4efc86594",
+        "head": "6c3dd82371a7",
         "risk": [
-          {"rule": "diff_size", "text": "1608 lines changed, over the 800 a change may bring in unseen"}
+          {"rule": "diff_size", "text": "1635 lines changed, over the 800 a change may bring in unseen"}
         ],
         "risk_reviewed": [
           "1569 lines changed, over the 800 a change may bring in unseen",
           "1608 lines changed, over the 800 a change may bring in unseen",
+          "1635 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: CHANGELOG.md, docs/echoview-v2.md, docs/look-study/looks.json, docs/look-study/render.ts, playwright.config.ts"
         ]
       }
