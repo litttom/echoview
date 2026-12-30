@@ -195,6 +195,18 @@ test('a slice that fails says so instead of freezing, and the quiz skips the que
   expect(quiz.index).toBe(1);
   await expect(page.locator('#quiz-score')).toHaveText('Score 0/0');
   await expect(page.locator('#quiz-feedback')).toHaveText('');
+
+  // a quiz with nothing but failed images does not praise the score
+  await page.locator('#quiz-exit').tap();
+  await setBroken(true);
+  await page.locator('#quiz-open').tap();
+  for (let i = 0; i < quiz.length; i++) {
+    await expect(page.locator('#quiz-progress')).toHaveText(`Question ${i + 1} of ${quiz.length}`);
+    await expect(page.locator('#quiz-feedback')).toContainText('does not count');
+    await page.locator('#quiz-next').tap();
+  }
+  await expect(page.locator('#quiz-prompt')).toHaveText('Quiz done: 0 of 0');
+  await expect(page.locator('#quiz-feedback')).toHaveText(/nothing was scored/);
   expect(errors).toEqual([]);
 });
 

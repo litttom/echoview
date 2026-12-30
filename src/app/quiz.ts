@@ -177,7 +177,11 @@ export function createQuizPanel(data: QuizData, host: QuizHost, length = quizLen
     host.setPhase('revealed');
     const weak = weakest(score.byView).map((id) => data.views.find((v) => v.id === id)?.short ?? id);
     prompt.textContent = `Quiz done: ${score.correct} of ${score.asked}`;
-    feedback.textContent = weak.length ? `Practise: ${weak.slice(0, 4).join(', ')}.` : 'Every answer right.';
+    feedback.textContent = weak.length
+      ? `Practise: ${weak.slice(0, 4).join(', ')}.`
+      : score.asked > 0
+        ? 'Every answer right.'
+        : 'No image could be drawn, so nothing was scored.';
     choices.replaceChildren();
     next.textContent = 'New quiz';
     next.hidden = false;

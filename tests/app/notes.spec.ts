@@ -17,7 +17,7 @@ test("What's new opens from the main screen, shows every note and fits 390x844",
   const sheet = page.getByRole('dialog', { name: "What's new" });
   await expect(sheet).toBeVisible();
   // the notes are CHANGELOG.md's (tests/app/notes.test.ts checks how it is read)
-  await expect(sheet.getByRole('heading', { name: 'Fixes' })).toBeVisible();
+  await expect(sheet.getByRole('heading', { level: 2 }).first()).toHaveText(/^\d{1,2} \w+ \d{4}$/);
   expect(await sheet.locator('li').count()).toBeGreaterThanOrEqual(4);
   await expect(sheet).not.toContainText('<!--');
 

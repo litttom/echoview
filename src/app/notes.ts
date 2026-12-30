@@ -6,13 +6,13 @@ import changelog from '../../CHANGELOG.md?raw';
  */
 
 export interface NotesBlock {
-  readonly kind: 'title' | 'version' | 'topic' | 'item' | 'text';
+  readonly kind: 'title' | 'date' | 'topic' | 'item' | 'text';
   readonly text: string;
 }
 
 const PREFIXES = [
   ['### ', 'topic'],
-  ['## ', 'version'],
+  ['## ', 'date'],
   ['# ', 'title'],
   ['- ', 'item'],
 ] as const;
@@ -31,7 +31,7 @@ export function parseNotes(markdown: string): NotesBlock[] {
   return out;
 }
 
-const TAGS = { title: 'h1', version: 'h2', topic: 'h3', item: 'li', text: 'p' } as const;
+const TAGS = { title: 'h1', date: 'h2', topic: 'h3', item: 'li', text: 'p' } as const;
 
 function renderNotes(blocks: readonly NotesBlock[]): HTMLElement[] {
   const out: HTMLElement[] = [];
