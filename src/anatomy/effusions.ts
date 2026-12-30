@@ -229,7 +229,7 @@ interface Side {
   /** Lower and upper end. */
   readonly z: readonly [number, number];
 }
-const LEFT: Side = { lung: 'lung-left', sign: 1, axis: [98, 140], medial: 8, pastLung: 6, z: [-6, 130] };
+const LEFT: Side = { lung: 'lung-left', sign: 1, axis: [98, 140], medial: 8, pastLung: 6, z: [2, 130] };
 const RIGHT: Side = { lung: 'lung-right', sign: -1, axis: [96, 140], medial: 24, pastLung: 14, z: [-20, 130] };
 
 /** Tissue between the pleura and the skin at the back, mm. */
