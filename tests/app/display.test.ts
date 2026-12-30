@@ -25,6 +25,7 @@ describe('display state (K2)', () => {
       view: null,
       main: 'echo',
       quiz: 'off',
+      probeTouched: false,
     });
   });
 
@@ -36,6 +37,7 @@ describe('display state (K2)', () => {
     ['setView', (d) => d.setView('a4c'), { view: 'a4c' }],
     ['setMain', (d) => d.setMain('scene'), { main: 'scene' }],
     ['setQuiz', (d) => d.setQuiz('asking'), { quiz: 'asking' }],
+    ['setProbeTouched', (d) => d.setProbeTouched(), { probeTouched: true }],
   ];
   for (const [name, run, patch] of setters) {
     it(`${name} changes only its own field, tells listeners once with both states, and is silent when repeated`, () => {

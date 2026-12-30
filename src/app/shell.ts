@@ -2,14 +2,15 @@ import { viewAction, type Content, type Slot } from './gestures';
 import { bindPointer } from './pointer';
 import { mountScene, type SceneView } from '../scene';
 import { createHeartSource, mountEcho, type EchoView, type HeartSource } from '../slice';
-import { createProbeControls, ProbeControlModel, type ProbeControls } from '../controls';
+import { createProbeControls, createSkin, ProbeControlModel, type ProbeControls } from '../controls';
 import { viewPresets, type ViewId } from '../views';
 import { buildHeartModel } from '../anatomy';
 import { nextHighlight, selectedView, viewButtons, type ViewButton } from './linking';
 import { quizData } from '../quiz';
 import { createQuizPanel, type QuizPanel } from './quiz';
 import { createNotesSheet } from './notes';
-import { createDisplay, echoOptions, namedHighlight, type DisplayState } from './display';
+import { createDisplay, echoOptions, namedHighlight, probeInReach, type DisplayState } from './display';
+import { mountProbeTouch, type ProbeTouch } from './probe-touch';
 
 /**
  * The phone-first app shell, laid out like AngioView: toggle rows on top, a
@@ -87,6 +88,8 @@ export interface Shell {
   readonly source: HeartSource;
   /** The probe controls (B4); their pose drives the scene. */
   readonly controls: ProbeControls;
+  /** Moving the probe by touch in the 3D view (H1). */
+  readonly probeTouch: ProbeTouch;
   /** The structure highlighted in both views (M1), or `null`. */
   highlight(): string | null;
   setHighlight(partId: string | null): void;
@@ -96,11 +99,12 @@ export interface Shell {
 
 export function mountShell(root: HTMLElement): Shell {
   const display = createDisplay();
-  // the rest heart: the presets, the quiz and the still 3D scene belong to it; what moves comes from `source`
+  // the rest heart: the presets, the skin, the quiz and the still 3D scene belong to it; what moves comes from `source`
   const rest = buildHeartModel();
   const source = createHeartSource();
   const presets = viewPresets(rest);
-  const controls = createProbeControls(new ProbeControlModel(presets, 'plax'), presets);
+  const skin = createSkin(rest.find((p) => p.id === 'chest')!.mesh);
+  const controls = createProbeControls(new ProbeControlModel(presets, 'plax', skin), presets);
   const views = viewRow(viewButtons(presets), (id) => controls.setPreset(id));
   const labels = toggleRow('Labels', 'labels', display.setLabels);
   const colour = toggleRow('Color', 'color', display.setColour);
@@ -126,10 +130,14 @@ export function mountShell(root: HTMLElement): Shell {
   const notes = createNotesSheet();
   const notesOpen = el('button', { type: 'button', id: 'notes-open', 'aria-haspopup': 'dialog' }, "What's new");
   notesOpen.addEventListener('click', () => notes.open());
-  const viewArea = el('div', { id: 'view-area' }, main, inset, caption, quizOpen, notesOpen);
+  const insetHint = el('div', { id: 'inset-hint', 'aria-hidden': 'true' }, 'Tap to move the probe');
+  // the echo image's own notice advises moving the probe, which a quiz does not offer: this one covers it there
+  const failedNote = el('p', { id: 'echo-failed', hidden: '' }, 'This image could not be drawn.');
+  const viewArea = el('div', { id: 'view-area' }, main, failedNote, inset, insetHint, caption, quizOpen, notesOpen);
 
   const echoView = mountEcho(controls.pose(), source);
   const scene3d = mountScene(controls.pose(), rest);
+  insetHint.hidden = scene3d.content === null; // without WebGL there is no probe to move
   const scene: SceneView = {
     ...scene3d,
     setPose(pose, sector) {
@@ -158,6 +166,21 @@ export function mountShell(root: HTMLElement): Shell {
     scene3d.setLabels([...points, ...extra], highlighted);
   };
   echoView.onPaint(syncLabels);
+  const syncFailed = (): void => {
+    const covered = display.state().quiz !== 'off' && echoView.state().failed;
+    failedNote.hidden = !covered;
+    echo.toggleAttribute('data-covered', covered);
+  };
+  echoView.onPaint(syncFailed);
+
+  const probeTouch = mountProbeTouch({
+    scene,
+    controls,
+    skin,
+    inReach: () => probeInReach(display.state()),
+    covers: () => [inset, quizOpen, notesOpen, ...(caption.hidden ? [] : [caption])],
+    onGrab: display.setProbeTouched,
+  });
 
   const drawCaption = (highlighted: string | null): void => {
     const info = highlighted ? scene3d.content?.info(highlighted) : undefined;
@@ -184,11 +207,14 @@ export function mountShell(root: HTMLElement): Shell {
     if (changed('quiz')) {
       if (state.quiz === 'off') delete root.dataset['quiz'];
       else root.dataset['quiz'] = state.quiz;
+      syncFailed();
     }
+    if (changed('probeTouched')) viewArea.toggleAttribute('data-probe-touched', state.probeTouched);
     if (changed('highlight')) {
       scene3d.setHighlight(namedHighlight(state));
       drawCaption(namedHighlight(state));
     }
+    if (changed('main', 'quiz', 'probeTouched', 'highlight')) probeTouch.draw();
     if (changed('labels', 'colour', 'highlight', 'quiz')) {
       echoView.setOptions(echoOptions(state));
       syncLabels();
@@ -222,8 +248,12 @@ export function mountShell(root: HTMLElement): Shell {
         if (a === 'swap') swap();
         if (a === 'highlight') setHighlight(nextHighlight(namedHighlight(display.state()), pickAt(kind, x, y)));
       },
-      onDrag(dx, dy) {
+      onDrag(dx, dy, at, down) {
+        if (kind === 'scene' && probeTouch.drag(dx, dy, at, down)) return;
         if (viewAction(slotOf(kind), kind, 'drag') === 'orbit') scene.orbit(dx, dy);
+      },
+      onDragEnd() {
+        if (kind === 'scene') probeTouch.end();
       },
       onPinch(ratio) {
         if (viewAction(slotOf(kind), kind, 'pinch') === 'zoom') scene.zoom(ratio);
@@ -274,6 +304,7 @@ export function mountShell(root: HTMLElement): Shell {
     echo: echoView,
     source,
     controls,
+    probeTouch,
     highlight: () => namedHighlight(display.state()),
     setHighlight,
     quiz,

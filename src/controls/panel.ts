@@ -1,6 +1,6 @@
-import type { ProbePose } from '../core';
+import type { ProbePose, Vec3 } from '../core';
 import type { EchoWindow, ViewId } from '../views';
-import { RANGES, WINDOW_SHORT, type ControlPreset, type ControlState, type ProbeControlModel } from './model';
+import { RANGES, reach, WINDOW_SHORT, type ControlPreset, type ControlState, type ProbeControlModel } from './model';
 import { nearestText, nearestView } from './nearest';
 
 /**
@@ -21,6 +21,10 @@ export interface ProbeControls {
   state(): ControlState;
   /** Jump to a standard view (the view presets row, M1). */
   setPreset(id: ViewId): void;
+  /** Slide, turn or lean the probe by touch (H1); see `ProbeControlModel`. */
+  slideTo(to: Vec3): void;
+  turnBy(deg: number): void;
+  leanBy(turn: Vec3): void;
   /** Called after every change of pose, with the new pose. Returns an unsubscribe function. */
   onChange(listener: (pose: ProbePose, state: ControlState) => void): () => void;
 }
@@ -119,6 +123,10 @@ export function createProbeControls(model: ProbeControlModel, presets: readonly 
     const s = model.state();
     // Sliders show the state (rounded, clamped and wrapped values).
     rotation.value = String(s.rotationDeg);
+    // touch can lean the probe past the slider's usual ends: they move out to it
+    const tiltReach = reach(RANGES.tilt, s.tiltDeg);
+    tilt.min = String(tiltReach.min);
+    tilt.max = String(tiltReach.max);
     tilt.value = String(s.tiltDeg);
     setOut(outRotation, s.rotationDeg);
     setOut(outTilt, s.tiltDeg);
@@ -133,6 +141,9 @@ export function createProbeControls(model: ProbeControlModel, presets: readonly 
     for (const l of listeners) l(pose, s);
   }
   update();
+  const moved = (did: boolean): void => {
+    if (did) update();
+  };
 
   return {
     element,
@@ -142,6 +153,9 @@ export function createProbeControls(model: ProbeControlModel, presets: readonly 
       model.setPreset(id);
       update();
     },
+    slideTo: (to) => moved(model.slideTo(to)),
+    turnBy: (deg) => moved(model.turnBy(deg)),
+    leanBy: (turn) => moved(model.leanBy(turn)),
     onChange(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

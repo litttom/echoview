@@ -1,10 +1,20 @@
 import { classifyPointer, TAP_SLOP_PX, type PointerSample } from './gestures';
 
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
 export interface PointerHandlers {
   /** A tap at element-local CSS px. */
   onTap?(x: number, y: number): void;
-  /** One-finger drag step, CSS px since the last step (only after the tap slop is exceeded). */
-  onDrag?(dx: number, dy: number): void;
+  /**
+   * One-finger drag step, CSS px since the last step (only after the tap slop
+   * is exceeded), with where the finger is and where it went down.
+   */
+  onDrag?(dx: number, dy: number, at: Point, down: Point): void;
+  /** The drag is over: the finger was lifted, or a second one joined. */
+  onDragEnd?(): void;
   /** Two-finger pinch step: ratio of the new finger distance to the last one (>1 = spread). */
   onPinch?(ratio: number): void;
 }
@@ -31,6 +41,11 @@ export function bindPointer(el: HTMLElement, h: PointerHandlers): () => void {
     return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
   };
 
+  const endDrag = (): void => {
+    if (dragging) h.onDragEnd?.();
+    dragging = false;
+  };
+
   const onDown = (e: PointerEvent): void => {
     el.setPointerCapture?.(e.pointerId);
     const p = local(e);
@@ -38,10 +53,10 @@ export function bindPointer(el: HTMLElement, h: PointerHandlers): () => void {
     if (active.size === 1) {
       down = { ...p, t: e.timeStamp };
       travel = 0;
-      dragging = false;
       multi = false;
     } else {
       multi = true;
+      endDrag();
       lastPinch = pinchDistance();
     }
   };
@@ -59,12 +74,13 @@ export function bindPointer(el: HTMLElement, h: PointerHandlers): () => void {
     if (multi) return;
     travel = Math.max(travel, Math.hypot(p.x - down.x, p.y - down.y));
     if (!dragging && travel >= TAP_SLOP_PX) dragging = true;
-    if (dragging) h.onDrag?.(p.x - prev.x, p.y - prev.y);
+    if (dragging) h.onDrag?.(p.x - prev.x, p.y - prev.y, p, down);
   };
   const onUp = (e: PointerEvent): void => {
     if (!active.has(e.pointerId)) return;
     const p = local(e);
     active.delete(e.pointerId);
+    endDrag();
     if (active.size > 0) {
       lastPinch = 0;
       return;
