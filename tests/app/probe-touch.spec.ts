@@ -172,7 +172,7 @@ test('dragging the Tilt handle leans the probe with the finger, both ways, never
   expect(c.handles!.tail.y).toBeGreaterThan(b.handles!.tail.y + 5);
   expect(c.eye).toEqual(a.eye);
   expectAgreementAfterTouch(c);
-  // far past the limit: the handle stays outside the skin (the model's limit is 80° from upright)
+  // far past the limit: the handle stays outside the skin (the model's limit is 70° from upright)
   for (let i = 0; i < 2; i++) {
     const h = (await read(page)).handles!.tilt;
     await drag(page, h, { x: h.x, y: 740 });
@@ -204,6 +204,18 @@ test('a drag anywhere else orbits, a pinch zooms wherever it starts, and neither
   expect(size(minus(d.pose.position, a.pose.position))).toBeGreaterThan(10);
   expect(d.eye).toEqual(c.eye);
   expectAgreementAfterTouch(d);
+});
+
+test('the handles keep clear of the name of a highlighted structure', async ({ page }) => {
+  await page.locator('[data-preset="subcostal-ivc"]').tap();
+  await openScene(page);
+  await page.evaluate(() => (window as unknown as { __echoview: { setHighlight(id: string): void } }).__echoview.setHighlight('papillary-posteromedial'));
+  const c = (await page.locator('#highlight-caption').boundingBox())!;
+  for (const name of ['turn', 'tilt'] as const) {
+    const b = (await page.locator(`[data-handle="${name}"]`).boundingBox())!;
+    const over = b.x < c.x + c.width && b.x + b.width > c.x && b.y < c.y + c.height && b.y + b.height > c.y;
+    expect(over, name).toBe(false);
+  }
 });
 
 test('in the inset a drag on the probe only orbits', async ({ page }) => {

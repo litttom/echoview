@@ -173,7 +173,7 @@ export function mountShell(root: HTMLElement): Shell {
     controls,
     skin,
     inReach: () => probeInReach(display.state()),
-    covers: () => [inset, quizOpen, notesOpen],
+    covers: () => [inset, quizOpen, notesOpen, ...(caption.hidden ? [] : [caption])],
     onGrab: display.setProbeTouched,
   });
 
@@ -205,11 +205,11 @@ export function mountShell(root: HTMLElement): Shell {
       syncFailed();
     }
     if (changed('probeTouched')) viewArea.toggleAttribute('data-probe-touched', state.probeTouched);
-    if (changed('main', 'quiz', 'probeTouched')) probeTouch.draw();
     if (changed('highlight')) {
       scene3d.setHighlight(namedHighlight(state));
       drawCaption(namedHighlight(state));
     }
+    if (changed('main', 'quiz', 'probeTouched', 'highlight')) probeTouch.draw();
     if (changed('labels', 'colour', 'highlight', 'quiz')) {
       echoView.setOptions(echoOptions(state));
       syncLabels();

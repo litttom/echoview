@@ -39,7 +39,7 @@ import { carryPose, MAX_LEAN_DEG, type Skin, type SkinFrame } from './skin';
  * With a `Skin` the probe stays on it: `slideTo` puts the face on the skin and
  * carries the hold along (same angle to the skin, same turn towards the head),
  * and no control leans the probe further than `MAX_LEAN_DEG` from upright, so
- * its handle never enters the chest.
+ * its handle stays out of the chest.
  */
 
 export const WINDOWS: readonly EchoWindow[] = ['parasternal', 'apical', 'subcostal', 'suprasternal'];
@@ -198,7 +198,7 @@ export class ProbeControlModel {
    */
   slideTo(to: Vec3): boolean {
     if (!this.skin) return false;
-    const position = this.skin.at(to);
+    const position = this.skin.at(to, this.p.position);
     return this.rehome(carryPose(this.p, this.skin.frame(this.p.position), this.skin.frame(position), position));
   }
 

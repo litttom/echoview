@@ -12,10 +12,11 @@ import { add, cross, dot, makePose, normalize, scale, sub, type PartMesh, type P
 export const SKIN_REGION = Object.freeze({ aroundDeg: 95, zMin: -100, zMax: 205 });
 
 /**
- * How far the probe may lean from standing upright on the skin, degrees. At
- * 90° it would lie flat; beyond that its handle would be inside the chest.
+ * How far the probe may lean from standing upright on the skin, degrees. The
+ * handle is about 16 mm wide, so at this lean its lower edge only just presses
+ * into the skin (under 4 mm, at the probe's head); further over it would sink in.
  */
-export const MAX_LEAN_DEG = 80;
+export const MAX_LEAN_DEG = 70;
 
 /** Directions at a skin point: `out` of the body, `up` along the skin towards the head, `side` = up × out. */
 export interface SkinFrame {
@@ -25,8 +26,12 @@ export interface SkinFrame {
 }
 
 export interface Skin {
-  /** The allowed skin point for `p`: straight out from (or in to) the chest's axis at the same height. */
-  at(p: Vec3): Vec3;
+  /**
+   * The allowed skin point for `p`: straight out from (or in to) the chest's
+   * axis at the same height. A point behind the back goes to the flank `from`
+   * is on (without `from`, the closer one), so a slide never jumps across.
+   */
+  at(p: Vec3, from?: Vec3): Vec3;
   /** The frame at `p`'s skin point. It turns smoothly over the mesh's facets. */
   frame(p: Vec3): SkinFrame;
   /** Where a line of sight enters (`near`) and leaves (`far`) the chest, or `null` when it misses. */
@@ -87,10 +92,11 @@ export function createSkin(chest: PartMesh): Skin {
   };
 
   /** The skin along the horizontal ray from the axis towards `q`, `q` clamped to the region. */
-  const outwards = (q: Vec3): { point: Vec3; out: Vec3 } => {
+  const outwards = (q: Vec3, from: Vec3 = q): { point: Vec3; out: Vec3 } => {
     const z = Math.min(SKIN_REGION.zMax, Math.max(SKIN_REGION.zMin, q[2]));
     const max = SKIN_REGION.aroundDeg * RAD;
-    const around = Math.min(max, Math.max(-max, Math.atan2(q[0] - axis[0], axis[1] - q[1])));
+    const asked = Math.atan2(q[0] - axis[0], axis[1] - q[1]);
+    const around = Math.abs(asked) <= max ? asked : from[0] >= axis[0] ? max : -max;
     const o: Vec3 = [axis[0], axis[1], z];
     const d: Vec3 = [Math.sin(around), -Math.cos(around), 0];
     let best = 0;
@@ -107,7 +113,7 @@ export function createSkin(chest: PartMesh): Skin {
   };
 
   return {
-    at: (q) => outwards(q).point,
+    at: (q, from) => outwards(q, from).point,
     frame(q) {
       const { out } = outwards(q);
       const up = normalize(sub(UP, scale(out, dot(UP, out))));

@@ -33,6 +33,15 @@ function expectHandleOutside(pose: ProbePose, what: string): void {
   for (const mm of [5, 20, 45, 70]) {
     expect(pointInMesh(add(pose.position, scale(pose.beam, -mm)), chest), `${what}: ${mm} mm up the handle`).toBe(false);
   }
+  // the edges of the drawn handle (`buildProbe`: 14 to 70 mm up, 22/2.8 and 12/2.6 mm to each side) press in by under 4 mm
+  const { out } = skin.frame(pose.position);
+  const across = cross(pose.marker, pose.beam);
+  for (const mm of [14, 30, 70]) {
+    for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+      const edge = add(add(scale(pose.beam, -mm), scale(pose.marker, (a * 22) / 2.8)), scale(across, (b * 12) / 2.6));
+      expect(pointInMesh(add(add(pose.position, edge), scale(out, 4)), chest), `${what}: edge ${mm} mm up`).toBe(false);
+    }
+  }
 }
 
 function expectSamePose(a: ProbePose, b: ProbePose, what: string): void {
@@ -118,6 +127,20 @@ describe('moving the probe', () => {
       m.slideTo(viewPreset(id).pose.position);
       expect(norm(sub(m.pose().beam, viewPreset(id).pose.beam)), id).toBeLessThan(1e-6);
       expect(norm(sub(m.pose().marker, viewPreset(id).pose.marker)), id).toBeLessThan(1e-6);
+    }
+  });
+
+  it('sliding across the back from behind stays on the flank it is on', () => {
+    for (const side of [1, -1]) {
+      const m = model();
+      m.slideTo([side * 160, 115, 60]);
+      const flank = m.pose().position;
+      expect(flank[0] * side).toBeGreaterThan(150);
+      for (const x of [60, 5, -5, -60]) {
+        m.slideTo([side * x, 230, 60]);
+        expect(m.pose().position[0] * side, `behind the back at ${x}`).toBeGreaterThan(150);
+      }
+      expectSound(m, 'at the flank');
     }
   });
 
