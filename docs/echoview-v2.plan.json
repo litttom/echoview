@@ -770,7 +770,8 @@
           "1508 lines changed, over the 800 a change may bring in unseen",
           "1550 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: CHANGELOG.md"
-        ]
+        ],
+        "audit": {"on": "2026-12-30 23:53", "ok": true}
       },
       "outcome": "The probe moves by touch in the 3D view: drag it over the chest, Turn and Tilt handles beside it; it always stays on the skin.",
       "outcome_detail": "Merged to main (branch h1-touch-probe, reviewed at 43df5f1). ProbeControlModel owns a free position on the skin (src/controls/skin.ts, built from the chest mesh): slideTo, turnBy and leanBy for touch, and no control leans the probe past 70 degrees from upright. Sliding carries the hold along with the skin. Touch re-homes the readouts to the nearest view; sliders and angle buttons keep their home, because existing tests hold a slider to the value she set. Touch maths and handles: src/app/probe-touch.ts; a touch frame costs about 5 ms at 4x throttle. The echo inset moves to the upper right while the 3D view is large, since it covered the apical window. The quiz's failed-image notice no longer says to move the probe: the shell covers the text in src/slice/view.ts, which can go once that text is split. Review: 5 rounds; one Important finding (a unit test too slow for CI) fixed, 6 Nits fixed, none open."
@@ -955,12 +956,12 @@
   "asana": {"ticket": null, "notified": "2026-12-30"},
   "updated": "2026-12-30 23:53",
   "hours": {
-    "updated": "2026-12-30 23:16",
+    "updated": "2026-12-30 23:53",
     "days": {
       "2026-12-30": {
-        "core": {"active": 0.58, "background": 0.05},
-        "real": {"active": 0.31, "background": 0.02},
-        "probe": {"active": 0.29, "background": 0.11},
+        "core": {"active": 0.84, "background": 0.46},
+        "real": {"active": 0.54, "background": 0.37},
+        "probe": {"active": 0.42, "background": 0.6},
         "path": {"active": 0.11, "background": 0.0}
       }
     }
