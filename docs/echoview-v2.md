@@ -232,7 +232,7 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
 ### Lane A — Realism
 
 - **E1 Study: what would look more real.** Two or three still mock-ups made
-  offline from existing slices, beside today's image, for G1. Track none.
+  offline from existing slices, beside today's image. Track none.
 - **R2 Normal beating heart.** The full cycle for the normal state:
   ventricles thicken and shorten, atria fill, valves open and close, the IVC
   varies with breathing. Echo view and 3D play it, with a play/pause control
@@ -240,8 +240,8 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
   fraction, wall thickening and valve timing from the model, and budgets
   hold. Track standard.
 - **R3 Ultrasound-like image.** After K2 and E1; does not wait for the
-  beating heart. The look of mock-up C on the still image, adjusted to her
-  answer in G1 when it comes; method per §4 decision 5. Real grain, blur that
+  beating heart. The look of mock-up C on the still image, which her review (G1) may
+  adjust; method per §4 decision 5. Real grain, blur that
   grows with depth and sideways, bright interfaces where the beam meets them
   square on and drop-out where it runs along them, shadow behind bone and
   lung, gain falling with depth. A look toggle keeps the plain image. Labels,
@@ -275,14 +275,10 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
   show, which P4 uses. The current form does ask about pericardial fluid (the
   older V1.0 did not). Where FUSIC gives no criterion, another published
   source is named and marked. Twelve open questions with suggested answers
-  are for the reviewers at G1. Its section 4 maps each finding to state
+  are for the reviewers at G1 and G2. Its section 4 maps each finding to state
   parameters with proposed targets, for K1, P2 and P3. Track none.
-- **G1 Gate: a FUSIC mentor and she confirm the list; she judges the look.**
-  One page for both to read (the
-  findings, signs and views) and E1's mock-ups, with one question: what looks
-  least like a real scan today? Before anything is modelled.
 - **P2 Pericardial and pleural effusion.** Visible in a still, so it needs
-  only K1 and G1. Signs of tamponade, if P1 lists them, go to P3. Track full.
+  only K1 and P1, and follows P1's suggested answers. Signs of tamponade, if P1 lists them, go to P3. Track full.
 - **P3 Low preload and the ventricles.** Low preload, LV dilated, LV
   impaired, RV dilated, RV impaired, including septal flattening. Needs R2.
   Track full.
@@ -303,9 +299,14 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
 
 - **M1 Join everything.** Everything together on the site: realistic
   look, motion, touch probe and cases, budgets re-measured. Track standard.
-- **G2 Gate: her review and the mentor's.** She uses the site on her
-  phone; the mentor tries the pathology cases.
-- **F1 Fixes from her review.** Track standard.
+- **G1 Gate: her review.** Once, on the finished app, on her phone: the look,
+  the beating heart, the touch probe and the pathology cases, with the
+  findings list beside them.
+- **G2 Gate: a FUSIC mentor checks the pathology teaching.** Right after her
+  review (user, 2026-12-30). A FUSIC-accredited mentor reads the findings
+  list with its open questions and tries the cases.
+- **F1 Fixes from both reviews.** Her findings are fixed as they come in,
+  without waiting for the mentor. Track standard.
 - **AR2 Architect review before it goes on the site.**
 - **D1 Send her the link and the notes.** Track quick.
 
@@ -333,8 +334,8 @@ phase and the painting method. From the architect review of this plan:
    look is only a layer over them; the plain look is the fallback.
 6. **No version boundary** (user, 2026-12-30). `main` is the site; each step
    merges when it is reviewed and its checks pass, so it must leave the app
-   whole: unfinished features stay out of sight. The pathology cases stay
-   behind a switch that is off by default until the mentor has tried them (G2). Every change she would
+   whole: unfinished features stay out of sight. Until F1 is done the case
+   quiz says on screen that an accredited trainer has not checked it yet. Every change she would
    notice adds a plain line to `CHANGELOG.md`. Steps wait for each other only
    for a result or for the same files.
 
@@ -345,8 +346,9 @@ phase and the painting method. From the architect review of this plan:
 ## 5. Decisions
 
 - **AR1·C8 who vouches for the pathology teaching (2026-12-30):** a
-  FUSIC-accredited mentor or supervisor reads the reference at G1 and tries
-  the cases at G2, beside the first user's own review.
+  FUSIC-accredited mentor or supervisor, beside the first user's own review.
+  The check comes once, after everything is joined and right after her
+  review (G2); no building is held up for it.
 
 Wording (user, 2026-12-30): updating the GitHub Pages site is not called a
 release; that word is kept for an app store. "Release notes" is fine.
