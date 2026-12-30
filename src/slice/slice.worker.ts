@@ -1,7 +1,6 @@
 /// <reference lib="webworker" />
 import { buildHeartModel } from '../anatomy';
-import { sliceParts } from './geometry';
-import type { SliceRequest, SliceResponse } from './slicer';
+import { answerRequest, type SliceRequest } from './reply';
 
 /**
  * Slices the heart model off the main thread (plan step B3): S1's
@@ -11,8 +10,5 @@ import type { SliceRequest, SliceResponse } from './slicer';
 const parts = buildHeartModel();
 
 self.onmessage = (e: MessageEvent<SliceRequest>) => {
-  const t0 = performance.now();
-  const slice = sliceParts(parts, e.data.plane);
-  const msg: SliceResponse = { seq: e.data.seq, slice, ms: performance.now() - t0 };
-  (self as unknown as DedicatedWorkerGlobalScope).postMessage(msg);
+  (self as unknown as DedicatedWorkerGlobalScope).postMessage(answerRequest(() => parts, e.data));
 };
