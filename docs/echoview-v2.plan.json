@@ -420,7 +420,10 @@
       "source": "Plan §3 R2",
       "track": "standard",
       "area": ["src/anatomy/", "src/scene/", "src/slice/", "src/app/", "tests/"],
-      "views": ["motion-budget"]
+      "views": ["motion-budget"],
+      "notes": [
+        "Found on the live site (30 Dec, busy computer): the first echo image takes 1 to 2 s and the screen is black until then. Make it quicker if cheap, and say that it is drawing."
+      ]
     },
     "R3": {
       "title": "Ultrasound-like image",
@@ -853,7 +856,8 @@
       "track": "standard",
       "area": ["src/quiz/", "src/app/", "tests/"],
       "notes": [
-        "Until F1 is done the quiz says on screen that its content has not been checked by an accredited trainer yet."
+        "Until F1 is done the quiz says on screen that its content has not been checked by an accredited trainer yet.",
+        "From H1: the probe is out of reach during any quiz. Change probeInReach in src/app/display.ts and the quiz CSS that hides the controls and inset. Read the pose from controls.pose()."
       ]
     },
     "M1": {
@@ -976,12 +980,12 @@
   "asana": {"ticket": null, "notified": "2026-12-30"},
   "updated": "2026-12-30 23:53",
   "hours": {
-    "updated": "2026-12-30 23:53",
+    "updated": "2026-12-30 23:59",
     "days": {
       "2026-12-30": {
-        "core": {"active": 0.84, "background": 0.46},
-        "real": {"active": 0.54, "background": 0.37},
-        "probe": {"active": 0.42, "background": 0.6},
+        "core": {"active": 0.86, "background": 0.46},
+        "real": {"active": 0.59, "background": 0.45},
+        "probe": {"active": 0.42, "background": 0.64},
         "path": {"active": 0.11, "background": 0.0}
       }
     }

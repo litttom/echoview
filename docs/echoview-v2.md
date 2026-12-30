@@ -326,8 +326,9 @@ phase and the painting method. From the architect review of this plan:
 3. **The state maps rest tissue to moved tissue**, so speckle can travel with
    the muscle.
 4. **The control model owns the probe pose.** Its state gains a free position
-   on the skin. Sliders act on the current pose, and their readouts are
-   measured from the nearest standard view, re-homing as the probe moves. The
+   on the skin. Sliders act on the current pose. Moving the probe by touch
+   re-measures the readouts from the nearest standard view; a slider keeps its
+   reference view, so it holds the value she set (changed in H1). The
    skin constraint lives in the model. Rules out a pose held by the scene.
 5. **R3 chooses its rendering method** after a short spike on one preset under
    throttle. Slices stay the truth for picking, labels and quiz checks; the
