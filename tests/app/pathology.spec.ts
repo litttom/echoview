@@ -21,7 +21,7 @@ interface Hook {
   controls: { setPreset(id: string): void };
   beat: Beat;
   beatWith(id: string): Beat;
-  echo: { settled(): Promise<void>; renderNow(): void; pick(x: number, y: number): { partId: string } | undefined; state(): { frame: number | null; labelIds: string[]; regions: { partId: string; anchor: { x: number; y: number }; inSector: boolean }[] } };
+  echo: { settled(): Promise<void>; renderNow(): void; pick(x: number, y: number): { partId: string } | undefined; state(): { frame: number | null; inWorker: boolean; labelIds: string[]; regions: { partId: string; anchor: { x: number; y: number }; inSector: boolean }[] } };
   scene: { renderNow(): void; pick(x: number, y: number): string | undefined; stats(): { drawCalls: number; triangles: number } | null; element: HTMLElement };
 }
 type W = { __echoview: Hook };
@@ -96,7 +96,14 @@ for (const [id, part, name, view] of [
 
 test('fluid keeps the motion, triangle and draw-call budgets under 4x CPU throttle', async ({ page }, info) => {
   await page.addInitScript(() => {
-    delete (window as unknown as { Worker?: unknown }).Worker;
+    // only the builder's worker: the scan look keeps its own, as on a phone (and in tests/scene/motion.spec.ts)
+    const Real = window.Worker;
+    window.Worker = class extends Real {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        if (!String(url).includes('look.worker')) throw new Error('no worker for the builder');
+        super(url, options);
+      }
+    };
   });
   // as K1 measures it (tests/scene/motion.spec.ts): the app has started, then the page is slowed and the loop built from nothing
   const errors = await open(page, '?debug');
@@ -125,12 +132,13 @@ test('fluid keeps the motion, triangle and draw-call budgets under 4x CPU thrott
     }
     app.controls.setPreset('a4c');
     await app.beat.ready();
-    return { ...f, frame, calls, triangles, nextPoseMs: app.beat.figures().echoLoopMs };
+    return { ...f, frame, calls, triangles, nextPoseMs: app.beat.figures().echoLoopMs, inWorker: app.echo.state().inWorker };
   });
   const { frame, ...rest } = figures;
   const shown = { ...rest, frameMs: { median: quantile(frame, 0.5), p90: quantile(frame, 0.9) } };
   console.log('fluid bench', JSON.stringify(shown));
   await info.attach('fluid-bench.json', { body: JSON.stringify(shown, null, 2), contentType: 'application/json' });
+  expect(figures.inWorker).toBe(false);
   expect(figures.echoFrames).toBe(BUDGET.phases);
   expect(figures.sceneFrames).toBe(BUDGET.phases);
   expect(Math.max(figures.echoLoopMs, figures.meshLoopMs)).toBeLessThanOrEqual(BUDGET.firstLoopMs);
