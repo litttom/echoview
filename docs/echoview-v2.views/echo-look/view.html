@@ -20,7 +20,7 @@ export default (root, data, ui) => {
       ui.h("strong", {}, v.label),
       ui.h("div", { class: "pair" }, card(v, today), card(v, look)))));
   };
-  box.append(ui.toggle({ options: mocks.map((m) => ({ value: m.id, label: `Version ${m.label}` })), value: last.id, label: "Beside today", onChange: draw }), pairs);
+  box.append(ui.toggle({ options: mocks.map((m) => ({ id: m.id, label: `Version ${m.label}` })), value: last.id, label: "Beside today", onChange: draw }), pairs);
   draw(last.id);
 };
 </script>
