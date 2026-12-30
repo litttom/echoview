@@ -1,0 +1,37 @@
+<style>
+  .fc-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.8rem; }
+  .fc-card { border: 1px solid var(--line); border-radius: 0.5rem; padding: 0.5rem; }
+  .fc-card img { width: 100%; height: auto; display: block; border-radius: 0.3rem; }
+  .fc-name { font-weight: 600; margin-bottom: 0.35rem; }
+  .fc-note { color: var(--muted); font-size: 0.85rem; margin-top: 0.35rem; }
+</style>
+<div class="u-stack-y"></div>
+<script>
+export default (root, data, ui) => {
+  const box = root.querySelector(".u-stack-y");
+  const { before, after } = data;
+  const steps = ["F2"];
+  const was = (v, unit) => `was ${ui.num(v)}${unit}`;
+  box.append(ui.kpis([
+    { label: "Opening at the mitral valve", value: `${ui.num(after.mitral_mm)} mm`, sub: was(before.mitral_mm, " mm"), color: 1 },
+    { label: "Opening at the tricuspid valve", value: `${ui.num(after.tricuspid_mm)} mm`, sub: was(before.tricuspid_mm, " mm"), color: 1 },
+    { label: "Subcostal 4C to IVC turn", value: `${ui.num(after.subcostal_turn_deg)}°`, sub: `${was(before.subcostal_turn_deg, "°")}; guideline about 90°`, color: 2 },
+    { label: "Triangles in the model", value: ui.num(after.triangles), sub: `${was(before.triangles, "")}; budget 60,000`, color: 3 },
+  ]));
+  const pair = ui.h("div", { class: "fc-pair" });
+  for (const [k, name, d] of [["before", "Before", before], ["after", "After F2", after]]) {
+    const note = `Between the atria: ${d.between_atria.join(", ")}.`;
+    const card = ui.h("div", { class: "fc-card" },
+      ui.h("div", { class: "fc-name" }, name),
+      ui.h("img", { src: d.image, alt: `Apical four-chamber slice of the heart model, ${name.toLowerCase()}` }),
+      ui.h("div", { class: "fc-note" }, note));
+    ui.mark(card, {
+      k,
+      tip: `${name}: mitral opening ${ui.num(d.mitral_mm)} mm, tricuspid ${ui.num(d.tricuspid_mm)} mm`,
+      detail: { eyebrow: "Apical four-chamber slice", title: name, text: note, facts: [["Mitral opening", `${ui.num(d.mitral_mm)} mm`], ["Tricuspid opening", `${ui.num(d.tricuspid_mm)} mm`], ["Subcostal 4C to IVC turn", `${ui.num(d.subcostal_turn_deg)}°`], ["Triangles", ui.num(d.triangles)]], steps },
+    });
+    pair.append(card);
+  }
+  box.append(ui.group(pair));
+};
+</script>

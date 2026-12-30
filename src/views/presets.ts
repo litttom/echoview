@@ -155,9 +155,9 @@ const SPECS: readonly Spec[] = [
     aim: (c) => {
       // the basal short-axis plane through the aortic and tricuspid valves, from one interspace above PLAX
       const p = parasternalSkin(c, PLAX_Z + 20);
-      // (3.5 mm on the atrial side of the valve planes, clear of the LV base)
+      // (a few mm on the atrial side of the valve planes, clear of the LV base)
       const av = add(AORTIC_VALVE, scale(LV_AXIS, -3.5));
-      const tv = add(TRICUSPID_CENTRE, scale(LV_AXIS, -3.5));
+      const tv = add(TRICUSPID_CENTRE, scale(LV_AXIS, -7));
       const n = planeNormal(p, av, tv);
       return aimedPose(p, sub(av, p), inPlane(sub(av, tv), n));
     },
@@ -222,10 +222,10 @@ const SPECS: readonly Spec[] = [
     excluded: ['pulmonary-valve', 'ivc-lumen'],
     guideline: 'A4C tilted anteriorly until the LV outflow tract and aortic valve open in the middle of the image (the "fifth chamber"), with LV, RV and atria still in view.',
     aim: (c) => {
-      // tilted anteriorly 75% of the way from the crux to the aortic valve, turned 19° clockwise to keep the atria
+      // tilted anteriorly 75% of the way from the crux to the aortic valve, turned 18° clockwise to keep the atria
       const p = apicalSkin(c);
       const beam = normalize(sub(lerp(mid(MITRAL_CENTRE, TRICUSPID_CENTRE), AORTIC_VALVE, 0.75), p));
-      return aimedPose(p, beam, rotateAboutAxis(a4c(c).pose.marker, beam, 19));
+      return aimedPose(p, beam, rotateAboutAxis(a4c(c).pose.marker, beam, 18));
     },
   },
   {

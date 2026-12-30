@@ -10,6 +10,7 @@
 export default (root, data, ui) => {
   const box = root.querySelector(".u-stack-y");
   const views = data.views;
+  const corrections = [...data.corrections, ...data.corrections_f2];
   const shown = (v) => v.expected.filter((e) => e.ok).length;
   const clear = (v) => v.excluded.filter((e) => e.ok).length;
   box.append(ui.kpis([
@@ -19,10 +20,10 @@ export default (root, data, ui) => {
     { label: "Linked in the app", value: `${ui.num(data.linked)} / ${ui.num(data.total)}`, sub: "View row button; 3D scene and echo image from one pose (M1)", color: data.linked === data.total ? "ok" : "warn" },
     {
       label: "Model corrections",
-      value: ui.num(data.corrections.length),
-      sub: data.corrections.map((c) => c.title.toLowerCase()).join("; "),
+      value: ui.num(corrections.length),
+      sub: corrections.map((c) => c.title.toLowerCase()).join("; "),
       color: 2,
-      detail: { eyebrow: "Anatomy", title: "Corrections made by A2", text: data.corrections.map((c) => `${c.title}: ${c.text}`).join(" "), steps: ["A1", "A2"] },
+      detail: { eyebrow: "Anatomy", title: "Corrections made by A2 and F2", text: corrections.map((c) => `${c.title}: ${c.text}`).join(" "), steps: ["A2", "F2"] },
     },
   ]));
   box.append(ui.h("div", { class: "u-h" }, "Each preset's slice (apex at the top, index marker on the right)"));
@@ -54,7 +55,7 @@ export default (root, data, ui) => {
           ["Debug link", v.debugHash],
           ["In the app", v.appButton ? `View row button "${v.appButton}": the 3D scene and the echo image show this pose together` : "not in the View row"],
         ],
-        steps: ["A2", "M1"],
+        steps: ["A2", "M1", "F2"],
       },
     });
     grid.append(card);

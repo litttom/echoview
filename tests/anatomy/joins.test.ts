@@ -205,6 +205,22 @@ describe('the right ventricle on the slices: a smooth crescent', () => {
     expect(reach('rv-cavity')).toBeLessThan(reach('lv-cavity') - 4);
   });
 
+  it('A5C: the RV bulges above a rounded base and tapers to a point, not a wedge cut off at both ends', () => {
+    const c = cut('a5c');
+    const { along, across } = axes(c);
+    const mv = c.to(MITRAL_CENTRE);
+    const width = (t: number) => {
+      let n = 0;
+      for (let x = -90; x <= 90; x += 0.5) if (top(c, go(go(mv, along, t), across, x)) === 'rv-cavity') n += 0.5;
+      return n;
+    };
+    const levels = Array.from({ length: 90 }, (_, t) => ({ t, w: width(t) })).filter((l) => l.w > 0);
+    const widest = Math.max(...levels.map((l) => l.w));
+    expect(levels.find((l) => l.w === widest)!.t).toBeGreaterThanOrEqual(levels[0]!.t + 5);
+    expect(width(39)).toBeGreaterThan(0.7 * widest);
+    expect(levels.at(-1)!.w).toBeLessThanOrEqual(3.5);
+  });
+
   const nearLv = (c: Cut, q: PlanePoint) => {
     for (let a = 0; a < 360; a += 15) {
       const p = go(q, { lateral: Math.cos((a * Math.PI) / 180), depth: Math.sin((a * Math.PI) / 180) }, 3);

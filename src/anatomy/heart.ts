@@ -73,7 +73,7 @@ const AV_SW: Plane2 = [12, 9];
 /** Centre of the mitral annulus. */
 export const MITRAL_CENTRE: Vec3 = cardiac(0, ...MV_SW);
 /** Aortic annulus: next to the mitral (aorto-mitral continuity), septal and superior. */
-export const AORTIC_VALVE: Vec3 = cardiac(-7, ...AV_SW);
+export const AORTIC_VALVE: Vec3 = cardiac(-6, ...AV_SW);
 /** Direction from the mitral orifice to the aortic valve, across the LV axis, radians. */
 const AORTIC_ANGLE = polar(AV_SW[0] - MV_SW[0], AV_SW[1] - MV_SW[1]);
 const MV_AV = Math.hypot(AV_SW[0] - MV_SW[0], AV_SW[1] - MV_SW[1]);
@@ -134,15 +134,15 @@ const toLine = (th: number, dir: number, dist: number) => {
 const mitralOrifice = (th: number) =>
   softMin(reach(MV_SW, th, lvCentre(0), (a) => lvEndo(0, a)) - 0.4, toLine(th, AORTIC_ANGLE, MV_AV - 12.5));
 
-/** RV: from the tricuspid annulus, set 6 mm further towards the apex than the mitral, to its own apex. */
-const RV_T0 = 5;
+/** RV: from the tricuspid annulus, set 5-6 mm further towards the apex than the mitral, to its own apex. */
+const RV_T0 = 4;
 const RV_FULL = 20; // the crescent has its full depth and wrap from here
 const RV_T1 = 74;
 /** The crescent is turned towards the inferior (−w) side, round the septum. */
 const RV_CENTRE_ANGLE = -0.15;
 /** Tricuspid annulus: on the RV base, inferior side of the crescent, against the septum. */
 const TV_ANGLE = -0.72;
-const TV_T = 6.5;
+const TV_T = 5.5;
 const TV_HALF: Plane2 = [14, 15]; // across the septum, along it
 const TV_SW: Plane2 = (() => {
   const c = lvCentre(TV_T);

@@ -42,8 +42,9 @@ Walls are solid bodies, not hollow shells: a cut through a wall and its
 cavity shows the wall as the ring the cavity leaves uncovered. Where two
 chambers meet at an open valve (LA to LV, RA to RV) or a vessel leaves a
 chamber (LV to aorta, RV to RVOT to pulmonary trunk), the upstream wall and
-blood poke a few mm into the downstream chamber, so the blood pools join and
-no wall is left across the orifice. Tests check that each `inside` part lies
+blood run a few mm into the downstream chamber, so the blood pools join and
+no wall is left across the orifice. Atrial walls paint first, then the RV wall,
+then the LV wall, so each ventricle covers the end of its atrium. Tests check that each `inside` part lies
 within its parent, and that blood pools touch only at those listed
 connections (`BLOOD_CONNECTIONS`).
 
@@ -58,12 +59,14 @@ the septum and RV (right, anterior), `w` the third axis (mostly superior).
 | LV internal diameter | 46 mm | LVIDd 42-58 mm (men), 38-52 mm (women) [1] |
 | LV wall | 8.5-9 mm | septum and posterior wall 6-10 mm (men) [1] |
 | LV length, mitral plane to endocardial apex | 82 mm | ~ 70-90 mm in apical 4-chamber [1] |
-| RV basal width | ~ 31 mm crescent depth, wraps ±80° round the septum | RV basal diameter 25-41 mm [1] |
-| Tricuspid offset | tricuspid annulus 6-7 mm towards the apex from the mitral | apical displacement < 8 mm/m² normal [2] |
+| RV basal width | ~ 30-31 mm crescent depth, wraps ±80° round the septum | RV basal diameter 25-41 mm [1] |
+| Mitral orifice | D-shaped, ~ 27-31 mm across | annulus ~ 30 mm [3] |
+| Tricuspid annulus | 28 × 30 mm | 28 ± 5 mm [3] |
+| Tricuspid offset | tricuspid annulus 5.5 mm towards the apex from the mitral | apical displacement < 8 mm/m² normal [2] |
 | Aortic annulus / sinuses (lumen) | 22 mm / 31 mm | annulus 20-26 mm; sinuses 31-37 mm (men) [1] |
 | Ascending aorta, arch, descending (lumen) | 27-28 / 25-26 / 20-22 mm | ascending < 37 mm [1] |
-| Left atrium | ellipsoid 42 × 38 × 40 mm | LA AP diameter 27-40 mm [1] |
-| Right atrium | ellipsoid 46 × 42 × 42 mm | RA minor axis ~ 30-45 mm [1] |
+| Left atrium | rounded dome, ~ 35 mm from the mitral hinge to the roof, ~ 33-37 mm across | LA AP diameter 27-40 mm [1] |
+| Right atrium | rounded dome, ~ 44 mm from the tricuspid hinge to the roof, ~ 45 mm across | RA minor axis ~ 30-45 mm [1] |
 | Pulmonary trunk (lumen) | 21-22 mm | ~ 15-29 mm [3] |
 | IVC / SVC | 22 / 20 mm outer, 19 / 17 mm lumen | IVC ≤ 21 mm [1] |
 | Pericardium | 2 mm sac, ~ 3 mm off the chambers | normal pericardium 1-2 mm [3] |
@@ -80,18 +83,19 @@ behind the LA.
 
 ## Simplifications
 
-- **Shapes are stylised:** the LV is a half-prolate body on a short
-  cylinder; the RV is a crescent swept along the LV axis; the atria are
-  ellipsoids; vessels are round tubes on smooth centrelines. Trabeculae,
+- **Shapes are stylised:** the LV is a half-prolate body that narrows to an
+  oval base holding the mitral orifice and the outflow tract side by side; the
+  RV is a crescent that follows the outside of the LV from a rounded base to
+  its own apex; the atria are domes that narrow to their valves; vessels are round tubes on smooth centrelines. Trabeculae,
   moderator band, chordae, atrial appendages, pulmonary veins, coronary
   arteries and sinus, and the fossa ovalis are left out.
-- **Valves are simple sheets:** the mitral leaflets are two open funnel
-  sectors, the tricuspid one open funnel (300° of the annulus, no separate
-  leaflets), the aortic and pulmonary valves each one shallow closed dome
+- **Valves are simple sheets:** the mitral leaflets are two open sheets
+  hinged on the D-shaped orifice, the tricuspid three (septal, anterior,
+  posterior; one part), the aortic and pulmonary valves each one shallow closed dome
   (no separate cusps or commissures).
 - **Septa are separate plates** over the walls: the interventricular septum
-  is the septal sector of the LV wall; the interatrial septum a disc between
-  the atria.
+  is the septal sector of the LV wall; the interatrial septum a plate filling
+  the gap between the atria from the crux to the roof.
 - **The pericardium** is a star-shaped envelope of the four chambers
   (3 mm out, 2 mm thick); the great vessels pass through it, with no
   reflections or sinuses.
@@ -107,13 +111,19 @@ behind the LA.
   liver's left lobe reaches forward under the xiphisternum so the subcostal
   views look through it. Landmarks `LA_CENTRE`, `RA_CENTRE`,
   `AORTA_CENTRELINE` and `IVC_CENTRELINE` are exported for the presets.
+- **Adjusted by F2** (known flaws, checked on the slices by
+  `tests/anatomy/joins.test.ts`): the atria open into the ventricles over the
+  whole valve orifice, the septa meet at the crux, all leaflets hang from the
+  wall, the RV is a smooth crescent joined to its outflow tract, and the IVC
+  enters the RA from below near the septum, on the right of the midline, so the
+  subcostal 4C to IVC turn is 99° (it was 131°).
 
 ## Triangle budget
 
 Whole scene ≤ 80 000 triangles (plan §2). The model's own budget is
 **60 000** (`MODEL_TRIANGLE_BUDGET`), leaving 20 000 for the probe, the
 scan-plane fan, labels and anything else B2 adds. The model uses about
-43 000 (tested). Each part is one mesh, so one draw call each: 37 parts, under
+47 000 (tested). Each part is one mesh, so one draw call each: 37 parts, under
 the 60-draw-call budget, but B2 should merge or skip see-through context parts
 if it needs calls back.
 
