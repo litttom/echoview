@@ -99,7 +99,7 @@
 >
 > Each step session ends with a short handback to the coordinator (at most
 > about ten lines; detail goes into the step's note and this doc). Handoffs
-> across steps (K1 → R1/R3, R2 → P2, H1/P3 → P4) go through the coordinator,
+> across steps (K1 → R2/R3, R2 → P2, H1/P3 → P4) go through the coordinator,
 > which starts the unblocked steps. A handoff message does not replace the
 > page update.
 >
@@ -183,7 +183,6 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
 ### In scope
 
 - A beating heart: one cardiac cycle, looped, in the echo view and in 3D.
-- Anatomy that joins up: chambers meeting at the valves and the crux.
 - A more ultrasound-like image, with the plain v1 look still available.
 - Moving the probe by touch on the 3D chest.
 - The FUSIC Heart findings as states of the model, and a case quiz on them.
@@ -234,13 +233,6 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
 
 - **E1 Study: what would look more real.** Two or three still mock-ups made
   offline from existing slices, beside today's image, for G1. Track none.
-- **R1 Anatomy that joins up.** At end-diastole, normal heart: atria open
-  into the ventricles through the valves, septa meet at the crux, valve
-  leaflets show, the right ventricle wraps the left as a smooth crescent, no
-  flat valve plane, and the subcostal 4C to IVC turn is near the
-  guideline's 90 degrees. Done when tests check the joins on the slices,
-  all 12 presets still agree with the ASE guideline, and
-  `docs/views-reference.md` is regenerated. Track standard.
 - **R2 Normal beating heart.** The full cycle for the normal state:
   ventricles thicken and shorten, atria fill, valves open and close, the IVC
   varies with breathing. Echo view and 3D play it, with a play/pause control
@@ -333,6 +325,10 @@ phase and the painting method. From the architect review of this plan:
    look is only a layer over them; the plain look is the fallback.
 6. **Release boundary.** v1's D1 pins production to the v1 tag and lets
    preview follow `main`. No v2 code merges to `main` before that is done.
+
+7. **Known problems are fixed as soon as they are found**, with release notes
+   (user, 2026-12-30). The anatomy fixes first planned here as R1 are now
+   step F2 of v1, so the moving heart starts from the corrected model.
 
 ## 5. Decisions
 

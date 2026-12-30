@@ -15,13 +15,13 @@
   },
   "head": ["AR1", "K1"],
   "lanes": [
-    {"stream": "real", "blocks": [{"chain": ["E1"]}, {"chain": ["R1", "R2"]}, {"side": ["R3"], "cap": "alongside, after K1 and G1"}]},
+    {"stream": "real", "blocks": [{"chain": ["E1"]}, {"chain": ["R2"]}, {"side": ["R3"], "cap": "alongside, after K1 and G1"}]},
     {"stream": "probe", "blocks": [{"chain": ["K2", "H1"]}]},
     {"stream": "path", "blocks": [{"chain": ["P1", "G1", "P2", "P3", "P4"]}]}
   ],
   "spine": ["M1", "G2", "F1", "AR2", "D1"],
   "critical": {
-    "path": ["AR1", "K1", "R1", "R2", "P3", "P4", "M1", "G2", "F1", "AR2", "D1"],
+    "path": ["AR1", "K1", "R2", "P3", "P4", "M1", "G2", "F1", "AR2", "D1"],
     "text": [
       "Low preload and poor contraction need the beating heart, so motion is the long pole. K2, H1, E1 and P1 do not wait for it."
     ]
@@ -208,23 +208,13 @@
       "source": "Plan §3 K1",
       "track": "full",
       "area": ["src/core/", "src/anatomy/", "src/slice/", "src/scene/", "tests/"],
-      "views": ["motion-budget"]
-    },
-    "R1": {
-      "title": "Anatomy that joins up",
-      "stream": "real",
-      "deps": ["K1"],
-      "what": "Atria open into ventricles through the valves, a proper crux, visible leaflets, a smooth crescent right ventricle, and a corrected IVC angle.",
-      "done_when": "Joins tested on the slices; all 12 presets still agree with the ASE guideline; views reference regenerated.",
-      "source": "Plan §3 R1",
-      "track": "standard",
-      "area": ["src/anatomy/", "src/views/", "tests/", "docs/"],
-      "views": ["four-chamber-before-after"]
+      "views": ["motion-budget"],
+      "notes": ["Starts after version 1's D1: no version 2 code merges to main before that (plan §4, decision 6)."]
     },
     "R2": {
       "title": "Normal beating heart",
       "stream": "real",
-      "deps": ["R1", "K2"],
+      "deps": ["K1", "K2"],
       "what": "Full normal cycle: ventricles contract, atria fill, valves open and close, IVC varies with breathing, in the echo view and in 3D, with play/pause.",
       "done_when": "Tests check ejection fraction, wall thickening and valve timing; budgets hold.",
       "source": "Plan §3 R2",
@@ -360,7 +350,8 @@
       "area": ["src/app/", "tests/app/"],
       "what": "Move the display state held in closures inside mountShell into one module, so motion, look, touch probe and cases plug in without tangling. No visible change.",
       "done_when": "All v1 tests pass unchanged; the shell reads and writes display state only through the module.",
-      "source": "Plan §3 K2"
+      "source": "Plan §3 K2",
+      "notes": ["Starts after version 1's D1: no version 2 code merges to main before that (plan §4, decision 6)."]
     },
     "E1": {
       "title": "Study: what would look more real",
@@ -378,10 +369,10 @@
   "asana": {"ticket": null, "notified": "2026-12-30"},
   "updated": "2026-12-30 22:16",
   "hours": {
-    "updated": "2026-12-30 22:16",
+    "updated": "2026-12-30 22:24",
     "days": {
       "2026-12-30": {
-        "core": {"active": 0.08, "background": 0.03}
+        "core": {"active": 0.1, "background": 0.03}
       }
     }
   },

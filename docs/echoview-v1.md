@@ -352,6 +352,22 @@ detail.
   preview and reports anatomy or view errors and usability problems. A
   person decides; no session works this step.
 - **F1 Fixes from clinical review.** Fix what G1 found. Track standard.
+- **F2 Fix the known anatomy flaws.** Moved here from v2 (decision below).
+  At end-diastole, normal heart: atria open into the ventricles through the
+  valves, septa meet at the crux, valve leaflets show, no flat valve plane,
+  the right ventricle wraps the left as a smooth crescent, and the
+  subcostal 4C to IVC turn is near the guideline's 90 degrees. Part ids stay
+  the same. Done when tests check the joins on the slices, all 12 presets
+  still agree with the ASE guideline, `docs/views-reference.md` is
+  regenerated and each fix is in `CHANGELOG.md`. Track standard.
+- **F3 Fix the known app flaws.** Beside F2, no shared files except
+  `CHANGELOG.md`, which F3 creates. A slice that throws stalls the image and
+  the quiz's `showView` for good; the fixed 3 mm quiz tap tolerance is wrong
+  for large structures; the Color toggle hints at quiz answers; the Pages
+  write permission belongs on the deploy job only; `debug/` is not
+  type-checked and its README is stale; a duplicate `.nearest` CSS rule.
+  Release notes, in plain words for the first user, are readable in the app.
+  Track standard.
 - **AR2 Architect review of the release.** Before deploy.
 - **D1 Release v1.** Tag the reviewed build and pin the production URL to
   it, so unfinished v2 work on `main` reaches only the preview URL; hand the
@@ -412,6 +428,11 @@ errors. She asked for three things, all beyond v1's scope and planned in
    the views and identifies the pathology, covering the set FUSIC Heart
    pathologies (e.g. pericardial effusion).
 
-Known from the build and also moved to v2: the atria do not meet the
+Known from the build (fixed in F2): the atria do not meet the
 ventricles at the valves in the four-chamber views, and the subcostal 4C to
 IVC turn is 131 degrees on the model against about 90 in the guideline.
+
+Decision on the release (AR2·R3, 2026-12-30): known problems are fixed as
+soon as they are found, not carried to a later version, and release notes
+say what was fixed. So the two anatomy flaws and the open app flaws are
+fixed in v1 (F2, F3), before AR2's last round and D1.
