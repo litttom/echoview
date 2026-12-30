@@ -46,8 +46,13 @@ const report = (name: string, figures: unknown): void => console.log(name, JSON.
 
 test('users do not see any motion or control for it until R2', async ({ page }) => {
   const errors = await open(page, '');
-  await page.evaluate(() => new Promise((r) => setTimeout(r, 500)));
   const main = page.locator('#view-main canvas');
+  // the first image comes from the worker: wait until it is drawn, then let the layout settle
+  await main.evaluate(async (c: HTMLCanvasElement) => {
+    const drawn = () => c.width > 0 && c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v) => v > 0);
+    while (!drawn()) await new Promise((r) => setTimeout(r, 50));
+  });
+  await page.waitForTimeout(500);
   const before = await main.screenshot();
   await page.waitForTimeout(700);
   expect((await main.screenshot()).equals(before)).toBe(true);
