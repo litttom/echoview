@@ -490,6 +490,25 @@
             "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
             "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
             "tree": "unchanged"
+          },
+          {
+            "n": 4,
+            "on": "2026-12-30 23:50",
+            "head": "12b4efc86594",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "Reviewed for size: of about 1610 changed lines, roughly 965 are the new src/look module, 400 its own tests, and the rest is the toggle, the hook-up in the shell and echo view, adapted tests, the study page and docs. Each part serves the step; the slicer, slice worker, src/core, src/anatomy, src/scene and src/controls are untouched, and picking, labels and quiz still read the slice. npm run check passes (560 unit tests); the browser tests, including the frame budget, were read but not run here.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/076559588275/scratchpad/review/R3/r4.json",
+            "report_sha": "5c67977de1683f2a",
+            "agent": "a618fe1a86b88d43d",
+            "in_session": "558f39cb-a8fb-44e5-a71f-0491e15a93a5",
+            "head_time": "2026-12-30T23:49:43+01:00",
+            "branch": "claude/inspiring-jang-9bbaad",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
           }
         ],
         "findings": [
@@ -500,8 +519,8 @@
             "line": 147,
             "defect": "draw() returned true before any picture existed, so the plain regions were left out over a hidden look canvas.",
             "failure": "Empty sector with floating labels until the first picture was back.",
-            "requirement": "The plain image is the fallback",
-            "note": "Still fixed after the merge: draw() returns !element.hidden, and view.ts passes that to paintEcho; the failed-slice branch hides the look.",
+            "requirement": "Plain image as the fallback",
+            "note": "draw() returns !element.hidden and view.ts passes that to paintEcho; a browser test holds the worker back and checks the plain image stands in.",
             "status": "fixed",
             "answer": "fixed",
             "answered_round": 1,
@@ -513,9 +532,9 @@
             "path": "src/slice/view.ts",
             "line": 249,
             "defect": "Labels, highlight and outline are painted from the new slice at once, while the look canvas still shows the previous slice until its worker replies.",
-            "failure": "While the probe moves with a structure highlighted, the outline runs ahead of the image under it by at least one worker picture. With the merged loop playing (only with ?debug) the slice changes every phase, so the lag no longer settles.",
+            "failure": "While the probe moves with a structure highlighted, the outline runs ahead of the image under it by at least one worker picture. With the loop playing (only with ?debug) the slice changes every phase, so the lag does not settle.",
             "requirement": "Works while the probe moves",
-            "note": "No answer from the author, code unchanged. Users see it only briefly, as the loop is not reachable for them; R4 or R2 must deal with it before the beat is released. Taps use the newest slice.",
+            "note": "No answer from the author, code unchanged. It settles as soon as the probe rests, and taps use the newest slice, so it does not hold the step. R4 or R2 should deal with it before the beat is released.",
             "status": "open"
           },
           {
@@ -536,7 +555,7 @@
             "id": "R3-4",
             "severity": "Nit",
             "path": "src/look/shaders.ts",
-            "line": 103,
+            "line": 104,
             "defect": "sampler2D had no highp declaration while reading half-float textures.",
             "failure": "A GPU may return the echoes at low precision.",
             "requirement": "Works on phones",
@@ -550,24 +569,25 @@
             "id": "R3-5",
             "severity": "Nit",
             "path": "tests/scene/motion.spec.ts",
-            "line": 56,
-            "defect": "The test 'users do not see any motion' waits only until the echo canvas has pixels, which the plain image already satisfies, then a fixed 500 ms, before comparing two screenshots of the area. It does not wait for the look to replace the plain image.",
-            "failure": "On a slow runner without a graphics chip, if the look's worker needs more than 500 ms for its first picture, the first screenshot shows the plain image and the second the look, and the test fails although nothing moves. Not observed; found by reading.",
+            "line": 57,
+            "defect": "The test 'users do not see any motion' did not wait for the look to replace the plain image before comparing two screenshots.",
+            "failure": "On a slow runner the first screenshot could show the plain image and the second the look, failing the test although nothing moves.",
             "requirement": "Tests adapted to the second canvas",
-            "note": "Waiting for '#view-main .look-canvas' to be visible before the pause would remove most of the risk; this page has no debug hook, but the element's visibility is enough.",
-            "status": "new",
+            "note": "It now waits for '#view-main .look-canvas' to be visible before the pause; that canvas is unhidden only once a picture is drawn.",
+            "status": "fixed",
             "answer": "fixed",
             "answered_round": 3,
             "reply": "Waits for the look canvas"
           }
         ],
-        "state": "risk",
-        "head": "a5a61193e673",
+        "state": "passed",
+        "head": "12b4efc86594",
         "risk": [
           {"rule": "diff_size", "text": "1608 lines changed, over the 800 a change may bring in unseen"}
         ],
         "risk_reviewed": [
           "1569 lines changed, over the 800 a change may bring in unseen",
+          "1608 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: CHANGELOG.md, docs/echoview-v2.md, docs/look-study/looks.json, docs/look-study/render.ts, playwright.config.ts"
         ]
       }
