@@ -694,7 +694,12 @@
           "1508 lines changed, over the 800 a change may bring in unseen",
           "1550 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: CHANGELOG.md"
-        ]
+        ],
+        "before": {
+          "head": "43df5f1693825e2a6042a49cc7ff0fe8fd01e183",
+          "dirty": [],
+          "top": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd"
+        }
       }
     },
     "P1": {
