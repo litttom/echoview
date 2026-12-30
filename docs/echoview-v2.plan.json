@@ -29,11 +29,11 @@
   "lanes": [
     {"stream": "real", "blocks": [{"chain": ["E1", "R3", "R4"]}, {"side": ["R2"], "cap": "alongside, after K1"}]},
     {"stream": "probe", "blocks": [{"chain": ["K2", "H1"]}]},
-    {"stream": "path", "blocks": [{"chain": ["P1", "P2", "P3", "P4"]}, {"side": ["G1"], "cap": "any time, nothing waits for it"}]}
+    {"stream": "path", "blocks": [{"chain": ["P1", "P2", "P3", "P4"]}]}
   ],
-  "spine": ["M1", "G2", "F1", "AR2", "D1", "G3"],
+  "spine": ["M1", "G1", "G2", "F1", "AR2", "D1"],
   "critical": {
-    "path": ["AR1", "K1", "R2", "P3", "P4", "M1", "G2", "F1", "AR2", "D1", "G3"],
+    "path": ["AR1", "K1", "R2", "P3", "P4", "M1", "G1", "G2", "F1", "AR2", "D1"],
     "text": [
       "Low preload and poor contraction need the beating heart, so motion is the long pole. K2, H1, E1 and P1 do not wait for it."
     ]
@@ -248,7 +248,7 @@
       "title": "Ultrasound-like image",
       "stream": "real",
       "deps": ["K2", "E1"],
-      "what": "The look of mock-up C on today's still image: real grain, depth and sideways blur, angle-dependent bright edges and drop-out, bone and lung shadow, gain falling with depth. A layer over the slices; the method is chosen after a short spike under throttle. A toggle, and a fallback, keep the plain look. Adjusts to her answer in G1 when it comes.",
+      "what": "The look of mock-up C on today's still image: real grain, depth and sideways blur, angle-dependent bright edges and drop-out, bone and lung shadow, gain falling with depth. A layer over the slices; the method is chosen after a short spike under throttle. A toggle, and a fallback, keep the plain look. Her review (G1) may adjust it.",
       "done_when": "Works on every preset and while the probe moves; tests check no boundary moves; budgets hold; live on the site.",
       "source": "Plan §3 R3",
       "track": "standard",
@@ -284,17 +284,14 @@
       "outcome_detail": "docs/fusic-reference.md, from the current ICS packs (both V1.3, 2025). The report form asks about LV and RV dilated or significantly impaired, low preload, pericardial fluid and pleural fluid. The older V1.0 form lacked the pericardial question. The two FUSIC documents disagree on RV dilation (ratio over 0.6, or area over 2/3), and give no numbers for low preload or fluid; gaps are filled from named BSE, ASE and other published sources, marked as not FUSIC. Section 4 maps findings to model parameters; its targets are proposals until G1. Not yet checked by a clinician."
     },
     "G1": {
-      "title": "Your sister's first look",
-      "stream": "path",
-      "deps": ["P1", "E1"],
-      "what": "She reads the list of findings and looks at the image mock-ups: what looks least like a real scan? Nothing waits for this; her answers are worked in whenever they come.",
-      "done_when": "Her answers are in the plan doc and passed to the steps they concern.",
-      "source": "Plan §3 G1",
+      "title": "Your sister's review",
+      "stream": "core",
+      "deps": ["M1"],
       "kind": "gate",
-      "notes": [
-        "The list: https://github.com/litttom/echoview/blob/main/docs/fusic-reference.md",
-        "The mock-ups: https://claude.ai/artifact/6qgAap1dEW6xJ4yGXMn9m7 (share from the Share menu)."
-      ]
+      "what": "She uses the finished app on her phone: the look, the beating heart, the touch probe and the pathology cases, with the findings list beside them.",
+      "done_when": "Her findings are in the plan doc.",
+      "source": "Plan §3 G1",
+      "notes": ["The findings list: https://github.com/litttom/echoview/blob/main/docs/fusic-reference.md"]
     },
     "P2": {
       "title": "Pericardial and pleural effusion",
@@ -306,7 +303,7 @@
       "track": "full",
       "area": ["src/pathology/", "src/anatomy/", "tests/"],
       "views": ["pathology-coverage"],
-      "notes": ["Build on the reference's suggested answers to its open questions; the mentor checks them in G3."]
+      "notes": ["Build on the reference's suggested answers to its open questions; the mentor checks them in G2."]
     },
     "P3": {
       "title": "Low preload and the ventricles",
@@ -329,7 +326,7 @@
       "track": "standard",
       "area": ["src/quiz/", "src/app/", "tests/"],
       "notes": [
-        "Until G3 the quiz says on screen that its content has not been checked by an accredited trainer yet."
+        "Until F1 is done the quiz says on screen that its content has not been checked by an accredited trainer yet."
       ]
     },
     "M1": {
@@ -344,20 +341,20 @@
       "views": ["motion-budget"]
     },
     "G2": {
-      "title": "Your sister's review",
+      "title": "A FUSIC mentor checks the pathology teaching",
       "stream": "core",
-      "deps": ["M1"],
-      "what": "She uses the site on her phone, the pathology cases included.",
-      "done_when": "Her findings are in the plan doc.",
-      "source": "Plan §3 G2",
-      "kind": "gate"
+      "deps": ["G1"],
+      "kind": "gate",
+      "what": "Right after her review: a FUSIC-accredited mentor reads the findings list with its open questions and tries the cases.",
+      "done_when": "Their corrections are in the plan doc.",
+      "source": "Plan §3 G2"
     },
     "F1": {
-      "title": "Fixes from her review",
+      "title": "Fixes from both reviews",
       "stream": "core",
       "deps": ["G2"],
-      "what": "Fix what G2 found.",
-      "done_when": "Every finding fixed or deferred.",
+      "what": "Fix what she and the mentor found. Her findings are fixed as they come in, without waiting for the mentor.",
+      "done_when": "Every finding is fixed, and the 'not yet checked' note comes off the quiz.",
       "source": "Plan §3 F1",
       "track": "standard"
     },
@@ -446,27 +443,18 @@
       "done_when": "Tests show the grain follows the tissue between phases; the playing loop holds the frame budget.",
       "source": "Plan §3 R4",
       "views": ["echo-look"]
-    },
-    "G3": {
-      "title": "A FUSIC mentor checks the pathology teaching",
-      "stream": "path",
-      "deps": ["D1"],
-      "kind": "gate",
-      "what": "Between version 2 and version 3: a FUSIC-accredited mentor reads the findings list with its open questions and tries the cases in the finished app.",
-      "done_when": "Their corrections are fixed, and the 'not yet checked' note comes off the quiz.",
-      "source": "Plan §3 G3"
     }
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
   "updated": "2026-12-30 23:04",
   "hours": {
-    "updated": "2026-12-30 23:12",
+    "updated": "2026-12-30 23:16",
     "days": {
       "2026-12-30": {
-        "core": {"active": 0.5, "background": 0.05},
-        "real": {"active": 0.24, "background": 0.02},
-        "probe": {"active": 0.26, "background": 0.08},
+        "core": {"active": 0.58, "background": 0.05},
+        "real": {"active": 0.31, "background": 0.02},
+        "probe": {"active": 0.29, "background": 0.11},
         "path": {"active": 0.11, "background": 0.0}
       }
     }
