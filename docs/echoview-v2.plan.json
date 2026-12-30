@@ -33,11 +33,11 @@
   "lanes": [
     {"stream": "real", "blocks": [{"chain": ["E1", "R3", "R4"]}, {"side": ["R2"], "cap": "alongside, after K1"}]},
     {"stream": "probe", "blocks": [{"chain": ["K2", "H1"]}]},
-    {"stream": "path", "blocks": [{"chain": ["P1", "P2", "P3", "P4"]}]}
+    {"stream": "path", "blocks": [{"chain": ["P1", "P2"]}, {"fork": ["P3", "P4"]}]}
   ],
   "spine": ["M1", "G1", "G2", "F1", "AR2", "D1"],
   "critical": {
-    "path": ["AR1", "K1", "R2", "P3", "P4", "M1", "G1", "G2", "F1", "AR2", "D1"],
+    "path": ["AR1", "K1", "R2", "P3", "M1", "G1", "G2", "F1", "AR2", "D1"],
     "text": [
       "Low preload and poor contraction need the beating heart, so motion is the long pole. K2, H1, E1 and P1 do not wait for it."
     ]
@@ -857,9 +857,9 @@
     "P4": {
       "title": "Case quiz: find the views, name the finding",
       "stream": "path",
-      "deps": ["P3", "H1"],
+      "deps": ["P2", "H1"],
       "what": "A hidden case, normal ones included: find the views with the probe, review the loops, answer yes / no / unable to assess, then see the sign explained next to normal.",
-      "done_when": "Every condition and normal playable end to end at 390x844; a view counts as found when its slice shows the required structures; answers come only from state and criteria.",
+      "done_when": "Normal and every condition that exists playable end to end at 390x844; a new condition needs only data; a view counts as found when its slice shows the required structures; answers come only from state and criteria.",
       "source": "Plan §3 P4",
       "track": "standard",
       "area": ["src/quiz/", "src/app/", "tests/"],
@@ -871,9 +871,9 @@
     "M1": {
       "title": "Join everything",
       "stream": "core",
-      "deps": ["R2", "R4", "H1", "P4"],
+      "deps": ["R2", "R4", "H1", "P3", "P4"],
       "what": "Realistic look, motion, touch probe and cases together on the site, budgets re-measured.",
-      "done_when": "Live on the site and checked at 390x844 with all budgets met.",
+      "done_when": "Every condition playable in the case quiz with motion, look and touch probe; live on the site and checked at 390x844 with all budgets met.",
       "source": "Plan §3 M1",
       "track": "standard",
       "area": ["src/", "tests/"],

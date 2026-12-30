@@ -99,7 +99,7 @@
 >
 > Each step session ends with a short handback to the coordinator (at most
 > about ten lines; detail goes into the step's note and this doc). Handoffs
-> across steps (K1 → R2/R4, R2 → P2, H1/P3 → P4) go through the coordinator,
+> across steps (K1 → R2/R4, R2 → P2, H1/P2 → P4) go through the coordinator,
 > which starts the unblocked steps. A handoff message does not replace the
 > page update.
 >
@@ -290,14 +290,16 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
   findings as yes / no / unable to assess, and gets an explanation showing
   where the sign is, next to normal. The v1 quiz stays. A view counts as
   found when its slice of that heart shows the structures P1 requires, not
-  when the pose is close to a normal preset. Done when every
-  condition and normal can be played end to end at 390x844, answers come
+  when the pose is close to a normal preset. Starts once P2 and H1 are
+  there; P3's conditions join as data. Done when every
+  existing condition and normal can be played end to end at 390x844, answers come
   only from the state and P1's criteria, and nothing on screen gives the
   answer away. Track standard.
 
 ### Spine
 
-- **M1 Join everything.** Everything together on the site: realistic
+- **M1 Join everything.** Everything together on the site, every condition
+  playable in the case quiz: realistic
   look, motion, touch probe and cases, budgets re-measured. Track standard.
 - **G1 Gate: her review.** Once, on the finished app, on her phone: the look,
   the beating heart, the touch probe and the pathology cases, with the
