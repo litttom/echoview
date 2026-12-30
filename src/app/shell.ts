@@ -169,7 +169,7 @@ export function mountShell(root: HTMLElement): Shell {
       return;
     }
     const highlighted = namedHighlight(state);
-    const points = state.labels ? echoView.labelPoints() : echoView.labelPoints().filter((l) => l.partId === highlighted);
+    const points = echoView.labelPoints().filter((l) => (l.partId === highlighted ? !l.absent : state.labels));
     const info = highlighted ? scene3d.content?.info(highlighted) : undefined;
     // a highlighted part the plane does not cut is named at its centre
     const extra =

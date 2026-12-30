@@ -8,8 +8,10 @@ import { expect, test, type Page } from '@playwright/test';
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 });
 
 interface Hook {
-  beat: { ready(): Promise<void>; figures(): { loopFrames: number; echoFrames: number; sceneFrames: number } };
-  echo: { settled(): Promise<void>; state(): { frame: number | null; labels: number } };
+  beat: { ready(): Promise<void>; show(frame: number): void; figures(): { loopFrames: number; echoFrames: number; sceneFrames: number } };
+  echo: { settled(): Promise<void>; state(): { frame: number | null; labelIds: string[]; regions: { partId: string }[] }; renderNow(): void };
+  scene: { renderNow(): void; shownLabels(): string[] };
+  controls: { setPreset(id: string): void };
 }
 type W = { __echoview: Hook };
 
@@ -111,6 +113,31 @@ test('with less motion asked for, the heart lies still until it is played', asyn
   expect(await phases(page)).toEqual([null]);
   await play(page).tap();
   await expect.poll(async () => (await phases(page)).length).toBeGreaterThan(5);
+});
+
+test('names keep their places through the beat: none gives way to another and comes back', async ({ page }) => {
+  await open(page);
+  await play(page).tap();
+  await loaded(page);
+  await pause(page).tap();
+  for (const id of ['psax-av', 'a2c', 'a4c', 'plax'] as const) {
+    const phases = await page.evaluate(async (id) => {
+      const app = (window as unknown as W).__echoview;
+      app.controls.setPreset(id);
+      await app.beat.ready();
+      return Array.from({ length: 24 }, (_, i) => {
+        app.beat.show(i);
+        app.echo.renderNow();
+        app.scene.renderNow();
+        const { labelIds, regions } = app.echo.state();
+        return { named: [...labelIds], cut: regions.map((r) => r.partId) };
+      });
+    }, id);
+    const ever = new Set(phases.flatMap((p) => p.named));
+    expect(ever.size, id).toBeGreaterThan(4);
+    // a structure named in one phase is named in every phase that shows it
+    for (const [i, p] of phases.entries()) for (const part of ever) expect(p.named.includes(part), `${id}: ${part} in phase ${i}`).toBe(p.cut.includes(part));
+  }
 });
 
 test('says that the echo image is being drawn until it is there', async ({ page }) => {
