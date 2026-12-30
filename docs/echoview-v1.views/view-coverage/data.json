@@ -786,7 +786,7 @@
    "name": "Apical three-chamber (apical long-axis)",
    "short": "A3C",
    "window": "apical",
-   "windowNote": "Over the LV apex; from A2C rotate a further 60\u00b0 counterclockwise",
+   "windowNote": "Over the LV apex; from A2C rotate about 60\u00b0 further counterclockwise",
    "markerNote": "Towards the right shoulder (about 11 o'clock)",
    "rotationDeg": -43.5,
    "position": [

@@ -172,7 +172,7 @@ Rotation is the `poseFromAngles` index-marker rotation (0° = towards the head, 
 
 ![A3C slice](views/a3c.svg)
 
-- **Window:** Over the LV apex; from A2C rotate a further 60° counterclockwise. Probe at (85, 16.5, -3) mm, beam (-0.579, 0.594, 0.558).
+- **Window:** Over the LV apex; from A2C rotate about 60° further counterclockwise. Probe at (85, 16.5, -3) mm, beam (-0.579, 0.594, 0.558).
 - **Index marker:** Towards the right shoulder (about 11 o'clock); rotation -43.5°.
 - **Guideline:** LV, LA, mitral valve, and the LV outflow tract with the aortic valve and root on the screen right: the parasternal long-axis seen from the apex (anteroseptal and inferolateral walls).
 - **Slice:** The PLAX seen from the apex: LV, LA, both mitral leaflets, and the LVOT with the aortic valve and root on the screen right; a strip of RV beside the anteroseptum. No RA or tricuspid valve.

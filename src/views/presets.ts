@@ -249,7 +249,7 @@ const SPECS: readonly Spec[] = [
     name: 'Apical three-chamber (apical long-axis)',
     short: 'A3C',
     window: 'apical',
-    windowNote: 'Over the LV apex; from A2C rotate a further 60° counterclockwise',
+    windowNote: 'Over the LV apex; from A2C rotate about 60° further counterclockwise',
     markerNote: "Towards the right shoulder (about 11 o'clock)",
     expected: ['lv-cavity', 'la-cavity', 'aortic-valve', 'aorta-lumen', 'mitral-anterior-leaflet', 'mitral-posterior-leaflet'],
     excluded: ['ra-cavity', 'tricuspid-valve', 'pulmonary-valve'],
