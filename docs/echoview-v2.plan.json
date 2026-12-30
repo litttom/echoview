@@ -59,7 +59,10 @@
             "why": "K1 is the one step everything else builds on and it is deliberately frozen by tests. If it is frozen as slicer-only, R2 (3D), R3 (speckle) and P2 (IVC collapse) each discover the gap separately, mid-lane, on the critical path, and reopen a contract other lanes are already coding against. This is likely, not speculative: all four needs are stated in the plan's own step descriptions.",
             "suggest": "Widen K1's text and done-when, not its size. State: phase is two clocks (cardiac, respiratory) or explicitly how IVC variation is driven and what the loop length is. One owner builds per-phase meshes (the worker, cached per state and reused across poses, with static parts such as chest, lungs, liver and sternum built and sliced once) and the scene gets its phases from the same source (transferred…",
             "plain": "The step that defines how the heart beats is only being designed and tested for the flat echo picture. The 3D heart, the realistic texture and the breathing-related vein movement all need things from it that are not written down, so they are likely to force rework of the foundation while other work is already built on top of it.",
-            "status": "open"
+            "status": "open",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "K1 widened (text, done-when, area) and decisions 1-3 in section 4: two clocks, worker as the one mesh builder feeding the scene, rest-to-moved mapping, presets/landmarks/quiz pinned to normal end-diastole, memory ceiling and moving-probe phase count budgeted, 3D playback benchmarked. Shell state split out as K2."
           },
           {
             "id": "C2",
@@ -69,7 +72,10 @@
             "why": "Left to the step, the cheap implementation is a second pose held in the scene with best-effort sync back to the sliders: two sources of truth, the exact class of bug the done-when forbids, and the nearest-view readout, View row selection (ON_VIEW is 0.5 degrees / 1 mm), v1 quiz and P4's 'find the view' all read that pose. P4 is built on whatever H1 leaves.",
             "suggest": "Record the decision in section 4 before H1 starts: the control model stays the single owner, and its state gains a free skin position (for example position on the skin plus beam/marker, with the sliders redefined as readouts and increments relative to the current pose or to the nearest preset, re-homing as the probe moves). The 3D gestures call the model's setters; the scene never holds a pose of…",
             "plain": "Dragging the probe by hand and moving it with the sliders are two ways to set the same thing, and the plan does not say which one is in charge. Without that decision the sliders and the probe on screen will drift apart, and the new case quiz is built on top of it.",
-            "status": "open"
+            "status": "open",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "Decision 4 in section 4 and H1's text: ProbeControlModel stays the only owner, gains a free skin position, sliders act on the current pose with readouts from the nearest view, skin constraint in the model."
           },
           {
             "id": "C3",
