@@ -251,6 +251,23 @@
             "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
             "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/cool-aryabhata-5be0d9",
             "tree": "unchanged"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-30 23:39",
+            "head": "f3b99c2345f0",
+            "verdict": "ready",
+            "summary": "Round 1's blocking finding is fixed: CI run 52854130171 on f3b99c2 is green (54 browser tests, 495 unit tests), and lint, types and unit tests also pass locally. Every benchmark meets its budget, and the moving probe now shows 24 different phases against 12 required. The ledger named for this round (findings2.md) does not exist, so earlier findings were taken from r1.json and the author's answers from the commit messages; if that file named a specific risk to focus on, this review did not see it.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/745038646800/scratchpad/review/K1/r2.json",
+            "report_sha": "16aab05fcd315fe7",
+            "agent": "af04ece65d18a95a4",
+            "in_session": "e5f7f2b1-77b3-4299-b99c-df3e80db226b",
+            "head_time": "2026-12-30T23:34:45+01:00",
+            "branch": "claude/zealous-banach-387d16",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/cool-aryabhata-5be0d9"
           }
         ],
         "findings": [
@@ -258,13 +275,13 @@
             "id": "K1-1",
             "severity": "Important",
             "path": "tests/scene/motion.spec.ts",
-            "line": 53,
-            "defect": "The browser check is red for HEAD f1189161 (CI run 52853196613: 1 failed, 53 passed). 'users do not see any motion or control for it until R2' found two screenshots of the main canvas, 700 ms apart, to be different. The test waits a fixed 500 ms after load instead of waiting for the first echo image to be painted.",
-            "failure": "Likely cause (inferred, not reproduced): on a slow runner the worker is still building the model at 500 ms, so the first screenshot is taken before the first slice is painted and the second after it. The same test passed on the previous commit 50fa31d, and createBeat is only called under ?debug in src/app/main.ts. Until this is confirmed, the one test proving that the live site is unchanged is fa…",
+            "line": 47,
+            "defect": "The test that guards 'users see no motion' took its first screenshot after a fixed 500 ms, possibly before the first echo image was drawn, and failed in CI.",
+            "failure": "It failed in CI run 52853196613.",
             "requirement": "Users must see no change on main; existing and new tests pass (K1 done-when).",
-            "note": "Confirm the cause, for example from the before and after screenshots. Then wait for a painted, stable image without relying on ?debug (e.g. poll until the canvas has non-background pixels) before the first screenshot, and get a green CI run.",
-            "plain": "The automatic check that visitors see no change on the live site failed on this version. It is probably the check looking before the picture has loaded, not a real change, but that has to be confirmed and the check made reliable before this goes live.",
-            "status": "new",
+            "note": "Ruling on the change in 64b6787: it is right and does not weaken the test. It waits until the canvas has a non-zero pixel, then a further 500 ms, and compares the same two screenshots 700 ms apart. The checks for exact equality, no play control, no debug hook and no page errors are unchanged. A canvas that never draws still fails, by the test timeout. The page is still opened without ?debug, and …",
+            "plain": "The automatic check that visitors see no change on the live site used to look before the picture had loaded. It now waits for the picture, checks the same things as before, and passes.",
+            "status": "fixed",
             "answer": "fixed",
             "answered_round": 1,
             "reply": "Reproduced: the first image is drawn 300-400 ms after load here, later on a slow runner, and nothing changes after it. The test now waits until the canvas has drawn pixels, then compares as before."
@@ -273,23 +290,23 @@
             "id": "K1-2",
             "severity": "Nit",
             "path": "src/slice/slicer.ts",
-            "line": 34,
-            "defect": "Asking for four loop phases ahead also happens while the probe is moving, so a new pose can wait behind up to four slices of the old pose.",
-            "failure": "The moving-probe benchmark showed 20 different phases in 2 s on the previous commit and 13 on this one, against a budget of at least 12. This is one run each, so noise is possible, but the read-ahead is the plausible cause and the margin is now thin enough for the benchmark to fail at random.",
+            "line": 69,
+            "defect": "Four loop phases were asked for ahead even while the probe moved, so a new pose could wait behind them.",
+            "failure": "The moving-probe benchmark had dropped to 13 phases against a budget of at least 12.",
             "requirement": "Motion budget: at least 12 different phases in 2 s while the probe moves.",
-            "note": "One option is to start the read-ahead only once the pose has stayed for a moment, or to ramp it up from one.",
-            "status": "new"
+            "note": "Read-ahead now starts at one and grows with each answer, up to four. I traced the send loop: it cannot stall, since each answer allows at least one more request until the loop is whole. CI shows 24 phases, and 362-418 ms by the clock for a new pose's loop.",
+            "status": "fixed"
           },
           {
             "id": "K1-3",
             "severity": "Nit",
-            "path": "docs/echoview-v2.md",
-            "line": 348,
-            "defect": "The Motion budget section does not say that the new-pose figure is the builder's own time rather than elapsed time, nor mention tests/scene/motion-worker.spec.ts, which measures elapsed time with an unthrottled worker. For the first start, the elapsed time of the echo loop is recorded (echoLoopWallMs) but not checked: motion.spec.ts takes the larger of the echo builder time and the elapsed time o…",
-            "failure": "A later step reading 'New pose: 1 s' would take it as what a user waits. In CI the builder's time was 293 ms at phone speed; with the worker removed, elapsed time on the previous commit was 2551 ms, and with an unthrottled worker it is now 472-506 ms.",
-            "requirement": "Budgets are stated in the plan doc and measured by the throttled benchmark.",
-            "note": "State both definitions in the table, and include echoLoopWallMs in the first-start figure.",
-            "status": "new",
+            "path": "tests/scene/motion.spec.ts",
+            "line": 186,
+            "defect": "Mostly fixed: the plan doc now separates the builder's work from time by the clock and names motion-worker.spec.ts, which holds a new pose to 1 s by the clock. What remains is the first start: the check still takes the larger of the echo builder's work and the clock time of the 3D meshes, and never the clock time of the first echo loop (echoLoopWallMs).",
+            "failure": "If the first echo loop became slow by the clock while the builder's work stayed small, the 3 s first-start budget would still pass. There is no sign of this now: CI shows 809 ms of echo work and 1990 ms by the clock for the meshes.",
+            "requirement": "Motion budget: first start, all phases built and cut for both views, 3 s.",
+            "note": "Include first.echoLoopWallMs in the figure, or say in the doc table that the echo part of the first start is measured as work. Can be done in a later step.",
+            "status": "open",
             "answer": "fixed",
             "answered_round": 1,
             "reply": "The plan doc now tells builder time from clock time and names motion-worker.spec.ts."
@@ -298,16 +315,23 @@
             "id": "K1-4",
             "severity": "Nit",
             "path": "src/app/beat.ts",
-            "line": 124,
-            "defect": "The builder's memory is estimated as half of the 3D scene's data, which counts only the moved vertex positions. The cut outlines that the worker keeps for the loop at the current plane (the slice memo in src/slice/reply.ts) are left out.",
-            "failure": "The reported total is somewhat low. It does not threaten the budget: the reported total is about 22 MB against 48 MB, and the omitted outlines should be no larger than the echo image's own 5 MB.",
+            "line": 107,
+            "defect": "The builder's memory estimate left out the cut outlines the worker keeps.",
+            "failure": "The reported total was somewhat low.",
             "requirement": "Motion budget: memory a loop holds, builder included.",
-            "note": "Add the outlines to the estimate, or say in the comment that they are not counted.",
-            "status": "new"
+            "note": "The estimate now adds half of the echo image's figure for the cuts, and the comment says so. The CI total is about 24.4 MB against 48 MB.",
+            "status": "fixed"
           }
         ],
-        "state": "open",
-        "head": "f1189161b1c9"
+        "state": "risk",
+        "head": "f3b99c2345f0",
+        "risk": [
+          {"rule": "diff_size", "text": "2365 lines changed, over the 800 a change may bring in unseen"},
+          {
+            "rule": "outside_area",
+            "text": "changes files outside the step's area: docs/anatomy.md, playwright.config.ts, src/app/beat.ts, src/app/main.ts, src/app/shell.ts, src/views/presets.ts"
+          }
+        ]
       }
     },
     "R2": {
@@ -732,7 +756,7 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-30 23:35",
+  "updated": "2026-12-30 23:39",
   "hours": {
     "updated": "2026-12-30 23:16",
     "days": {
