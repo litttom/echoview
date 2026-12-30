@@ -1,9 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Browser tests of the built app (tests/app, tests/scene, tests/controls and tests/slice *.spec.ts). The unit tests stay in vitest.
+// Browser tests of the built app (tests/app, tests/scene, tests/controls, tests/slice and tests/look *.spec.ts). The unit tests stay in vitest.
 export default defineConfig({
   testDir: 'tests',
-  testMatch: ['app/**/*.spec.ts', 'scene/**/*.spec.ts', 'controls/**/*.spec.ts', 'slice/**/*.spec.ts'],
+  testMatch: ['app/**/*.spec.ts', 'scene/**/*.spec.ts', 'controls/**/*.spec.ts', 'slice/**/*.spec.ts', 'look/**/*.spec.ts'],
   retries: 0,
   // the throttled benchmarks draw 3D in software: ~200 frames at up to 160 ms each on the CI runner
   timeout: 120_000,

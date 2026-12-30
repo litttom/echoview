@@ -99,7 +99,7 @@
 >
 > Each step session ends with a short handback to the coordinator (at most
 > about ten lines; detail goes into the step's note and this doc). Handoffs
-> across steps (K1 → R2/R4, R2 → P2, H1/P3 → P4) go through the coordinator,
+> across steps (K1 → R2/R4, R2 → P2, H1/P2 → P4) go through the coordinator,
 > which starts the unblocked steps. A handoff message does not replace the
 > page update.
 >
@@ -248,6 +248,29 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
   tapping and orientation unchanged. Done when the look works on every
   preset and while the probe moves, tests check it moves no boundary, budgets
   hold, and it is live. Track standard.
+  - *Method (spike on A4C, 390x844, 4x CPU throttle, 2026-12-30):* WebGL 2
+    fragment shaders on a second canvas under the echo canvas, drawn in a
+    worker of its own. `src/look/beam-map.ts` reads off the slice what each of
+    256 beams meets; the shaders add grain and blur per beam, then bend the
+    result into the sector.
+
+    | Way | Main thread per new slice |
+    |---|---|
+    | Plain image, for comparison | 1 ms |
+    | Everything on the CPU (the study's script) | about 1550 ms |
+    | Shaders on the page, copied into the echo canvas | 8 ms, plus 32 to 46 ms for the copy without a graphics chip |
+    | Shaders on the page, canvas shown under the echo canvas | 10 ms, but the page waits 50 to 80 ms per frame without a graphics chip |
+    | **Shaders in a worker (chosen)** | **1 to 2 ms, no long task; whole frame with the 3D scene 1 to 2 ms** |
+
+  - *Strengths* are all in `src/look/strengths.ts`; drop-out is `dropoutDb`.
+  - *Bone right under the probe casts no shadow.* In the model the breastbone
+    lies in the way of the PSAX AV view and would black it out; on a patient
+    she would scan through a window beside it.
+  - *For R4:* the grain is already looked up at the tissue's place in the
+    patient (`grain()` in `src/look/shaders.ts`), so it keeps its place in the
+    tissue when the probe moves. To follow the beat, that lookup needs the
+    rest position of each sample. One picture is drawn at a time and only the
+    newest request waits.
 - **R4 The look moves with the heart.** After K1 and R3. Speckle travels with
   the muscle through the state's rest-to-moved mapping (§4 decision 3), and
   the look plays with the beating loop. Done when tests show the grain
@@ -290,14 +313,16 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
   findings as yes / no / unable to assess, and gets an explanation showing
   where the sign is, next to normal. The v1 quiz stays. A view counts as
   found when its slice of that heart shows the structures P1 requires, not
-  when the pose is close to a normal preset. Done when every
-  condition and normal can be played end to end at 390x844, answers come
+  when the pose is close to a normal preset. Starts once P2 and H1 are
+  there; P3's conditions join as data. Done when every
+  existing condition and normal can be played end to end at 390x844, answers come
   only from the state and P1's criteria, and nothing on screen gives the
   answer away. Track standard.
 
 ### Spine
 
-- **M1 Join everything.** Everything together on the site: realistic
+- **M1 Join everything.** Everything together on the site, every condition
+  playable in the case quiz: realistic
   look, motion, touch probe and cases, budgets re-measured. Track standard.
 - **G1 Gate: her review.** Once, on the finished app, on her phone: the look,
   the beating heart, the touch probe and the pathology cases, with the

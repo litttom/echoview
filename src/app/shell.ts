@@ -113,11 +113,12 @@ export function mountShell(root: HTMLElement): Shell {
   const views = viewRow(viewButtons(presets), (id) => controls.setPreset(id));
   const labels = toggleRow('Labels', 'labels', display.setLabels);
   const colour = toggleRow('Color', 'color', display.setColour);
+  const look = toggleRow('Scan look', 'look', display.setLook);
   const toggles = el(
     'header',
     { id: 'toggles', 'data-region': 'toggles' },
     views.row,
-    el('div', { class: 'toggle-pair' }, labels.row, colour.row),
+    el('div', { class: 'toggle-pair' }, labels.row, colour.row, look.row),
   );
 
   const main = el('section', { id: 'view-main', class: 'view-slot', 'data-region': 'main', 'data-slot': 'main' });
@@ -222,11 +223,12 @@ export function mountShell(root: HTMLElement): Shell {
       colour.select(state.colour);
       scene3d.setColour(state.colour);
     }
+    if (changed('look')) look.select(state.look);
     if (changed('view')) views.select(state.view);
     if (changed('main')) {
       const echoInMain = state.main === 'echo';
-      main.append(echoInMain ? echo : scene.element);
-      inset.append(echoInMain ? scene.element : echo);
+      main.append(...(echoInMain ? [echoView.under, echo] : [scene.element]));
+      inset.append(...(echoInMain ? [scene.element] : [echoView.under, echo]));
       viewArea.dataset['main'] = state.main;
     }
     if (changed('quiz')) {
@@ -241,7 +243,7 @@ export function mountShell(root: HTMLElement): Shell {
       drawCaption(namedHighlight(state));
     }
     if (changed('main', 'quiz', 'probeTouched', 'highlight')) probeTouch.draw();
-    if (changed('labels', 'colour', 'highlight', 'quiz')) {
+    if (changed('labels', 'colour', 'look', 'highlight', 'quiz')) {
       echoView.setOptions(echoOptions(state));
       syncLabels();
     }

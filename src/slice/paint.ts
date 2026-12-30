@@ -24,6 +24,8 @@ export interface PaintOptions {
   readonly highlightColour?: string | undefined;
   /** Whether the highlighted part's label is drawn when `labels` is off (default true). Q1: the quiz highlights without naming. */
   readonly highlightLabel?: boolean;
+  /** Paint the ultrasound look (`src/look`) where it can be drawn, instead of the plain image. */
+  readonly look?: boolean;
 }
 
 /** Opacity of the part-colour overlay on a highlighted region. */
@@ -114,6 +116,7 @@ export function prepareItems(items: readonly EchoItem[]): PreparedItem[] {
 /**
  * Paint one frame into `g` (its transform already maps CSS px to device px).
  * Returns the number of labels drawn; their part ids are appended to `drawn`.
+ * `under`: the ultrasound look lies under this canvas, so the regions are left clear.
  */
 export function paintEcho(
   g: CanvasRenderingContext2D,
@@ -121,24 +124,29 @@ export function paintEcho(
   items: readonly PreparedItem[],
   o: PaintOptions,
   drawn: string[] = [],
+  under = false,
 ): number {
   const { width: w, height: h } = layout.viewport;
   g.clearRect(0, 0, w, h);
   const sector = new Path2D();
   ringTo(sector, sectorPath(layout));
-  g.fillStyle = '#000';
-  g.fill(sector);
+  if (!under) {
+    g.fillStyle = '#000';
+    g.fill(sector);
+  }
 
   g.save();
   g.clip(sector);
-  for (const { item, path } of items) {
-    g.fillStyle = fillColour(item.shade, item.colour, o.colour);
-    g.fill(path, 'evenodd');
+  if (!under) {
+    for (const { item, path } of items) {
+      g.fillStyle = fillColour(item.shade, item.colour, o.colour);
+      g.fill(path, 'evenodd');
+    }
+    g.globalCompositeOperation = 'multiply';
+    g.fillStyle = g.createPattern(speckleTile(), 'repeat') ?? '#bfbfbf';
+    g.fill(sector);
+    g.globalCompositeOperation = 'source-over';
   }
-  g.globalCompositeOperation = 'multiply';
-  g.fillStyle = g.createPattern(speckleTile(), 'repeat') ?? '#bfbfbf';
-  g.fill(sector);
-  g.globalCompositeOperation = 'source-over';
   const hi = o.highlight ? items.find((p) => p.item.partId === o.highlight) : undefined;
   if (hi) {
     g.globalAlpha = HIGHLIGHT_ALPHA;

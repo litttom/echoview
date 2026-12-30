@@ -1,9 +1,10 @@
 {
  "views": [{ "id": "a4c", "label": "Apical four-chamber" }, { "id": "plax", "label": "Parasternal long-axis" }],
  "looks": [
-  { "id": "today", "label": "Today", "adds": "Even grey areas with one uniform grain." },
+  { "id": "today", "label": "Plain", "adds": "Even grey areas with one uniform grain." },
   { "id": "a", "label": "A", "adds": "Real grain and soft edges, blurrier sideways and away from the focus." },
   { "id": "b", "label": "B", "adds": "A, plus bright surfaces facing the probe and fading walls that run along the beam." },
-  { "id": "c", "label": "C", "adds": "B, plus shadow behind lung and bone, fading with depth, and haze near the probe." }
+  { "id": "c", "label": "C", "adds": "B, plus shadow behind lung and bone, fading with depth, and haze near the probe." },
+  { "id": "live", "label": "Live", "adds": "What the app now draws, on by default (Scan look)." }
  ]
 }

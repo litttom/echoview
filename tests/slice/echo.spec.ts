@@ -23,6 +23,7 @@ interface EchoRegionState {
   inSector: boolean;
 }
 interface EchoState {
+  look: boolean;
   pose: ProbePose | null;
   regions: EchoRegionState[];
   labels: number;
@@ -45,7 +46,7 @@ interface Hook {
     settled(): Promise<void>;
     state(): EchoState;
     pick(x: number, y: number): { partId: string; shade: Shade } | undefined;
-    setOptions(o: { labels?: boolean; colour?: boolean }): void;
+    setOptions(o: { labels?: boolean; colour?: boolean; look?: boolean }): void;
     setPose(pose: ProbePose): void;
   };
 }
@@ -59,7 +60,7 @@ async function open(page: Page): Promise<string[]> {
 }
 
 /** Set the pose through the shell (one call drives scene and echo), wait for the echo slice, paint. */
-async function showPose(page: Page, pose: ProbePose, opts: { labels?: boolean; colour?: boolean } = {}): Promise<EchoState> {
+async function showPose(page: Page, pose: ProbePose, opts: { labels?: boolean; colour?: boolean; look?: boolean } = {}): Promise<EchoState> {
   return page.evaluate(
     async ([pose, opts]) => {
       const app = (window as unknown as { __echoview: Hook }).__echoview;
@@ -76,9 +77,9 @@ async function showPose(page: Page, pose: ProbePose, opts: { labels?: boolean; c
 const TEST_VIEWS: ViewId[] = ['plax', 'psax-mv', 'a4c', 'subcostal-4c'];
 
 for (const id of TEST_VIEWS) {
-  test(`${id}: the painted image matches S1's regions (shade at each label point, black outside the sector)`, async ({ page }) => {
+  test(`${id}: the plain image matches S1's regions (shade at each label point, black outside the sector)`, async ({ page }) => {
     const errors = await open(page);
-    const state = await showPose(page, viewPreset(id).pose, { labels: false, colour: false });
+    const state = await showPose(page, viewPreset(id).pose, { labels: false, colour: false, look: false });
     expect(state.regions.length).toBeGreaterThan(3);
     const samples = await page.evaluate((regions) => {
       const app = (window as unknown as { __echoview: Hook }).__echoview;
@@ -178,6 +179,8 @@ const quantile = (xs: readonly number[], p: number): number => {
 test('echo image in the main view stays within the frame budget under 4x CPU throttle, scene in the inset', async ({ page }, info) => {
   const errors = await open(page);
   await showPose(page, DEMO_POSE);
+  const lookShown = () => page.evaluate(() => (window as unknown as { __echoview: Hook }).__echoview.echo.state().look);
+  await expect.poll(lookShown).toBe(true); // measured with the ultrasound look on
   const poses = Array.from({ length: FRAMES }, (_, i) => tiltPose(rotatePose(DEMO_POSE, 2 * i), 10 * Math.sin(i / 8)));
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
@@ -273,4 +276,5 @@ test('echo image in the main view stays within the frame budget under 4x CPU thr
   expect(figures.echoOnlyFrameMs.median).toBeLessThanOrEqual(BUDGET.frameMs);
   // the image keeps following the probe during the sweep, not only at the end
   expect(figures.slicesDuringSweep).toBeGreaterThanOrEqual(5);
+  await expect.poll(lookShown).toBe(true);
 });
