@@ -442,6 +442,24 @@
             "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
             "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
             "tree": "unchanged"
+          },
+          {
+            "n": 3,
+            "on": "2026-12-30 23:49",
+            "head": "a5a61193e673",
+            "verdict": "ready",
+            "summary": "The merge with main's heart state is sound: against main, src/slice/view.ts differs only by the look layer's additions, the loop code is main's unchanged, and each phase's cached drawing keeps a stable layout, so the look layer's change check still works. No protected folder differs from main, and `npm run check` passes (560 tests). The browser tests, including the 33 ms frame budgets, were read and not run, so those results still need a green CI or local run on this merge.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/076559588275/scratchpad/review/R3/r3.json",
+            "report_sha": "1d6fc96ac5dfcc3a",
+            "agent": "aee9763a14ff336ef",
+            "in_session": "558f39cb-a8fb-44e5-a71f-0491e15a93a5",
+            "head_time": "2026-12-30T23:47:42+01:00",
+            "branch": "claude/inspiring-jang-9bbaad",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
           }
         ],
         "findings": [
@@ -453,7 +471,7 @@
             "defect": "draw() returned true before any picture existed, so the plain regions were left out over a hidden look canvas.",
             "failure": "Empty sector with floating labels until the first picture was back.",
             "requirement": "The plain image is the fallback",
-            "note": "Checked by reading: draw() now returns !element.hidden, and done() unhides the canvas and calls changed(), which repaints without the plain regions. Off to On after a move, and a failed slice, go the same way because hide() hides the element. A new browser test holds the worker script back and expects the plain image.",
+            "note": "Still fixed after the merge: draw() returns !element.hidden, and view.ts passes that to paintEcho; the failed-slice branch hides the look.",
             "status": "fixed",
             "answer": "fixed",
             "answered_round": 1,
@@ -463,11 +481,11 @@
             "id": "R3-2",
             "severity": "Nit",
             "path": "src/slice/view.ts",
-            "line": 201,
+            "line": 249,
             "defect": "Labels, highlight and outline are painted from the new slice at once, while the look canvas still shows the previous slice until its worker replies.",
-            "failure": "While the probe moves with a structure highlighted, the outline runs ahead of the image under it by at least one worker picture. It settles when the probe stops.",
+            "failure": "While the probe moves with a structure highlighted, the outline runs ahead of the image under it by at least one worker picture. With the merged loop playing (only with ?debug) the slice changes every phase, so the lag no longer settles.",
             "requirement": "Works while the probe moves",
-            "note": "No answer from the author and the code is unchanged. Transient, and taps use the newest slice throughout. Worth a line in the notes for R4, where the image never stops moving.",
+            "note": "No answer from the author, code unchanged. Users see it only briefly, as the loop is not reachable for them; R4 or R2 must deal with it before the beat is released. Taps use the newest slice.",
             "status": "open"
           },
           {
@@ -478,7 +496,7 @@
             "defect": "Crossings above 32 per beam were dropped silently, though the model reaches 36.",
             "failure": "A small wrong stretch on a single beam.",
             "requirement": "Moves no boundary",
-            "note": "MAX_CROSSINGS is now 96 and the comment states the 36 found. The per-beam counter is a byte, which still holds it.",
+            "note": "MAX_CROSSINGS is 96.",
             "status": "fixed",
             "answer": "fixed",
             "answered_round": 1,
@@ -492,21 +510,31 @@
             "defect": "sampler2D had no highp declaration while reading half-float textures.",
             "failure": "A GPU may return the echoes at low precision.",
             "requirement": "Works on phones",
-            "note": "All four fragment shaders now declare `precision highp sampler2D`.",
+            "note": "All four fragment shaders declare `precision highp sampler2D`.",
             "status": "fixed",
             "answer": "fixed",
             "answered_round": 1,
             "reply": "Fixed in 8d5b4a5"
+          },
+          {
+            "id": "R3-5",
+            "severity": "Nit",
+            "path": "tests/scene/motion.spec.ts",
+            "line": 56,
+            "defect": "The test 'users do not see any motion' waits only until the echo canvas has pixels, which the plain image already satisfies, then a fixed 500 ms, before comparing two screenshots of the area. It does not wait for the look to replace the plain image.",
+            "failure": "On a slow runner without a graphics chip, if the look's worker needs more than 500 ms for its first picture, the first screenshot shows the plain image and the second the look, and the test fails although nothing moves. Not observed; found by reading.",
+            "requirement": "Tests adapted to the second canvas",
+            "note": "Waiting for '#view-main .look-canvas' to be visible before the pause would remove most of the risk; this page has no debug hook, but the element's visibility is enough.",
+            "status": "new",
+            "answer": "fixed",
+            "answered_round": 3,
+            "reply": "Waits for the look canvas"
           }
         ],
-        "state": "passed",
-        "head": "177ae861294a",
+        "state": "risk",
+        "head": "a5a61193e673",
         "risk": [
-          {"rule": "diff_size", "text": "1569 lines changed, over the 800 a change may bring in unseen"},
-          {
-            "rule": "outside_area",
-            "text": "changes files outside the step's area: CHANGELOG.md, docs/echoview-v2.md, docs/look-study/looks.json, docs/look-study/render.ts, playwright.config.ts"
-          }
+          {"rule": "diff_size", "text": "1608 lines changed, over the 800 a change may bring in unseen"}
         ],
         "risk_reviewed": [
           "1569 lines changed, over the 800 a change may bring in unseen",
@@ -893,7 +921,7 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-30 23:47",
+  "updated": "2026-12-30 23:49",
   "hours": {
     "updated": "2026-12-30 23:16",
     "days": {
