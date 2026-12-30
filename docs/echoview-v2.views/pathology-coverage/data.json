@@ -1,0 +1,230 @@
+{
+ "phases": 24,
+ "rows": [
+  {
+   "condition": "Normal heart",
+   "id": "normal",
+   "view": "PLAX",
+   "what": "pericardial fluid between heart and pericardium",
+   "criterion": 10,
+   "shows": false,
+   "endDiastole": 0,
+   "lo": 0,
+   "hi": 0
+  },
+  {
+   "condition": "Normal heart",
+   "id": "normal",
+   "view": "PLAX",
+   "what": "left pleural fluid behind the descending aorta",
+   "criterion": 10,
+   "shows": false,
+   "endDiastole": 0,
+   "lo": 0,
+   "hi": 0
+  },
+  {
+   "condition": "Normal heart",
+   "id": "normal",
+   "view": "PSAX PM",
+   "what": "pericardial fluid between heart and pericardium",
+   "criterion": 10,
+   "shows": false,
+   "endDiastole": 0,
+   "lo": 0,
+   "hi": 0
+  },
+  {
+   "condition": "Normal heart",
+   "id": "normal",
+   "view": "A4C",
+   "what": "pericardial fluid between heart and pericardium",
+   "criterion": 10,
+   "shows": false,
+   "endDiastole": 0,
+   "lo": 0,
+   "hi": 0
+  },
+  {
+   "condition": "Normal heart",
+   "id": "normal",
+   "view": "A4C",
+   "what": "left pleural fluid beside the left heart",
+   "criterion": 10,
+   "shows": false,
+   "endDiastole": 0,
+   "lo": 0,
+   "hi": 0
+  },
+  {
+   "condition": "Normal heart",
+   "id": "normal",
+   "view": "Subcostal 4C",
+   "what": "pericardial fluid between heart and pericardium",
+   "criterion": 10,
+   "shows": false,
+   "endDiastole": 0,
+   "lo": 0,
+   "hi": 0
+  },
+  {
+   "condition": "Normal heart",
+   "id": "normal",
+   "view": "Subcostal 4C",
+   "what": "right pleural fluid beside the right heart",
+   "criterion": 10,
+   "shows": false,
+   "endDiastole": 0,
+   "lo": 0,
+   "hi": 0
+  },
+  {
+   "condition": "Moderate pericardial effusion",
+   "id": "pericardial-effusion-moderate",
+   "view": "PLAX",
+   "what": "pericardial fluid between heart and pericardium",
+   "criterion": 10,
+   "shows": true,
+   "endDiastole": 15.5,
+   "lo": 15.5,
+   "hi": 16
+  },
+  {
+   "condition": "Moderate pericardial effusion",
+   "id": "pericardial-effusion-moderate",
+   "view": "PSAX PM",
+   "what": "pericardial fluid between heart and pericardium",
+   "criterion": 10,
+   "shows": true,
+   "endDiastole": 21.3,
+   "lo": 20,
+   "hi": 21.5
+  },
+  {
+   "condition": "Moderate pericardial effusion",
+   "id": "pericardial-effusion-moderate",
+   "view": "A4C",
+   "what": "pericardial fluid between heart and pericardium",
+   "criterion": 10,
+   "shows": true,
+   "endDiastole": 17,
+   "lo": 17,
+   "hi": 17.1
+  },
+  {
+   "condition": "Moderate pericardial effusion",
+   "id": "pericardial-effusion-moderate",
+   "view": "Subcostal 4C",
+   "what": "pericardial fluid between heart and pericardium",
+   "criterion": 10,
+   "shows": true,
+   "endDiastole": 23.8,
+   "lo": 23.8,
+   "hi": 25.3
+  },
+  {
+   "condition": "Large pericardial effusion",
+   "id": "pericardial-effusion-large",
+   "view": "PLAX",
+   "what": "pericardial fluid between heart and pericardium",
+   "criterion": 10,
+   "shows": true,
+   "endDiastole": 24,
+   "lo": 24,
+   "hi": 25.1
+  },
+  {
+   "condition": "Large pericardial effusion",
+   "id": "pericardial-effusion-large",
+   "view": "PSAX PM",
+   "what": "pericardial fluid between heart and pericardium",
+   "criterion": 10,
+   "shows": true,
+   "endDiastole": 30.5,
+   "lo": 29.6,
+   "hi": 30.9
+  },
+  {
+   "condition": "Large pericardial effusion",
+   "id": "pericardial-effusion-large",
+   "view": "A4C",
+   "what": "pericardial fluid between heart and pericardium",
+   "criterion": 10,
+   "shows": true,
+   "endDiastole": 24.2,
+   "lo": 24.2,
+   "hi": 26.1
+  },
+  {
+   "condition": "Large pericardial effusion",
+   "id": "pericardial-effusion-large",
+   "view": "Subcostal 4C",
+   "what": "pericardial fluid between heart and pericardium",
+   "criterion": 10,
+   "shows": true,
+   "endDiastole": 35.2,
+   "lo": 35.2,
+   "hi": 36.4
+  },
+  {
+   "condition": "Left pleural effusion",
+   "id": "pleural-effusion-left",
+   "view": "PLAX",
+   "what": "left pleural fluid behind the descending aorta",
+   "criterion": 10,
+   "shows": true,
+   "endDiastole": 25.5,
+   "lo": 25.3,
+   "hi": 25.5
+  },
+  {
+   "condition": "Left pleural effusion",
+   "id": "pleural-effusion-left",
+   "view": "A4C",
+   "what": "left pleural fluid beside the left heart",
+   "criterion": 10,
+   "shows": true,
+   "endDiastole": 21.5,
+   "lo": 21,
+   "hi": 21.5
+  },
+  {
+   "condition": "Right pleural effusion",
+   "id": "pleural-effusion-right",
+   "view": "Subcostal 4C",
+   "what": "right pleural fluid beside the right heart",
+   "criterion": 10,
+   "shows": true,
+   "endDiastole": 23,
+   "lo": 23,
+   "hi": 23
+  }
+ ],
+ "aorta": [
+  {
+   "condition": "Normal heart",
+   "inFront": 0,
+   "behind": 0
+  },
+  {
+   "condition": "Moderate pericardial effusion",
+   "inFront": 15,
+   "behind": 0
+  },
+  {
+   "condition": "Large pericardial effusion",
+   "inFront": 20.5,
+   "behind": 0
+  },
+  {
+   "condition": "Left pleural effusion",
+   "inFront": 0,
+   "behind": 25.5
+  },
+  {
+   "condition": "Right pleural effusion",
+   "inFront": 0,
+   "behind": 0
+  }
+ ]
+}

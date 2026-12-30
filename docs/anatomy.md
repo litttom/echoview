@@ -41,17 +41,44 @@ cardiac clock, a slower breathing clock, and condition parameters as data.
   and so thickens. The cavity goes from 99 to 41 ml, an ejection fraction of
   58 %. The right ventricle, atria and vessels only give way to it; valves do
   not open or close, and the IVC does not breathe yet (step R2).
-- **Conditions:** `lv.inward` and `lv.lengthwise` work. Any other parameter
+- **Conditions:** `lv.inward`, `lv.lengthwise` and the depths of pericardial
+  and pleural fluid work (see "Fluid"). Any other parameter
   away from normal is refused with an error (`MODELLED_CONDITIONS`), so a
   normal heart never stands in for a pathology.
 - **Parts of some states only** are declared in `STATE_PARTS`
-  (`src/anatomy/model.ts`): the effusions, whose meshes step P2 adds. A state
-  part with the id of an existing part takes its place, vertex for vertex: the
-  way for a leaflet to hinge or the pericardium to be pushed out.
+  (`src/anatomy/model.ts`): the effusions. A state part with the id of an
+  existing part takes its place, vertex for vertex (`RESHAPED_PARTS`): the
+  pericardium pushed out by fluid, and the way for a leaflet to hinge.
 - **One builder.** The slice worker holds the only `createHeartModel()` in the
   app. It keeps the meshes of the phases it built (at most 24 MB), cuts them
   for the echo image and sends the 3D scene what moved (`src/slice/source.ts`).
-- **To see it:** open the app with `?debug&beat`.
+- **To see it:** open the app with `?debug&beat`, or with
+  `?debug&condition=<id>` for a named condition (`src/pathology`).
+
+## Fluid
+
+Built by `src/anatomy/effusions.ts` (v2 step P2) from the rest heart, once per
+setting. Criteria: [fusic-reference.md](fusic-reference.md).
+
+- **Pericardial fluid** fills the space between the heart and the pericardium,
+  which it pushes out. `posteriorMm` is the depth behind the left ventricle at
+  end-diastole, `anteriorMm` in front of the right. It thins out towards the
+  great vessels. In front it is flattened where the breastbone and the skin
+  leave no more room, because the heart itself does not move back.
+- **Pleural fluid** is a layer round the back of a lung, from beside the heart
+  to the outer side. On the left it also fills the recess behind the descending
+  aorta: `leftMm` is its depth there. `rightMm` is its depth beside the right
+  heart. The layer does not move with the beat.
+- **Most there is room for:** 25 mm behind and 20 mm in front of the heart,
+  35 mm of pleural fluid (`MOST_FLUID_MM`). More is refused with an error.
+- **Who gives way:** fluid paints over the lung and liver, which it pushes
+  aside, and under the heart and vessels, which it never covers. The lung's own
+  mesh keeps its shape.
+- **Depth settings are three-dimensional.** A view that cuts the layer at a slant,
+  or crosses the groove between two chambers, shows more than the setting.
+- **The image must reach 20 cm** in the parasternal long-axis view to show
+  what lies behind the descending aorta; the usual 16 cm stops inside it.
+  `shownIn` in `src/pathology/conditions.ts` says how deep each view needs.
 
 ## How slices are painted
 
@@ -124,8 +151,8 @@ behind the LA.
   is the septal sector of the LV wall; the interatrial septum a plate filling
   the gap between the atria from the crux to the roof.
 - **The pericardium** is a star-shaped envelope of the four chambers
-  (3 mm out, 2 mm thick); the great vessels pass through it, with no
-  reflections or sinuses.
+  (3 mm out, 2 mm thick; further out with fluid); the great vessels pass
+  through it, with no reflections or sinuses.
 - **The chest** is a smooth torso (330 × 230 mm section) with a sternum,
   two lung ellipsoids and a liver; no ribs, spine, diaphragm or skin layers.
   The lungs are placed lateral to the heart and do not cover the windows.

@@ -138,10 +138,12 @@ export interface Beside extends Span {
 
 /** Most tissue between the pericardium and pleural fluid that lies "beside" it, mm. */
 const AGAINST_MM = 4;
+/** How far into the fluid its thickness is taken, mm. */
+const INSIDE_MM = 5;
 /** No depth is looked for beyond this, mm. */
 const FAR_MM = 60;
 
-/** The largest depth of a side's pleural fluid beside the heart, measured the shortest way across the layer. */
+/** The largest depth of a side's pleural fluid beside the heart, as the thickness of the layer there. */
 export function pleuralBesideHeart(slice: Slice, side: PleuralSide): Beside | null {
   const id = pleuralPart(side);
   if (!shows(slice, id)) return null;
@@ -156,20 +158,24 @@ export function pleuralBesideHeart(slice: Slice, side: PleuralSide): Beside | nu
       const len = distance(a, b);
       if (len === 0) return;
       const n = { lateral: (b.depth - a.depth) / len, depth: -(b.lateral - a.lateral) / len };
-      const at = (mm: number, turn = 0): PlanePoint => ({
-        lateral: p.lateral + mm * (n.lateral * Math.cos(turn) - n.depth * Math.sin(turn)),
-        depth: p.depth + mm * (n.lateral * Math.sin(turn) + n.depth * Math.cos(turn)),
-      });
-      // the layer may run away from the heart: the shortest way across it, within 60° of square to the pericardium
+      const to = (from: PlanePoint, angle: number, mm: number): PlanePoint => ({ lateral: from.lateral + mm * Math.cos(angle), depth: from.depth + mm * Math.sin(angle) });
+      const out = Math.atan2(n.depth, n.lateral);
+      let gap = 0;
+      while (gap <= AGAINST_MM && seen(slice, to(p, out, gap)) !== id) gap += STEP;
+      if (gap > AGAINST_MM) return;
+      // the layer may run away from the heart: its thickness is the shortest line through a point just inside it
+      const inside = to(p, out, gap + INSIDE_MM);
+      if (seen(slice, inside) !== id) return;
       let across: Span | null = null;
-      for (let deg = -60; deg <= 60; deg += 15) {
-        const turn = (deg * Math.PI) / 180;
-        let gap = 0;
-        while (gap <= AGAINST_MM && seen(slice, at(gap, turn)) !== id) gap += STEP;
-        if (gap > AGAINST_MM) continue;
-        let end = gap;
-        while (end < FAR_MM && seen(slice, at(end + STEP, turn)) === id) end += STEP;
-        if (!across || end - gap < across.mm) across = { mm: end - gap, from: at(gap, turn), to: at(end, turn) };
+      for (let deg = 0; deg < 180; deg += 10) {
+        const angle = (deg * Math.PI) / 180;
+        const reach = (way: number): number => {
+          let mm = 0;
+          while (mm < FAR_MM && seen(slice, to(inside, way, mm + STEP)) === id) mm += STEP;
+          return mm;
+        };
+        const [one, other] = [reach(angle), reach(angle + Math.PI)];
+        if (!across || one + other < across.mm) across = { mm: one + other, from: to(inside, angle + Math.PI, other), to: to(inside, angle, one) };
         if (across.mm <= (best?.mm ?? 0)) return;
       }
       if (!across) return;
