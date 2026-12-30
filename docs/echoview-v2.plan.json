@@ -287,6 +287,24 @@
             "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
             "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/cool-aryabhata-5be0d9",
             "tree": "unchanged"
+          },
+          {
+            "n": 4,
+            "on": "2026-12-30 23:53",
+            "head": "66f107560277",
+            "verdict": "ready",
+            "summary": "Since f3b99c2 only four plan files changed (docs/echoview-v2.md, its plan.json, and the motion-budget view's data.json and views.json); no code changed. The view's figures equal the benchmark lines in the log of CI run 52854130171 exactly, its budgets equal src/slice/budget.ts, and the takeaway follows from them. Lint, typecheck and 495 unit tests pass locally; I re-read the main source changes and found no new code defect. Browser tests were not run here; the caller reports CI run 52855311667 green on this HEAD. Three nits are open.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/745038646800/scratchpad/review/K1/r4.json",
+            "report_sha": "2d87f14a494260f1",
+            "agent": "ae0dd3aff87509758",
+            "in_session": "e5f7f2b1-77b3-4299-b99c-df3e80db226b",
+            "head_time": "2026-12-30T23:42:37+01:00",
+            "branch": "claude/zealous-banach-387d16",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/cool-aryabhata-5be0d9",
+            "tree": "unchanged"
           }
         ],
         "findings": [
@@ -298,7 +316,7 @@
             "defect": "The test that guards 'users see no motion' took its first screenshot after a fixed 500 ms, possibly before the first echo image was drawn.",
             "failure": "It failed in CI run 52853196613.",
             "requirement": "Tests pin the contract; users see no motion until R2.",
-            "note": "Looked at again: the test waits for a non-zero canvas pixel, then 500 ms, then compares two screenshots 700 ms apart for exact equality. It opens the page without ?debug and still checks for no play control, no debug hook and no page errors. It passed in CI run 52854130171.",
+            "note": "The test still waits for a drawn canvas pixel before the 500 ms pause and the exact comparison. The log of CI run 52854130171 shows all 54 browser tests passing.",
             "plain": "The check that visitors see a still heart could fail by chance. It now waits for the picture first, and passes.",
             "status": "fixed",
             "answer": "fixed",
@@ -313,7 +331,7 @@
             "defect": "Four loop phases were asked for ahead even while the probe moved, so a new pose could wait behind them.",
             "failure": "The moving-probe benchmark had dropped to 13 phases against a budget of at least 12.",
             "requirement": "Motion budget: at least 12 phases while the probe moves.",
-            "note": "Read-ahead is limited to min(4, answers so far), and at least one request can always follow an answer, so it does not stall. CI log: 24 phases seen; 362-418 ms by the clock for a new pose's loop.",
+            "note": "Read-ahead is min(AHEAD, answered), and nothing is read ahead before the first answer. CI log: 24 phases seen.",
             "status": "fixed"
           },
           {
@@ -324,7 +342,7 @@
             "defect": "The first-start check takes the larger of the echo builder's work and the clock time of the 3D meshes, never the clock time of the first echo loop (echoLoopWallMs).",
             "failure": "If the first echo loop became slow by the clock while the builder's work stayed small, the 3 s first-start budget would still pass. No sign of it now: 809 ms of echo work and 1990 ms by the clock for the meshes in CI.",
             "requirement": "Motion budget: first start, all phases built and cut for both views, 3 s.",
-            "note": "The plan doc says in general that the loop figures are the builder's own work, but the first-start row does not say so, and the test is unchanged. Add first.echoLoopWallMs to the figure, or say it in that row. Can wait for a later step.",
+            "note": "The new plan text covers the new-pose figure correctly, but the test is unchanged and the first-start row still does not say what is timed. The text 'the loop figures there are the builder's own work' is also not true of the 3D mesh figure, which beat.ts times by the clock. The view's 'ready in 2 s' rests on that mesh figure. Adding first.echoLoopWallMs to the maximum settles all of it; it can wa…",
             "status": "open",
             "answer": "fixed",
             "answered_round": 1,
@@ -338,34 +356,45 @@
             "defect": "The builder's memory estimate left out the cut outlines the worker keeps.",
             "failure": "The reported total was somewhat low.",
             "requirement": "Memory ceiling meets the stated budget.",
-            "note": "The estimate adds half of the echo figure for the cuts. CI total: 5.3 + 11.0 + 8.1 = 24.4 MB against 48 MB.",
+            "note": "The estimate includes half of the echo figure for the cuts. The three parts in data.json add up to 24.4 MB of 48, which supports 'half its limit'.",
             "status": "fixed"
           },
           {
             "id": "K1-5",
             "severity": "Nit",
-            "path": "src/slice/source.ts",
-            "line": 24,
-            "defect": "With the model cache gone, the main-thread fallback builds a second rest model by default, although the shell already holds one (`rest` in src/app/shell.ts:100) and does not pass it on.",
-            "failure": "On a browser where the worker is missing or fails to load, the first echo image waits for a second model build on the main thread; before this change the fallback reused the page's cached model. The image itself is the same. Visitors with a working worker are not affected.",
-            "requirement": "Visitors without ?debug see no change; the model is passed on rather than fetched by each caller.",
-            "note": "In the shell: createHeartSource({ local: () => createHeartModel(rest).parts }). Read from the code; the extra time was not measured.",
-            "status": "new"
+            "path": "src/app/shell.ts",
+            "line": 101,
+            "defect": "The shell calls createHeartSource() without passing on the rest model it already holds, so the main-thread fallback builds a second one.",
+            "failure": "On a browser where the worker is missing or fails to load, the first echo image waits for a second model build on the main thread. The image is the same, and visitors with a working worker are not affected.",
+            "requirement": "The model is passed on rather than fetched by each caller.",
+            "note": "Unchanged and unanswered. Fix: createHeartSource({ local: () => createHeartModel(rest).parts }). Read from the code; the extra time was not measured.",
+            "status": "open"
           },
           {
             "id": "K1-6",
             "severity": "Nit",
             "path": "docs/echoview-v2.views/views.json",
-            "line": 20,
-            "defect": "The motion-budget view is registered as `current` with the takeaway `TBD`, and the data.json it names is not in the repository.",
-            "failure": "Until collect.mjs is run on a CI log and its output committed, the plan page has no figures for this view. Documentation only: nothing on the live site reads it.",
+            "line": 22,
+            "defect": "The motion-budget view was registered as current with the takeaway TBD and no data.json.",
+            "failure": "The plan page had no figures for this view.",
             "requirement": "Step K1 lists the view motion-budget.",
-            "note": "Run collect.mjs on the log of CI run 52854130171, commit data.json and write the takeaway when the step is closed. I did not check how the page builder treats missing data.",
+            "note": "data.json is committed. I parsed the three benchmark lines from the CI log and compared them with it: playback, loop and moving-probe figures are identical, and all eight budgets match budget.ts. Takeaway checked: largest median frame 3.8 ms of 33, first loop 1.99 s of 3, memory 24.4 MB of 48.",
+            "status": "fixed"
+          },
+          {
+            "id": "K1-7",
+            "severity": "Nit",
+            "path": "docs/echoview-v2.views/views.json",
+            "line": 25,
+            "defect": "The takeaway says 'a frame takes about 4 ms of the 33 allowed', but neither it nor the caveats say that this is main-thread time only, without the time to draw the pixels.",
+            "failure": "A reader of the plan page can take 4 ms as the whole cost of a frame on a phone. The plan doc's budget table does say 'main thread', and bench.spec.ts explains that drawing time is not covered by the budget.",
+            "requirement": "The view states its figures accurately.",
+            "note": "One more caveat is enough, for example: 'Frame time is the page's own work; the graphics chip's drawing time is not included.' The existing caveat that no real phone was measured partly covers it.",
             "status": "new"
           }
         ],
         "state": "passed",
-        "head": "f3b99c2345f0",
+        "head": "66f107560277",
         "risk": [
           {"rule": "diff_size", "text": "2365 lines changed, over the 800 a change may bring in unseen"},
           {
@@ -377,14 +406,10 @@
           "2365 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: docs/anatomy.md, playwright.config.ts, src/app/beat.ts, src/app/main.ts, src/app/shell.ts, src/views/presets.ts"
         ],
-        "before": {
-          "head": "66f1075602776feae0251fec96e0e3ddf7a82608",
-          "dirty": [],
-          "top": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/cool-aryabhata-5be0d9"
-        }
+        "audit": {"on": "2026-12-30 23:53", "ok": true}
       },
       "outcome": "LV beats in echo and 3D behind ?debug; heart is a function of state, within all motion budgets",
-      "outcome_detail": "The heart is now a function of a state: a heartbeat clock, a breathing clock and condition settings (src/core/state.ts). One smooth reversible motion (src/anatomy/motion.ts) thickens the LV wall, shrinks the cavity and pulls the mitral ring 14 mm down: EF 58 %, 26 % with impaired settings. The worker builds each phase once and feeds the echo and the 3D view; the global model and the ignored parts argument are gone. The beat shows only with ?debug (?debug&beat starts it). CI run 52854130171: 495 unit and 54 browser tests pass, all budgets met at simulated phone speed (no real phone measured). Merged to main; three review rounds, the last on risk.\nOpen small points: the first echo loop's clock time is not tested on its own (K1-3); without a worker the page builds the rest model twice (K1-5, one line in src/app/shell.ts: pass the model it holds to createHeartSource). For R2: papillary muscles shrink with the cavity, only the LV moves, only lv.inward and lv.lengthwise are modelled, and labels can hop between phases."
+      "outcome_detail": "The heart is now a function of a state: a heartbeat clock, a breathing clock and condition settings (src/core/state.ts). One smooth reversible motion (src/anatomy/motion.ts) thickens the LV wall, shrinks the cavity and pulls the mitral ring 14 mm down: EF 58 %, 26 % with impaired settings. The worker builds each phase once and feeds the echo and the 3D view; the global model and the ignored parts argument are gone. The beat shows only with ?debug (?debug&beat starts it). CI run 52854130171: 495 unit and 54 browser tests pass, all budgets met at simulated phone speed (no real phone measured). Merged to main; four review rounds, one on risk and the last on the merged commit.\nOpen small points: the frame time is the page's own work, without the drawing time on the graphics chip (K1-7, a caveat for the view); the first echo loop's clock time is not tested on its own (K1-3); without a worker the page builds the rest model twice (K1-5, one line in src/app/shell.ts: pass the model it holds to createHeartSource). For R2: papillary muscles shrink with the cavity, only the LV moves, only lv.inward and lv.lengthwise are modelled, and labels can hop between phases."
     },
     "R2": {
       "title": "Normal beating heart",
@@ -928,7 +953,7 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-30 23:51",
+  "updated": "2026-12-30 23:53",
   "hours": {
     "updated": "2026-12-30 23:16",
     "days": {
