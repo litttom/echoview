@@ -10,6 +10,11 @@ only. Add to today's date if it is there, else start it at the top.
 
 ## 30 December 2026
 
+### The echo image
+
+- The echo image now looks much more like a real scan: real grain, softer edges further from the probe, bright lines where the beam meets a surface square on, and shadow behind lung and bone. It is a drawing of the model, not a patient's scan.
+- A new "Scan look" switch at the top goes back to the plain image, where every structure is evenly grey or tinted.
+
 ### The heart and the views
 
 - The atria now open into the ventricles through the valves, and the walls between the four chambers meet in the middle of the heart. Before, there were gaps.

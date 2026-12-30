@@ -45,7 +45,7 @@ interface Hook {
     settled(): Promise<void>;
     state(): EchoState;
     pick(x: number, y: number): { partId: string; shade: Shade } | undefined;
-    setOptions(o: { labels?: boolean; colour?: boolean }): void;
+    setOptions(o: { labels?: boolean; colour?: boolean; look?: boolean }): void;
     setPose(pose: ProbePose): void;
   };
 }
@@ -59,7 +59,7 @@ async function open(page: Page): Promise<string[]> {
 }
 
 /** Set the pose through the shell (one call drives scene and echo), wait for the echo slice, paint. */
-async function showPose(page: Page, pose: ProbePose, opts: { labels?: boolean; colour?: boolean } = {}): Promise<EchoState> {
+async function showPose(page: Page, pose: ProbePose, opts: { labels?: boolean; colour?: boolean; look?: boolean } = {}): Promise<EchoState> {
   return page.evaluate(
     async ([pose, opts]) => {
       const app = (window as unknown as { __echoview: Hook }).__echoview;
@@ -76,9 +76,9 @@ async function showPose(page: Page, pose: ProbePose, opts: { labels?: boolean; c
 const TEST_VIEWS: ViewId[] = ['plax', 'psax-mv', 'a4c', 'subcostal-4c'];
 
 for (const id of TEST_VIEWS) {
-  test(`${id}: the painted image matches S1's regions (shade at each label point, black outside the sector)`, async ({ page }) => {
+  test(`${id}: the plain image matches S1's regions (shade at each label point, black outside the sector)`, async ({ page }) => {
     const errors = await open(page);
-    const state = await showPose(page, viewPreset(id).pose, { labels: false, colour: false });
+    const state = await showPose(page, viewPreset(id).pose, { labels: false, colour: false, look: false });
     expect(state.regions.length).toBeGreaterThan(3);
     const samples = await page.evaluate((regions) => {
       const app = (window as unknown as { __echoview: Hook }).__echoview;

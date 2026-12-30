@@ -27,6 +27,7 @@ interface Hook {
   echo: {
     settled(): Promise<void>;
     renderNow(): void;
+    setOptions(o: { look: boolean }): void;
     screenAt(q: PlanePoint): { x: number; y: number } | undefined;
     state(): { labels: number; highlight: string | null };
   };
@@ -57,7 +58,7 @@ async function current(page: Page) {
 
 async function tapPlane(page: Page, q: PlanePoint): Promise<void> {
   const s = await page.evaluate((p) => (window as unknown as { __echoview: Hook }).__echoview.echo.screenAt(p), q);
-  const b = await page.locator('#view-main canvas').first().boundingBox();
+  const b = await page.locator('#view-main canvas[data-content="echo"]').boundingBox();
   if (!s || !b) throw new Error('echo image not painted');
   await page.touchscreen.tap(b.x + s.x, b.y + s.y);
 }
@@ -120,14 +121,26 @@ test('the quiz opens from the echo view and fits 390x844, hiding what gives the 
   expect(errors).toEqual([]);
 });
 
-/** How many pixels of the echo image are clearly not grey; the marker dot at the apex is blue in every image and left out. */
+/** How many pixels of the echo image, the scan look under it included, are clearly not grey; the marker dot at the apex is blue in every image and left out. */
 async function colouredPixels(page: Page): Promise<number> {
   return page.evaluate(() => {
     const h = (window as unknown as { __echoview: Hook }).__echoview;
-    h.echo.renderNow();
-    const c = document.querySelector<HTMLCanvasElement>('#view-main canvas')!;
-    const top = Math.ceil((c.height / c.clientHeight) * 24);
-    const { data } = c.getContext('2d')!.getImageData(0, top, c.width, c.height - top);
+    // off and on: the look is drawn again, so it can be read before the browser shows it
+    for (const look of [false, true]) {
+      h.echo.setOptions({ look });
+      h.echo.renderNow();
+    }
+    const [under, over] = document.querySelectorAll<HTMLCanvasElement>('#view-main canvas');
+    const c = document.createElement('canvas');
+    c.width = over!.width;
+    c.height = over!.height;
+    const g = c.getContext('2d')!;
+    g.drawImage(under!, 0, 0);
+    const middle = g.getImageData(c.width / 2 - 100, 200, 200, 200).data;
+    if (!middle.some((v, i) => i % 4 < 3 && v > 60)) throw new Error('the scan look was not drawn');
+    g.drawImage(over!, 0, 0);
+    const top = Math.ceil((c.height / over!.clientHeight) * 24);
+    const { data } = g.getImageData(0, top, c.width, c.height - top);
     let n = 0;
     for (let i = 0; i < data.length; i += 4) {
       if (Math.max(data[i]!, data[i + 1]!, data[i + 2]!) - Math.min(data[i]!, data[i + 1]!, data[i + 2]!) > 12) n++;
@@ -179,7 +192,7 @@ test('a slice that fails says so instead of freezing, and the quiz skips the que
   await setBroken(true);
   await page.locator('[data-preset="a4c"]').tap();
   expect(await echo()).toEqual({ failed: true, shows: false, inWorker: true });
-  const image = page.locator('#view-main canvas');
+  const image = page.locator('#view-main canvas[data-content="echo"]');
   await expect(image).toHaveAttribute('aria-label', /could not be drawn/);
   await setBroken(false);
   await page.locator('[data-preset="plax"]').tap();

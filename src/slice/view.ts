@@ -5,10 +5,13 @@ import { echoDrawList, echoLayout, pickEcho, type EchoItem, type EchoLayout } fr
 import { labelOrder, paintEcho, paintUnavailable, prepareItems, type PaintOptions, type PreparedItem } from './paint';
 import type { Shade } from './shading';
 import { createSlicer } from './slicer';
+import { createLookLayer } from '../look';
 
 /** What the shell and tests see of the echo image. */
 export interface EchoView {
   readonly element: HTMLCanvasElement;
+  /** The ultrasound look (`src/look`): goes right before `element` in the same box. */
+  readonly under: HTMLCanvasElement;
   /** Show the slice of this pose (sliced off the main thread; painted when it arrives). */
   setPose(pose: ProbePose, sector?: SectorSettings): void;
   /** Paint now instead of at the next animation frame (benchmark, tests). */
@@ -81,6 +84,8 @@ export interface EchoState {
   readonly inWorker: boolean;
   /** Device pixels per CSS pixel of the canvas (capped at 2: real phones rasterise this). */
   readonly pixelRatio: number;
+  /** The last frame showed the ultrasound look (off, or plain because it could not be drawn: false). */
+  readonly look: boolean;
 }
 
 /** Canvas resolution cap: 2 device px per CSS px keeps the raster cost small at DPR 3. */
@@ -94,7 +99,9 @@ export const UNAVAILABLE_TEXT: readonly string[] = ['This image could not be dra
  * The 2D echo image (plan step B3): S1's slice of the heart model at the
  * probe pose, shaded (speckled myocardium, dark blood, bright valves and
  * pericardium), masked to the sector and drawn with C0's screen convention
- * (apex top centre, index-marker side right). Paints on demand, at most once
+ * (apex top centre, index-marker side right). With `look` on, the regions are
+ * drawn by `src/look` on the canvas `under` this one, which then holds only
+ * highlight, outline and labels. Paints on demand, at most once
  * per animation frame; slicing runs in a worker so pose changes never block
  * the main thread.
  */
@@ -121,6 +128,8 @@ export function mountEcho(
   let labelIds: string[] = [];
   const paintListeners = new Set<() => void>();
   let ratio = 1;
+  const lookLayer = createLookLayer(() => request());
+  let lookShown = false;
   // cache: draw list and paths for the slice and layout on screen
   let cache: { slice: Slice; w: number; h: number; layout: EchoLayout; items: EchoItem[]; prepared: PreparedItem[] } | null =
     null;
@@ -188,8 +197,12 @@ export function mountEcho(
     g.setTransform(pw / w, 0, 0, ph / h, 0, 0);
     labelIds = [];
     if (c) {
-      labels = paintEcho(g, c.layout, c.prepared, options, labelIds);
+      lookShown = options.look === true && lookLayer.draw(c.slice, c.layout, ratio, options.colour);
+      if (!lookShown) lookLayer.hide();
+      labels = paintEcho(g, c.layout, c.prepared, options, labelIds, lookShown);
     } else {
+      lookShown = false;
+      lookLayer.hide();
       labels = 0;
       paintUnavailable(g, w, h, UNAVAILABLE_TEXT);
     }
@@ -216,6 +229,7 @@ export function mountEcho(
 
   return {
     element: canvas,
+    under: lookLayer.element,
     setPose,
     renderNow() {
       // a paint queued for the next frame would only repeat this one
@@ -274,6 +288,7 @@ export function mountEcho(
         sliceMs,
         inWorker: slicer.inWorker,
         pixelRatio: ratio,
+        look: lookShown,
       };
     },
   };

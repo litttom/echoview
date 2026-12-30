@@ -17,10 +17,11 @@ function watched(): { display: Display; changes: [DisplayState, DisplayState][] 
 }
 
 describe('display state (K2)', () => {
-  it('starts with labels and colour on, the echo image in the main view, nothing highlighted and no quiz', () => {
+  it('starts with labels, colour and the scan look on, the echo image in the main view, nothing highlighted and no quiz', () => {
     expect(createDisplay().state()).toEqual({
       labels: true,
       colour: true,
+      look: true,
       highlight: null,
       view: null,
       main: 'echo',
@@ -31,6 +32,7 @@ describe('display state (K2)', () => {
   const setters: [string, (d: Display) => void, Partial<DisplayState>][] = [
     ['setLabels', (d) => d.setLabels(false), { labels: false }],
     ['setColour', (d) => d.setColour(false), { colour: false }],
+    ['setLook', (d) => d.setLook(false), { look: false }],
     ['setHighlight', (d) => d.setHighlight('lv-cavity'), { highlight: { partId: 'lv-cavity', named: true } }],
     ['setHighlight unnamed', (d) => d.setHighlight('lv-cavity', false), { highlight: { partId: 'lv-cavity', named: false } }],
     ['setView', (d) => d.setView('a4c'), { view: 'a4c' }],
@@ -97,13 +99,15 @@ describe('what the state means on screen (K2)', () => {
     expect(echoOptions(state({}))).toEqual({
       labels: true,
       colour: true,
+      look: true,
       highlight: null,
       highlightLabel: true,
       highlightColour: undefined,
     });
-    expect(echoOptions(state({ labels: false, colour: false, highlight: { partId: 'aorta', named: true } }))).toEqual({
+    expect(echoOptions(state({ labels: false, colour: false, look: false, highlight: { partId: 'aorta', named: true } }))).toEqual({
       labels: false,
       colour: false,
+      look: false,
       highlight: 'aorta',
       highlightLabel: true,
       highlightColour: undefined,
@@ -114,6 +118,7 @@ describe('what the state means on screen (K2)', () => {
     expect(echoOptions(state({ quiz: 'asking', highlight: { partId: 'aorta', named: false } }))).toEqual({
       labels: false,
       colour: false,
+      look: true,
       highlight: 'aorta',
       highlightLabel: false,
       highlightColour: '#fff',
