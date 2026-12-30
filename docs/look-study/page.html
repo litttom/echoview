@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>EchoView: how should the echo image look?</title>
+<style>
+:root { color-scheme: light dark; --bg: #f5f7f8; --fg: #17212a; --muted: #55636e; --line: #cbd4da; --accent: #0b6a8c; --on: #fff; }
+@media (prefers-color-scheme: dark) { :root { --bg: #11171c; --fg: #e8edf0; --muted: #a3b0b9; --line: #34414b; --accent: #7cc7e4; --on: #0c1418; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 1.0625rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 62rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 .75rem; text-wrap: balance; }
+h2 { font-size: 1.25rem; line-height: 1.25; margin: 0 0 .25rem; }
+p { margin: 0 0 .75rem; max-width: 38rem; }
+.question { font-size: 1.25rem; line-height: 1.35; font-weight: 650; margin: 0 0 .5rem; }
+.ask { border-block: 1px solid var(--line); padding: 1rem 0 .25rem; margin: 1.25rem 0; }
+.view { margin: 2.25rem 0; }
+fieldset { border: 0; padding: 0; margin: 0 0 .75rem; display: flex; flex-wrap: wrap; gap: .5rem; }
+legend { color: var(--muted); font-size: .9375rem; padding: 0; margin-bottom: .35rem; }
+input[type=radio] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+label { min-height: 44px; display: inline-flex; align-items: center; padding: 0 .9rem; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+input:checked + label { background: var(--accent); border-color: var(--accent); color: var(--on); font-weight: 600; }
+input:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pair { display: grid; gap: .75rem; }
+@media (min-width: 46rem) { .pair { grid-template-columns: 1fr 1fr; } }
+figure { margin: 0; }
+img { display: block; width: 100%; height: auto; background: #000; border-radius: 6px; }
+figcaption { font-size: .9375rem; color: var(--muted); margin-top: .35rem; }
+figcaption b { color: var(--fg); }
+.mock { display: none; }
+.view:has(.pick-a:checked) .mock-a, .view:has(.pick-b:checked) .mock-b, .view:has(.pick-c:checked) .mock-c { display: block; }
+.note { color: var(--muted); font-size: .9375rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>How should the echo image look?</h1>
+<p>You asked whether the echo images could look more like a real scan. Here are three trial versions of two views you know, next to today's image. Each version keeps what the one before it does and adds more.</p>
+<div class="ask">
+<p class="question">What looks least like a real scan today?</p>
+<p>Answer in your own words. If one version already looks right to you, just say its letter.</p>
+</div>
+
+<section class="view">
+<h2>Apical four-chamber</h2>
+<p>Watch the walls: the septum and side walls run along the beam, so B and C let them fade; the apex and the valve plane face it and stay bright.</p>
+<fieldset>
+<legend>Show beside today</legend>
+<input type="radio" name="a4c" id="a4c-a" class="pick-a" checked><label for="a4c-a">Version A</label>
+<input type="radio" name="a4c" id="a4c-b" class="pick-b"><label for="a4c-b">Version B</label>
+<input type="radio" name="a4c" id="a4c-c" class="pick-c"><label for="a4c-c">Version C</label>
+</fieldset>
+<div class="pair">
+<figure><img src="{{a4c-today}}" width="760" height="548" alt="Apical four-chamber, today's image: flat grey walls, black chambers, thin white valve lines"><figcaption><b>Today.</b> Even grey areas with one uniform grain.</figcaption></figure>
+<figure class="mock mock-a"><img src="{{a4c-a}}" width="760" height="548" alt="Apical four-chamber, version A"><figcaption><b>Version A.</b> Real grain and soft edges. The blur is worse sideways, and worse away from the middle depths.</figcaption></figure>
+<figure class="mock mock-b"><img src="{{a4c-b}}" width="760" height="548" alt="Apical four-chamber, version B"><figcaption><b>Version B.</b> A, plus: surfaces facing the probe light up, and walls that run along the beam fade or drop out.</figcaption></figure>
+<figure class="mock mock-c"><img src="{{a4c-c}}" width="760" height="548" alt="Apical four-chamber, version C"><figcaption><b>Version C.</b> B, plus: shadow behind lung and bone, the picture fading with depth, and faint haze near the probe and inside the chambers.</figcaption></figure>
+</div>
+</section>
+
+<section class="view">
+<h2>Parasternal long-axis</h2>
+<p>Watch the walls: most walls lie across the beam, so in B and C the septum, back wall and pericardium stand out as bright lines. No lung or bone lies in this picture, so C differs from B in fading and haze only.</p>
+<fieldset>
+<legend>Show beside today</legend>
+<input type="radio" name="plax" id="plax-a" class="pick-a" checked><label for="plax-a">Version A</label>
+<input type="radio" name="plax" id="plax-b" class="pick-b"><label for="plax-b">Version B</label>
+<input type="radio" name="plax" id="plax-c" class="pick-c"><label for="plax-c">Version C</label>
+</fieldset>
+<div class="pair">
+<figure><img src="{{plax-today}}" width="760" height="548" alt="Parasternal long-axis, today's image: flat grey walls, black chambers, thin white valve lines"><figcaption><b>Today.</b> Even grey areas with one uniform grain.</figcaption></figure>
+<figure class="mock mock-a"><img src="{{plax-a}}" width="760" height="548" alt="Parasternal long-axis, version A"><figcaption><b>Version A.</b> Real grain and soft edges. The blur is worse sideways, and worse away from the middle depths.</figcaption></figure>
+<figure class="mock mock-b"><img src="{{plax-b}}" width="760" height="548" alt="Parasternal long-axis, version B"><figcaption><b>Version B.</b> A, plus: surfaces facing the probe light up, and walls that run along the beam fade or drop out.</figcaption></figure>
+<figure class="mock mock-c"><img src="{{plax-c}}" width="760" height="548" alt="Parasternal long-axis, version C"><figcaption><b>Version C.</b> B, plus: shadow behind lung and bone, the picture fading with depth, and faint haze near the probe and inside the chambers.</figcaption></figure>
+</div>
+</section>
+
+<p class="note">These are still pictures; the beating heart is a separate piece of work. The heart's shape is the same in every version and is being corrected separately, so please judge only the look. All pictures are computed from EchoView's own heart model. None comes from a patient, and they are for learning only, not for diagnosis.</p>
+</main>
+</body>
+</html>

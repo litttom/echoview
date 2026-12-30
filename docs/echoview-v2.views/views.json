@@ -1,21 +1,21 @@
 {
   "sections": [
-    {
-      "id": "progress",
-      "label": "Progress"
-    },
-    {
-      "id": "findings",
-      "label": "Findings"
-    },
-    {
-      "id": "architecture",
-      "label": "Architecture"
-    },
-    {
-      "id": "data",
-      "label": "Data collected"
-    }
+    {"id": "progress", "label": "Progress"},
+    {"id": "findings", "label": "Findings"},
+    {"id": "architecture", "label": "Architecture"},
+    {"id": "data", "label": "Data collected"}
   ],
-  "views": {}
+  "views": {
+    "echo-look": {
+      "title": "What would make the echo image look more like a real scan?",
+      "takeaway": "Three mock-ups from today's own slices, each adding to the last: real grain, then beam-angle brightness and drop-out, then shadow, fading and haze.",
+      "section": "findings",
+      "status": "current",
+      "caveats": [
+        "Stills drawn offline from the model as it was before the valve joins were corrected; no patient images."
+      ],
+      "source": {"data": "docs/echoview-v2.views/echo-look/data.json", "script": "node docs/look-study/generate.mjs"},
+      "refreshed_by": "E1"
+    }
+  }
 }
