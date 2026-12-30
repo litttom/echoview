@@ -49,36 +49,36 @@
    "vertices": 1516
   },
   {
-   "id": "lv-wall",
-   "label": "Left ventricular wall",
-   "kind": "tissue",
-   "group": "Chambers",
-   "triangles": 2080,
-   "vertices": 1042
-  },
-  {
-   "id": "rv-wall",
-   "label": "Right ventricular wall",
-   "kind": "tissue",
-   "group": "Chambers",
-   "triangles": 1844,
-   "vertices": 924
-  },
-  {
    "id": "la-wall",
    "label": "Left atrial wall",
    "kind": "tissue",
    "group": "Chambers",
-   "triangles": 952,
-   "vertices": 478
+   "triangles": 1280,
+   "vertices": 642
   },
   {
    "id": "ra-wall",
    "label": "Right atrial wall",
    "kind": "tissue",
    "group": "Chambers",
-   "triangles": 952,
-   "vertices": 478
+   "triangles": 1280,
+   "vertices": 642
+  },
+  {
+   "id": "rv-wall",
+   "label": "Right ventricular wall",
+   "kind": "tissue",
+   "group": "Chambers",
+   "triangles": 2588,
+   "vertices": 1296
+  },
+  {
+   "id": "lv-wall",
+   "label": "Left ventricular wall",
+   "kind": "tissue",
+   "group": "Chambers",
+   "triangles": 2000,
+   "vertices": 1002
   },
   {
    "id": "aorta-wall",
@@ -141,48 +141,48 @@
    "label": "Interventricular septum",
    "kind": "tissue",
    "group": "Septa and papillary muscles",
-   "triangles": 1136,
-   "vertices": 570
+   "triangles": 1844,
+   "vertices": 924
   },
   {
    "id": "ia-septum",
    "label": "Interatrial septum",
    "kind": "tissue",
    "group": "Septa and papillary muscles",
-   "triangles": 416,
-   "vertices": 210
+   "triangles": 360,
+   "vertices": 182
   },
   {
    "id": "lv-cavity",
    "label": "Left ventricle",
    "kind": "blood",
    "group": "Chambers",
-   "triangles": 2080,
-   "vertices": 1042
+   "triangles": 2000,
+   "vertices": 1002
   },
   {
    "id": "rv-cavity",
    "label": "Right ventricle",
    "kind": "blood",
    "group": "Chambers",
-   "triangles": 1844,
-   "vertices": 924
+   "triangles": 2396,
+   "vertices": 1200
   },
   {
    "id": "la-cavity",
    "label": "Left atrium",
    "kind": "blood",
    "group": "Chambers",
-   "triangles": 952,
-   "vertices": 478
+   "triangles": 1280,
+   "vertices": 642
   },
   {
    "id": "ra-cavity",
    "label": "Right atrium",
    "kind": "blood",
    "group": "Chambers",
-   "triangles": 952,
-   "vertices": 478
+   "triangles": 1280,
+   "vertices": 642
   },
   {
    "id": "aorta-lumen",
@@ -261,8 +261,8 @@
    "label": "Tricuspid valve",
    "kind": "tissue",
    "group": "Valves",
-   "triangles": 304,
-   "vertices": 154
+   "triangles": 912,
+   "vertices": 462
   },
   {
    "id": "aortic-valve",
@@ -298,7 +298,7 @@
   }
  ],
  "part_count": 37,
- "triangles": 43280,
+ "triangles": 46988,
  "model_budget": 60000,
  "scene_budget": 80000,
  "schema_problems": 0

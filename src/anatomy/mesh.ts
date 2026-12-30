@@ -195,6 +195,18 @@ export function merge(...parts: readonly MeshBuilder[]): MeshBuilder {
   return m;
 }
 
+/** Concatenate finished part meshes into one part (e.g. the leaflets of one valve). */
+export function mergeParts(...parts: readonly PartMesh[]): PartMesh {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const p of parts) {
+    const off = positions.length / 3;
+    for (let i = 0; i < p.positions.length; i++) positions.push(p.positions[i]!);
+    for (let i = 0; i < p.indices.length; i++) indices.push(p.indices[i]! + off);
+  }
+  return { positions: Float32Array.from(positions), indices: Uint32Array.from(indices) };
+}
+
 /** Freeze into the `src/core` part mesh, coordinates rounded to 0.01 mm. */
 export function toPartMesh(m: MeshBuilder): PartMesh {
   return {

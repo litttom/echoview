@@ -1,0 +1,222 @@
+/**
+ * The joins of the heart, checked where the user sees them: on the slices of
+ * the standard views (plan step F2). Atria open into the ventricles through
+ * the valves over the whole orifice, the septa meet at the crux, the valve
+ * leaflets hang from their hinges, and the right ventricle is a smooth
+ * crescent round the left.
+ */
+import { describe, expect, it } from 'vitest';
+import { patientToPlane, planeFromPose, type PlanePoint } from '../../src/core';
+import { AORTIC_VALVE, LA_CENTRE, LV_AXIS, MITRAL_CENTRE, RA_CENTRE, TRICUSPID_CENTRE, buildHeartModel, cardiac } from '../../src/anatomy';
+import { pickRegion, pointInPolygon, sliceParts, type Slice } from '../../src/slice/geometry';
+import { viewPreset, type ViewId } from '../../src/views';
+
+const parts = buildHeartModel();
+interface Cut {
+  readonly slice: Slice;
+  readonly to: (p: readonly [number, number, number]) => PlanePoint;
+}
+const cuts = new Map<ViewId, Cut>();
+const cut = (id: ViewId): Cut => {
+  let c = cuts.get(id);
+  if (!c) {
+    const plane = planeFromPose(viewPreset(id, parts).pose);
+    c = { slice: sliceParts(parts, plane), to: (p) => patientToPlane(p, plane) };
+    cuts.set(id, c);
+  }
+  return c;
+};
+const top = (c: Cut, q: PlanePoint) => pickRegion(c.slice, q)?.partId ?? 'none';
+const region = (c: Cut, id: string) => {
+  const r = c.slice.regions.find((x) => x.partId === id);
+  if (!r) throw new Error(`${id} is not cut`);
+  return r;
+};
+const minus = (a: PlanePoint, b: PlanePoint) => ({ lateral: a.lateral - b.lateral, depth: a.depth - b.depth });
+const unit = (a: PlanePoint) => {
+  const n = Math.hypot(a.lateral, a.depth);
+  return { lateral: a.lateral / n, depth: a.depth / n };
+};
+const go = (p: PlanePoint, d: PlanePoint, s: number): PlanePoint => ({ lateral: p.lateral + s * d.lateral, depth: p.depth + s * d.depth });
+/** The heart's axis and the direction across it, as they lie in the slice. */
+const axes = (c: Cut) => {
+  const along = unit(minus(c.to([MITRAL_CENTRE[0] + 50 * LV_AXIS[0], MITRAL_CENTRE[1] + 50 * LV_AXIS[1], MITRAL_CENTRE[2] + 50 * LV_AXIS[2]]), c.to(MITRAL_CENTRE)));
+  return { along, across: { lateral: -along.depth, depth: along.lateral } };
+};
+/** From q, how far the slice shows only `open` parts, going both ways along d, mm. */
+const openWidth = (c: Cut, q: PlanePoint, d: PlanePoint, open: ReadonlySet<string>): number => {
+  let n = 0;
+  if (!open.has(top(c, q))) return 0;
+  for (const sign of [1, -1]) for (let s = 0.5; s < 60 && open.has(top(c, go(q, d, sign * s))); s += 0.5) n += 0.5;
+  return n;
+};
+const LEFT = new Set(['la-cavity', 'lv-cavity', 'mitral-anterior-leaflet', 'mitral-posterior-leaflet']);
+const RIGHT = new Set(['ra-cavity', 'rv-cavity', 'tricuspid-valve']);
+
+describe('joins on the slices: atria open into the ventricles', () => {
+  // from 8 mm on the atrial side of the hinge to 8 mm on the ventricular side
+  const levels = Array.from({ length: 33 }, (_, i) => -8 + 0.5 * i);
+
+  it.each([['a4c'], ['subcostal-4c'], ['a2c'], ['a3c'], ['plax']] as const)('%s: the mitral orifice is open, wall to wall, at every level', (id) => {
+    const c = cut(id);
+    const { along, across } = axes(c);
+    for (const t of levels) expect(openWidth(c, go(c.to(MITRAL_CENTRE), along, t), across, LEFT), `${t} mm`).toBeGreaterThanOrEqual(24);
+  });
+
+  it.each([['a4c'], ['subcostal-4c']] as const)('%s: the tricuspid orifice is open, wall to wall, at every level', (id) => {
+    const c = cut(id);
+    const { along, across } = axes(c);
+    for (const t of levels) expect(openWidth(c, go(c.to(TRICUSPID_CENTRE), along, t), across, RIGHT), `${t} mm`).toBeGreaterThanOrEqual(24);
+  });
+
+  it('A4C: no flat plate of wall beside the mitral orifice (the LV cavity is no wider than the orifice at the hinge)', () => {
+    const c = cut('a4c');
+    const { along, across } = axes(c);
+    const mv = c.to(MITRAL_CENTRE);
+    const width = (t: number) => openWidth(c, go(mv, along, t), across, LEFT);
+    expect(Math.abs(width(2) - width(-2))).toBeLessThan(4);
+  });
+});
+
+describe('joins on the slices: the crux', () => {
+  it.each([['a4c'], ['subcostal-4c']] as const)('%s: the interatrial and interventricular septa meet', (id) => {
+    const c = cut(id);
+    const ia = region(c, 'ia-septum');
+    const iv = region(c, 'iv-septum');
+    const overlap = ia.polygons.some((p) => p.outer.some((q) => iv.polygons.some((r) => pointInPolygon(q, r))));
+    expect(overlap).toBe(true);
+  });
+
+  it.each([['a4c'], ['subcostal-4c']] as const)('%s: only septum lies between the atria, 3-9 mm thick', (id) => {
+    const c = cut(id);
+    for (const t of [-5, -10, -15]) {
+      const a = c.to(cardiac(t, ...sw(MITRAL_CENTRE)));
+      const b = c.to(cardiac(t, ...sw(TRICUSPID_CENTRE)));
+      const len = Math.hypot(b.lateral - a.lateral, b.depth - a.depth);
+      const d = unit(minus(b, a));
+      let wall = 0;
+      const seen = new Set<string>();
+      for (let s = 0; s <= len; s += 0.25) {
+        const id2 = top(c, go(a, d, s));
+        seen.add(id2);
+        if (id2 !== 'la-cavity' && id2 !== 'ra-cavity') wall += 0.25;
+      }
+      for (const x of seen) expect(['la-cavity', 'ra-cavity', 'la-wall', 'ra-wall', 'ia-septum', 'iv-septum'], `${t} mm`).toContain(x);
+      expect(seen.has('la-cavity') && seen.has('ra-cavity')).toBe(true);
+      expect(wall, `${t} mm`).toBeGreaterThanOrEqual(3);
+      expect(wall, `${t} mm`).toBeLessThanOrEqual(9);
+    }
+  });
+
+  it('A4C: the tricuspid hinge is set 4-10 mm towards the apex from the mitral hinge', () => {
+    const d = [0, 1, 2].reduce((s, i) => s + (TRICUSPID_CENTRE[i]! - MITRAL_CENTRE[i]!) * LV_AXIS[i]!, 0);
+    expect(d).toBeGreaterThanOrEqual(4);
+    expect(d).toBeLessThanOrEqual(10);
+  });
+});
+
+/** (s, w) of a patient point: its coordinates across the LV axis. */
+function sw(p: readonly [number, number, number]): [number, number] {
+  const o = cardiac(0, 0, 0);
+  const s = cardiac(0, 1, 0);
+  const w = cardiac(0, 0, 1);
+  const at = (e: readonly [number, number, number]) => (p[0] - o[0]) * (e[0] - o[0]) + (p[1] - o[1]) * (e[1] - o[1]) + (p[2] - o[2]) * (e[2] - o[2]);
+  return [at(s), at(w)];
+}
+
+describe('joins on the slices: valve leaflets', () => {
+  /** Each separate piece of leaflet in the slice: its extent along the heart axis from the hinge, and the hinge's distance to the nearest wall. */
+  const pieces = (id: ViewId, part: string, hinge: readonly [number, number, number], blood: ReadonlySet<string>) => {
+    const c = cut(id);
+    const { along } = axes(c);
+    const h = c.to(hinge);
+    return region(c, part).polygons.map((poly) => {
+      const ts = poly.outer.map((q) => (q.lateral - h.lateral) * along.lateral + (q.depth - h.depth) * along.depth);
+      const base = poly.outer[ts.indexOf(Math.min(...ts))]!;
+      let gap = 20;
+      for (let a = 0; a < 360; a += 10) {
+        const d = { lateral: Math.cos((a * Math.PI) / 180), depth: Math.sin((a * Math.PI) / 180) };
+        for (let s = 0.25; s < gap; s += 0.25) if (!blood.has(top(c, go(base, d, s)))) gap = s;
+      }
+      return { reach: Math.max(...ts) - Math.min(...ts), gap };
+    });
+  };
+
+  it.each([
+    ['a4c', 'mitral-anterior-leaflet'], ['a4c', 'mitral-posterior-leaflet'],
+    ['a2c', 'mitral-anterior-leaflet'], ['a2c', 'mitral-posterior-leaflet'],
+    ['a3c', 'mitral-anterior-leaflet'], ['a3c', 'mitral-posterior-leaflet'],
+    ['plax', 'mitral-anterior-leaflet'], ['plax', 'mitral-posterior-leaflet'],
+  ] as const)('%s: %s hangs from the wall into the ventricle', (id, part) => {
+    const p = pieces(id, part, MITRAL_CENTRE, LEFT);
+    expect(p).toHaveLength(1);
+    expect(p[0]!.reach).toBeGreaterThanOrEqual(9);
+    expect(p[0]!.gap).toBeLessThanOrEqual(3);
+  });
+
+  it('A4C: two tricuspid leaflets, one on the septum and one on the free wall', () => {
+    const p = pieces('a4c', 'tricuspid-valve', TRICUSPID_CENTRE, RIGHT);
+    expect(p).toHaveLength(2);
+    for (const x of p) {
+      expect(x.reach).toBeGreaterThanOrEqual(9);
+      expect(x.gap).toBeLessThanOrEqual(3);
+    }
+  });
+});
+
+describe('the right ventricle on the slices: a smooth crescent', () => {
+  /** Sharpest bend of the outline over 6 mm steps where it faces away from the LV, degrees. */
+  const sharpest = (c: Cut, keep: (q: PlanePoint) => boolean): number => {
+    const ring = region(c, 'rv-cavity').polygons.map((p) => p.outer).sort((a, b) => b.length - a.length)[0]!;
+    const pts: PlanePoint[] = [];
+    let carry = 0;
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i]!;
+      const b = ring[(i + 1) % ring.length]!;
+      const len = Math.hypot(b.lateral - a.lateral, b.depth - a.depth);
+      for (; carry < len; carry += 6) pts.push({ lateral: a.lateral + ((b.lateral - a.lateral) * carry) / len, depth: a.depth + ((b.depth - a.depth) * carry) / len });
+      carry -= len;
+    }
+    let worst = 0;
+    pts.forEach((q, i) => {
+      const u = unit(minus(q, pts[(i + pts.length - 1) % pts.length]!));
+      const v = unit(minus(pts[(i + 1) % pts.length]!, q));
+      if (keep(q)) worst = Math.max(worst, (Math.acos(Math.min(1, u.lateral * v.lateral + u.depth * v.depth)) * 180) / Math.PI);
+    });
+    return worst;
+  };
+
+  it.each([['psax-mv'], ['psax-pm']] as const)('%s: the free wall curves without corners, and the cavity hugs the septum', (id) => {
+    const c = cut(id);
+    const lv = region(c, 'lv-cavity').anchor;
+    const wall = region(c, 'lv-wall').polygons[0]!.outer;
+    const rWall = Math.max(...wall.map((q) => Math.hypot(q.lateral - lv.lateral, q.depth - lv.depth)));
+    const free = (q: PlanePoint) => Math.hypot(q.lateral - lv.lateral, q.depth - lv.depth) > rWall + 8;
+    expect(sharpest(c, free)).toBeLessThan(35);
+  });
+
+  it('A4C: the RV narrows to its apex along a smooth free wall, short of the LV apex', () => {
+    const c = cut('a4c');
+    const { along } = axes(c);
+    const mv = c.to(MITRAL_CENTRE);
+    const t = (q: PlanePoint) => (q.lateral - mv.lateral) * along.lateral + (q.depth - mv.depth) * along.depth;
+    expect(sharpest(c, (q) => t(q) > 15 && t(q) < 62 && !nearLv(c, q))).toBeLessThan(30);
+    const reach = (id: string) => Math.max(...region(c, id).polygons.flatMap((p) => p.outer.map(t)));
+    expect(reach('rv-cavity')).toBeLessThan(reach('lv-cavity') - 4);
+  });
+
+  const nearLv = (c: Cut, q: PlanePoint) => {
+    for (let a = 0; a < 360; a += 15) {
+      const p = go(q, { lateral: Math.cos((a * Math.PI) / 180), depth: Math.sin((a * Math.PI) / 180) }, 3);
+      if (['iv-septum', 'lv-wall'].includes(top(c, p))) return true;
+    }
+    return false;
+  };
+});
+
+it('keeps the atria and the aortic valve where the presets aim (landmarks lie in their own blood)', () => {
+  const c = cut('a4c');
+  expect(LA_CENTRE[0]).toBeGreaterThan(RA_CENTRE[0]);
+  expect(top(c, c.to(MITRAL_CENTRE))).toMatch(/cavity|leaflet/);
+  expect(AORTIC_VALVE[2]).toBeGreaterThan(MITRAL_CENTRE[2]);
+});

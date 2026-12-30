@@ -119,11 +119,10 @@ describe('view presets: index marker (ASE)', () => {
     expect(Math.abs(turn('a4c', 'a5c'))).toBeLessThan(20);
   });
 
-  it('subcostal: 4C marker to the patient’s left; IVC view about 90°-130° counterclockwise, marker to the head', () => {
+  it('subcostal: 4C marker to the patient’s left; IVC view about 90° counterclockwise, marker to the head', () => {
     expect(v('subcostal-4c').pose.marker[0]).toBeGreaterThan(0.5);
     expect(v('subcostal-ivc').pose.marker[2]).toBeGreaterThan(0.5);
-    expect(turn('subcostal-4c', 'subcostal-ivc')).toBeLessThan(-90);
-    expect(turn('subcostal-4c', 'subcostal-ivc')).toBeGreaterThan(-150);
+    expect(Math.abs(turn('subcostal-4c', 'subcostal-ivc') + 90)).toBeLessThan(15);
   });
 
   it('suprasternal: marker towards the descending aorta (posterior and left)', () => {
