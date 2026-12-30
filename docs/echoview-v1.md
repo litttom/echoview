@@ -383,6 +383,12 @@ share-alike/non-commercial — any import records its licence in
 `docs/anatomy.md` (C6). Correctness authority beyond the first user is a
 question on the AR1 card (C3).
 
+From the architect review of the release (AR2, sound in round 1), advisory:
+production is pinned to a tag by D1 (R1, R2). Carried to v2's K1: a slice
+that throws stalls the slicer for good (R4), the model is a global singleton
+and the worker ignores the parts it is given (R5), display state lives in
+closures in `mountShell` (R6). The public repository has no licence (R7).
+
 ## 5. Decisions (answered 2026-12-15)
 
 - **AR1·C3 correctness:** check against the ASE comprehensive TTE guideline
