@@ -382,13 +382,15 @@
       "done_when": "Mock-ups on one page beside today's image, ready for G1 with the question: what looks least like a real scan?",
       "source": "Plan §3 E1",
       "views": ["echo-look"],
-      "status": "active",
-      "sessions": ["local_9b6c1ccf-de66-49b9-9d69-3be70892bfc2"]
+      "status": "done",
+      "sessions": ["local_9b6c1ccf-de66-49b9-9d69-3be70892bfc2"],
+      "outcome": "Three mock-ups of A4C and PLAX beside today's image, on one phone-readable page with her question, ready for G1.",
+      "outcome_detail": "docs/look-study.html compares today's image with A (real grain, blur growing sideways and away from the focus), B (A plus bright surfaces facing the beam and drop-out along it) and C (B plus shadow, fading with depth, haze). Drawn beam by beam from the app's own slices by docs/look-study/generate.mjs; src/ unchanged, no patient images. The stills predate the valve-join fixes (F2); rerun the script to refresh them."
     }
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-30 22:27",
+  "updated": "2026-12-30 22:33",
   "hours": {
     "updated": "2026-12-30 22:28",
     "days": {
