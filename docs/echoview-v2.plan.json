@@ -551,7 +551,7 @@
       "source": "Plan §3 H1",
       "track": "standard",
       "area": ["src/scene/", "src/controls/", "src/app/", "tests/"],
-      "status": "active",
+      "status": "done",
       "sessions": ["local_02eed630-26a0-4802-9e24-ad1253dcb511"],
       "review": {
         "rounds": [
@@ -741,7 +741,9 @@
           "1550 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: CHANGELOG.md"
         ]
-      }
+      },
+      "outcome": "The probe moves by touch in the 3D view: drag it over the chest, Turn and Tilt handles beside it; it always stays on the skin.",
+      "outcome_detail": "Merged to main (branch h1-touch-probe, reviewed at 43df5f1). ProbeControlModel owns a free position on the skin (src/controls/skin.ts, built from the chest mesh): slideTo, turnBy and leanBy for touch, and no control leans the probe past 70 degrees from upright. Sliding carries the hold along with the skin. Touch re-homes the readouts to the nearest view; sliders and angle buttons keep their home, because existing tests hold a slider to the value she set. Touch maths and handles: src/app/probe-touch.ts; a touch frame costs about 5 ms at 4x throttle. The echo inset moves to the upper right while the 3D view is large, since it covered the apical window. The quiz's failed-image notice no longer says to move the probe: the shell covers the text in src/slice/view.ts, which can go once that text is split. Review: 5 rounds; one Important finding (a unit test too slow for CI) fixed, 6 Nits fixed, none open."
     },
     "P1": {
       "title": "FUSIC Heart reference",
@@ -921,7 +923,7 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-30 23:49",
+  "updated": "2026-12-30 23:51",
   "hours": {
     "updated": "2026-12-30 23:16",
     "days": {
