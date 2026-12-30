@@ -1846,7 +1846,8 @@
           "changes .github/workflows/pages.yml under risky paths (.github/**)",
           "changes files outside the step's area: CHANGELOG.md, package.json, vitest.config.ts",
           "changes package.json under risky paths (**/package.json)"
-        ]
+        ],
+        "audit": {"on": "2026-12-30 22:47", "ok": true}
       },
       "outcome": "Failed images, quiz taps and colour hints fixed; What's new is in the app; deploy rights and debug checks tightened.",
       "outcome_detail": "Merged from f3-app-flaws (6131493). Slicer: src/slice/reply.ts answers every request with a slice or a failure, in the worker and on the main thread; after a failure the image says so, the next pose works and the quiz skips the question unscored. Quiz taps: tolerance from the target's visible width (8 mm easy target, at most 3 mm, none for chambers). Quiz questions are asked in grey with a white highlight; the toggles are hidden during a quiz. pages.yml: write rights only on deploy. npm run check type-checks debug/; its README is current; tests/repo guards the workflow, debug check and duplicate CSS rules. CHANGELOG.md, by date, is shown as What's new (src/app/notes.ts). Each new test was seen failing without its fix. Review: 2 rounds (2 = risk round), 0 Important; one Nit fixed, one left: the failed-image notice says 'Move the probe a little' during a quiz too, where the controls are hidden."
@@ -1856,7 +1857,7 @@
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
   "updated": "2026-12-30 22:44",
   "hours": {
-    "updated": "2026-12-30 22:28",
+    "updated": "2026-12-30 22:47",
     "days": {
       "2026-12-15": {
         "core": {"active": 0.89, "background": 0.37},
@@ -1864,8 +1865,8 @@
         "app": {"active": 1.1, "background": 0.67}
       },
       "2026-12-30": {
-        "anat": {"active": 0.03, "background": 0.0},
-        "app": {"active": 0.04, "background": 0.0}
+        "anat": {"active": 0.29, "background": 0.06},
+        "app": {"active": 0.17, "background": 0.18}
       }
     }
   },
