@@ -7,15 +7,13 @@
   ],
   "views": {
     "echo-look": {
-      "title": "What would make the echo image look more like a real scan?",
-      "takeaway": "Three mock-ups from today's own slices, each adding to the last: real grain, then beam-angle brightness and drop-out, then shadow, fading and haze.",
+      "title": "Does the live echo image look like the mock-up?",
+      "takeaway": "The app now draws mock-up C's look live, on every view and while the probe moves, with milder drop-out so the walls stay visible.",
       "section": "findings",
       "status": "current",
-      "caveats": [
-        "Stills drawn offline from the model as it was before the valve joins were corrected; no patient images."
-      ],
+      "caveats": ["Stills of two views, drawn from the app's own model; no patient images."],
       "source": {"data": "docs/echoview-v2.views/echo-look/data.json", "script": "node docs/look-study/generate.mjs"},
-      "refreshed_by": "E1"
+      "refreshed_by": "R3"
     }
   }
 }

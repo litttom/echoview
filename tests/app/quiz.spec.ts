@@ -126,10 +126,9 @@ async function colouredPixels(page: Page): Promise<number> {
     const h = (window as unknown as { __echoview: Hook }).__echoview;
     const frame = (): Promise<number> => new Promise((r) => requestAnimationFrame(r));
     h.echo.renderNow();
-    // the look comes from its worker a moment later, and reaches its canvas with the next frame
+    // the look comes from its worker a moment later, and reaches its canvas a frame or a few after
     for (let i = 0; i < 300 && !h.echo.state().look; i++) await frame();
-    await frame();
-    await frame();
+    await new Promise((r) => setTimeout(r, 150));
     const [under, over] = document.querySelectorAll<HTMLCanvasElement>('#view-main canvas');
     const c = document.createElement('canvas');
     c.width = over!.width;
@@ -173,11 +172,11 @@ test('questions are asked in grey, highlight included, and the colours come back
 test('a slice that fails says so instead of freezing, and the quiz skips the question', async ({ page }) => {
   // while `breakSlices` is set, poses reach the worker without a plane, so the real slicing code throws
   await page.addInitScript(() => {
-    const post = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (this: Worker, m: object, ...rest: [Transferable[]]) {
+    const post = Worker.prototype.postMessage as (m: object, transfer: Transferable[]) => void;
+    Worker.prototype.postMessage = function (this: Worker, m: object, transfer: Transferable[] = []): void {
       const broken = (window as unknown as { breakSlices?: boolean }).breakSlices && 'plane' in m;
-      post.call(this, broken ? { ...m, plane: null } : m, ...rest);
-    };
+      post.call(this, broken ? { ...m, plane: null } : m, transfer);
+    } as typeof Worker.prototype.postMessage;
   });
   const setBroken = (on: boolean) => page.evaluate((b) => void ((window as unknown as { breakSlices: boolean }).breakSlices = b), on);
   const echo = () =>

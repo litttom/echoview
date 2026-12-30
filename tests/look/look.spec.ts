@@ -73,8 +73,8 @@ async function compare(page: Page): Promise<{ best: { dx: number; dy: number; c:
       echo.renderNow();
       for (let i = 0; i < 300 && echo.state().look !== o.look; i++) await new Promise((r) => requestAnimationFrame(r));
       if (echo.state().look !== o.look) throw new Error(`look is ${o.look ? 'not ' : ''}shown`);
-      // the worker's picture reaches this canvas with the next frame
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      // the worker's picture reaches this canvas a frame later; under load, a few
+      await new Promise((r) => setTimeout(r, 150));
     };
     const image = async (look: boolean): Promise<Float64Array> => {
       await show({ labels: false, colour: false, look });
