@@ -9,7 +9,11 @@
       "color": 0,
       "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9"]
     },
-    "real": {"label": "Realism", "color": 1},
+    "real": {
+      "label": "Realism",
+      "color": 1,
+      "sessions": ["local_9b6c1ccf-de66-49b9-9d69-3be70892bfc2"]
+    },
     "probe": {"label": "Probe", "color": 2},
     "path": {
       "label": "Pathology",
@@ -378,7 +382,8 @@
       "done_when": "Mock-ups on one page beside today's image, ready for G1 with the question: what looks least like a real scan?",
       "source": "Plan §3 E1",
       "views": ["echo-look"],
-      "status": "active"
+      "status": "active",
+      "sessions": ["local_9b6c1ccf-de66-49b9-9d69-3be70892bfc2"]
     }
   },
   "views": "docs/echoview-v2.views/views.json",
@@ -388,9 +393,9 @@
     "updated": "2026-12-30 22:28",
     "days": {
       "2026-12-30": {
-        "core": {"active": 0.21, "background": 0.03},
-        "real": {"active": 0.01, "background": 0.0},
-        "path": {"active": 0.01, "background": 0.0}
+        "core": {"active": 0.16, "background": 0.03},
+        "real": {"active": 0.02, "background": 0.0},
+        "path": {"active": 0.02, "background": 0.0}
       }
     }
   },

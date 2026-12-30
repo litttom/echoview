@@ -11,9 +11,7 @@
         "local_cf50fa50-3622-4257-a251-e3c367daa9b9",
         "local_e0932e52-a15c-4ea3-9f5d-1fca1b29df62",
         "local_abd43ef5-34f2-461b-9262-4a1979baefd7",
-        "local_802edc06-8c4f-4d73-9513-348c38446f01",
-        "local_9b6c1ccf-de66-49b9-9d69-3be70892bfc2",
-        "local_c2e516ee-768e-4fc7-bf15-d911ee2acb0a"
+        "local_802edc06-8c4f-4d73-9513-348c38446f01"
       ]
     },
     "anat": {
@@ -1785,9 +1783,8 @@
         "app": {"active": 1.1, "background": 0.67}
       },
       "2026-12-30": {
-        "core": {"active": 0.17, "background": 0.03},
         "anat": {"active": 0.03, "background": 0.0},
-        "app": {"active": 0.03, "background": 0.0}
+        "app": {"active": 0.04, "background": 0.0}
       }
     }
   },
