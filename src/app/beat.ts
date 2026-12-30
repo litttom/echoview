@@ -29,7 +29,7 @@ export interface BeatFigures {
   readonly echoLoopWallMs: number;
   /** Time from the start until every 3D phase was there, ms. */
   readonly meshLoopMs: number;
-  /** Memory the loop holds, estimate. `builder`: the meshes the worker keeps. */
+  /** Memory the loop holds, estimate. `builder`: the meshes and cuts the worker keeps. */
   readonly bytes: { readonly echo: number; readonly scene: number; readonly builder: number };
 }
 
@@ -103,8 +103,8 @@ export function createBeat({ echo, scene, source }: { echo: EchoView; scene: Sce
         echoLoopMs: buildMs,
         echoLoopWallMs: wallMs,
         meshLoopMs,
-        // the builder keeps the positions; the scene's copy has normals too, and leaves out nothing that moves
-        bytes: { echo: bytes, scene: held, builder: held / 2 },
+        // the builder keeps positions where the scene has normals too, and the cuts without their drawings
+        bytes: { echo: bytes, scene: held, builder: held / 2 + bytes / 2 },
       };
     },
   };

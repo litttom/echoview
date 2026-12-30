@@ -31,7 +31,11 @@ export interface Slicer {
   looped(): Promise<void>;
 }
 
-/** Later phases of a loop asked for before the last ones are back. A new pose waits behind at most these. */
+/**
+ * Most phases of a loop asked for before the last ones are back; it starts with
+ * one and grows with each answer, so a moving probe's next pose has little to
+ * wait behind.
+ */
 const AHEAD = 4;
 
 interface Job {
@@ -62,7 +66,7 @@ export function createSlicer(source: HeartSource, onSlice: (r: LoopSlice) => voi
       return;
     }
     if (newest.answered === 0) return;
-    while (newest.sent < total(newest) && newest.sent - newest.answered < AHEAD) send(newest);
+    while (newest.sent < total(newest) && newest.sent - newest.answered < Math.min(AHEAD, newest.answered)) send(newest);
   };
 
   const send = (job: Job): void => {
