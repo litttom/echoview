@@ -327,7 +327,8 @@ phase and the painting method. From the architect review of this plan:
    look is only a layer over them; the plain look is the fallback.
 6. **No version boundary** (user, 2026-12-30). `main` is the site; each step
    merges when it is reviewed and its checks pass, so it must leave the app
-   whole: unfinished features stay out of sight. Every change she would
+   whole: unfinished features stay out of sight. The pathology cases stay
+   behind a switch that is off by default until the mentor has tried them (G2). Every change she would
    notice adds a plain line to `CHANGELOG.md`. Steps wait for each other only
    for a result or for the same files.
 

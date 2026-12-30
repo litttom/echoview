@@ -1377,7 +1377,7 @@
       "what": "The combined change reviewed against the goal and the architecture decisions before deploy.",
       "done_when": "A round is sound; any fix steps are done.",
       "source": "Plan §3 Spine",
-      "status": "open",
+      "status": "done",
       "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9"],
       "arch": {
         "rounds": [
@@ -1389,6 +1389,15 @@
             "agent": "a0460213de9e8fd8e",
             "blocking_open": 0,
             "report": "/private/tmp/claude-501/s/367610798946/scratchpad/arch/v1-AR2/a1.json"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-30 22:58",
+            "verdict": "sound",
+            "summary": "The combined change since the reviewed build is sound and leaves the system in better shape than round 1 found it. The fixes went in at the right places: every slice request now gets exactly one reply from one shared function in the worker and on the main thread, so the echo image and the quiz can no longer hang; the shell draws from one typed display state instead of scattered flags; and the anatomy corrections kept the part ids and src/core untouched, with the joins tested on the slices and the quiz still derived only from presets and labels. The user's choice of 'main is the site, no pin' …",
+            "agent": "a0460213de9e8fd8e",
+            "blocking_open": 0,
+            "report": "/private/tmp/claude-501/s/367610798946/scratchpad/arch/v1-AR2/a2.json"
           }
         ],
         "concerns": [
@@ -1396,31 +1405,33 @@
             "id": "R1",
             "severity": "advisory",
             "topic": "D1: how production is pinned",
-            "concern": "Nothing in .github/workflows/pages.yml supports a pinned production yet: '/' is built from main on every push, and '/preview/' is built from the `preview` branch whenever that branch exists. It exists today, at cd09327. D1's done-when says 'preview serves main', but as the workflow stands, after D1 the preview URL would stay frozen at the v1 build and version 2 work on main would reach no URL at …",
-            "why": "This is the one part of the system that has to be operated by hand for years, and the next person will read the workflow to learn how. A pin kept somewhere outside git (a repository variable, a manual dispatch input) or a preview that silently does not follow main costs an afternoon of confusion each time, and the first version 2 step that wants to look at its work on the preview URL would hit it.",
-            "suggest": "Tag cd09327 (the exact commit she reviewed; HEAD differs from it only in docs). Keep the pin as one line in pages.yml on main (the production checkout's `ref:`), so the released version is visible in git, changed by a commit and rolled back by reverting it. Delete the `preview` branch as part of D1 and keep the existing 'preview branch if present, else main' rule for the next clinical review. Wri…",
+            "concern": "Moot: the user decided there is no pin and main is the site. The one live part of it, the `preview` branch still frozen at cd09327 and served at /preview/, is now in D1's notes (delete the branch, drop or redirect /preview/).",
+            "why": "The first user was given the /preview/ link. Until D1 runs, that link shows the old build with the gaps between the chambers, while the fixes are only at the root link.",
+            "suggest": "In D1 choose the redirect over dropping the path: she holds the /preview/ link, and a dropped path gives her a 'not found' page. A tiny static page at /preview/ that forwards to the root is enough.",
             "plain": "The release step has to change how the site is published, not only add a label. If done loosely, the preview link will keep showing version 1 while version 2 is being built, and nobody will see new work.",
-            "status": "open"
+            "status": "withdrawn",
+            "note": "Withdrawn as a pin design: the user chose a simpler model than the one I assumed. The preview retirement is planned in D1; my only remaining preference is redirect rather than removal."
           },
           {
             "id": "R2",
             "severity": "advisory",
             "topic": "Pinned build rebuilt and re-checked on every push",
-            "concern": "A Pages deploy replaces the whole site, so once production is pinned the workflow will rebuild the frozen tag from source, and rerun its lint, typecheck and unit tests, on every push to main, including each plan-status commit (most of the 94 commits so far are those). Both builds are in one job, so either one failing stops both.",
-            "why": "The released version is then only as stable as its toolchain on the runner on the day of the latest docs commit: a change in the runner image or Node 22 that breaks the old tag's checks would block every preview deploy during version 2, for a build nobody changed. The risk per push is small, the number of pushes is large, and the failure would look unrelated to whatever was pushed.",
-            "suggest": "For the pinned production build run only `npm ci && npm run build` (it was checked when it was tagged), and add `paths-ignore: ['docs/**']` to the push trigger so plan updates do not redeploy the site. Not needed for D1 to go ahead; cheap to do in the same edit.",
-            "status": "open"
+            "concern": "No pinned build exists any more, so there is no frozen tag to rebuild. The cheap half (do not redeploy the site for docs-only pushes) is in D1's notes; pages.yml does not have it yet.",
+            "why": "Only wasted runs now; no risk to the site.",
+            "suggest": "As D1 plans. When /preview/ goes, the second checkout, install, check and build in pages.yml go with it, which halves the deploy.",
+            "status": "withdrawn",
+            "note": "Withdrawn with R1: the problem belonged to the pin."
           },
           {
             "id": "R3",
             "severity": "advisory",
             "for": "user",
             "topic": "Known anatomy flaws in the released version",
-            "concern": "Version 1 is released with two inaccuracies the team knows about and has moved to version 2: in the four-chamber views the atria do not join the ventricles at the valves, and the turn from the subcostal four-chamber view to the IVC view reads 131 degrees on the rotation readout where the guideline says about 90. The app carries only the general 'Educational aid only' line; the two flaws are recor…",
+            "concern": "Answered by the user and carried out: F2 fixed both flaws in the model (chambers join through the valves, septa meet at the crux, the subcostal turn is 99 degrees, the note about 131 degrees is gone), with tests that check the joins on the slices, and the changes are listed in plain words in the in-app 'What's new'.",
             "why": "The first user is a learner and did not notice either, which is exactly the case the AR1 correctness question was about: a number on a readout is the kind of thing that gets remembered. She has already used this build, so releasing it changes little for her; it matters more if the link is passed on to colleagues.",
             "suggest": "Release as reviewed and tell her the two known flaws in the hand-over message, so nothing in the reviewed build changes.",
-            "plain": "Version 1 has two known anatomy inaccuracies that are only fixed in version 2: the upper and lower heart chambers do not quite join in one family of views, and one probe turn shows 131 degrees where textbooks say about 90. Your sister did not notice them, so she could learn them as fact unless told.",
-            "status": "open",
+            "plain": "The two known anatomy inaccuracies have been fixed and are listed in the app's 'What's new'.",
+            "status": "resolved",
             "options": [
               {
                 "label": "Release now, tell her in the hand-over",
@@ -1441,36 +1452,57 @@
             "id": "R4",
             "severity": "advisory",
             "topic": "Echo image can freeze without a sign",
-            "concern": "In src/slice/slicer.ts a slice that throws leaves the slicer permanently 'in flight': the worker's error handler retries the same request on the main thread, it throws again inside a timer, and every later pose is queued behind a request that never completes. The echo image then stays on the last good slice while the 3D view and readouts keep moving, and the quiz's `showView` (which awaits `settl…",
+            "concern": "Fixed in F3, and at the right level: src/slice/reply.ts is the one function that answers a request in both the worker and the fallback, a failure is a reply rather than a throw, the slicer advances even if a listener throws, the image says it could not be drawn rather than leaving an old slice standing for a pose it does not show, the error is logged, and the quiz skips the question unscored.",
             "why": "The user can put the probe in any pose, and a geometric slicer on arbitrary planes is where a rare degenerate case would turn up. There is no telemetry, so the only way this is ever noticed is the owner being told 'it stopped working'. A reload fixes it, which is why it is not blocking for a one-user version 1; version 2 slices far more (a loop of phases per pose, pathology states), which raises …",
             "suggest": "Catch per request: on a throw, answer that request as failed, keep the last image, clear the in-flight flag and resolve the waiters, and show a small 'could not draw this position' state. A natural part of version 2's K1, which reworks this interface anyway.",
-            "status": "open"
+            "status": "resolved"
           },
           {
             "id": "R5",
             "severity": "advisory",
             "topic": "The model is a global, and the echo view's `parts` argument is half honoured",
-            "concern": "`buildHeartModel()` is a module-level cached singleton that five places call for themselves: the shell (quiz data), the scene, the presets, the echo view's default and the worker. `mountEcho(pose, sector, parts)` accepts a model, but the worker ignores it and always builds its own; the argument only takes effect on the no-worker fallback path, so the two paths can slice different models.",
-            "why": "Harmless today, because there is exactly one static model. It is the seam version 2 changes first: once the heart is a function of a state (phase, pathology), 'everyone asks the global for the model' has no single place to say which state is on screen, and scene, echo image, presets and quiz answers can disagree. Changing it later means touching all five callers.",
-            "suggest": "No change for the release. In version 2's K1, make the shell the one owner that builds the model (or the state) and passes it to scene, echo view, presets and quiz, and send the worker the state rather than letting it construct its own; drop or fix the `parts` argument then.",
-            "status": "open"
+            "concern": "Unchanged in the code, on purpose: the plan doc records it as carried to version 2's K1. The worker still builds its own model and `mountEcho`'s `parts` argument still only reaches the fallback path; the shell, scene, presets and worker each fetch the singleton.",
+            "why": "Still harmless with one static model. F2's outcome notes that the new geometry is built from functions of t and angle that a beating heart can drive, which makes K1 the right place; it must not slip past K1, because every later version 2 step builds on that seam.",
+            "suggest": "As before: in K1, one owner builds the model or state and passes it on, and the worker is sent the state.",
+            "status": "open",
+            "note": "Accepted as deferred to K1; does not hold D1."
           },
           {
             "id": "R6",
             "severity": "advisory",
             "topic": "The shell is where every feature meets",
-            "concern": "`mountShell` in src/app/shell.ts is one function that holds the label, highlight, swap and quiz-phase state in closures and decides what each of them means for both views (for example, the quiz phase is checked in the label sync, the Labels toggle, the tap handler and the phase setter). The quiz was added cleanly behind a `QuizHost` interface, which is the right pattern, but the state it steers s…",
+            "concern": "Done by K2: src/app/display.ts holds labels, colour, highlight, lit view, main content and quiz phase as one immutable state with setters and a change subscription, tested without a browser; `mountShell` has one `draw` function that applies it to both views, and the rule 'while asking, nothing names the answer' is one pure function (`echoOptions`).",
             "why": "It is fine at 270 lines. Version 2 adds play and pause, a look toggle, probe dragging in the 3D view (which competes with orbit in the same pointer wiring) and a second quiz with pathology states; each would add another flag consulted in several handlers, and 'what may be on screen right now' becomes hard to reason about and to test without a browser.",
             "suggest": "No change for the release. Before the version 2 lanes start adding to it, pull the display state (labels, colour, highlight, quiz phase, later motion and look) into one small pure state module with a single 'apply to both views' function, the way `linking.ts` already holds the pure parts of M1.",
-            "status": "open"
+            "status": "resolved",
+            "note": "One thing stays outside it by design and is fine: the probe pose is owned by the control model. `quizPose` is still a local in the shell; small, leave it."
           },
           {
             "id": "R7",
             "severity": "advisory",
             "topic": "Public repository without a licence",
-            "concern": "The repository was made public for hosting and has no LICENSE file.",
-            "why": "Without one, the code is 'all rights reserved' by default, which may or may not be what the owner wants for a teaching tool that others might reuse; it also leaves the position of the model and the view drawings unstated. Nothing breaks either way.",
-            "suggest": "Not for D1. Ask the owner once, at a convenient moment, whether to add a licence and which.",
+            "concern": "Still no LICENSE file; recorded in the plan doc.",
+            "why": "As before: nothing breaks, the owner's intent is simply unstated.",
+            "suggest": "Ask the owner once; not for D1.",
+            "status": "open",
+            "note": "Unanswered, and not urgent."
+          },
+          {
+            "id": "R8",
+            "severity": "advisory",
+            "topic": "The corrected heart is live without a second clinical look",
+            "concern": "F2 rebuilt a large part of the heart model after the first user's review (about 300 changed lines in src/anatomy/heart.ts, new leaflets, a reshaped right ventricle, two presets re-aimed) and it went straight to the site. The agreed correctness check (plan doc section 5: guideline check plus her review) has so far had only its first half for this model: the tests and the regenerated views referenc…",
+            "why": "The change is in the direction of the guideline and is well tested, so the risk is low; but it is the views she already learned from that changed, and one review round caught a real slip (the five-chamber view nearly losing the left atrium). She is the only clinical eye the project has.",
+            "suggest": "In D1's hand-over message, ask her specifically to look again at the four-chamber, five-chamber, short-axis aortic valve and subcostal views, and record what she says in the plan doc. No code change.",
+            "status": "open"
+          },
+          {
+            "id": "R9",
+            "severity": "advisory",
+            "topic": "No staging once main is the site",
+            "concern": "With the preview copy retired and nothing pinned, every merge to main is in front of the first user within minutes. That fits small fixes. Version 2 contains work that is unfinished for weeks (a beating heart, a new image look) and content that its own plan sends to a mentor for review (the pathology findings) before it should be trusted.",
+            "why": "A learner would see half-built motion or unreviewed pathology as part of the app, and the 'What's new' discipline does not cover things that are visible but not yet right. It is the same exposure the pin was meant to prevent, arriving by another route; the user dropped the pin, not the need.",
+            "suggest": "Not for D1. Give the version 2 plan one rule: a feature that is visible but not yet reviewed stays behind a switch that is off by default (a URL parameter is enough for a static app) and gets its 'What's new' line when the switch is removed. The pathology quiz in particular should not appear before the mentor's review.",
             "status": "open"
           }
         ],
@@ -1513,7 +1545,9 @@
       ],
       "notes": [
         "Decisions answered on the page 2026-12-30; forwarded to local_cf50fa50-3622-4257-a251-e3c367daa9b9."
-      ]
+      ],
+      "outcome": "Sound in round 2, after the fixes; three advisory notes carried on",
+      "outcome_detail": "Carried on: K1 must remove the global model singleton; she should re-check the four-chamber, five-chamber, short-axis aortic valve and subcostal views, whose heart changed since her review; version 2 keeps unreviewed features hidden behind a switch. The repository has no licence."
     },
     "D1": {
       "title": "Send her the link and the notes",
@@ -1527,7 +1561,9 @@
         "No version pin (user, 2026-12-30): main is the site. Delete the preview branch (its commit is in main) and drop /preview/ from pages.yml, or let it redirect.",
         "Skip site rebuilds for docs-only pushes.",
         "The summary comes from CHANGELOG.md."
-      ]
+      ],
+      "status": "active",
+      "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9"]
     },
     "C0": {
       "title": "Shared contracts (frame, probe pose, planes)",
@@ -1989,7 +2025,7 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-30 22:53",
+  "updated": "2026-12-30 22:59",
   "hours": {
     "updated": "2026-12-30 22:56",
     "days": {

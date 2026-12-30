@@ -1,17 +1,12 @@
 name: Deploy to GitHub Pages
 
-# One host, two paths (plan doc §3 B1):
-#   /          production: the `main` branch
-#   /preview/  preview for the clinical review (G1): the `preview` branch,
-#              or `main` while no `preview` branch exists.
-# Every deploy rebuilds both paths, because a Pages deploy replaces the whole site.
-# It always runs on `main`: the github-pages environment only accepts deploys
-# from the default branch, so a push to `preview` dispatches this workflow on
-# `main` (preview-dispatch.yml) instead of deploying from `preview`.
+# `main` is the site: every reviewed merge goes live. The old /preview/ link
+# redirects to it (public/preview/index.html).
 
 on:
   push:
     branches: [main]
+    paths-ignore: ['docs/**']
   workflow_dispatch:
 
 # Only the deploy job may write to Pages (tests/repo/repo.test.ts).
@@ -27,53 +22,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: main
-          path: prod
-      - name: Pick the preview ref
-        id: refs
-        run: |
-          # --exit-code: 0 = branch exists, 2 = no such branch; anything else
-          # (network, auth) fails the run rather than publishing main at /preview/.
-          set +e
-          git -C prod ls-remote --exit-code --heads origin preview >/dev/null
-          rc=$?
-          set -e
-          case $rc in
-            0) echo "preview=preview" >> "$GITHUB_OUTPUT" ;;
-            2) echo "preview=main" >> "$GITHUB_OUTPUT" ;;
-            *) echo "::error::git ls-remote failed ($rc)"; exit 1 ;;
-          esac
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ steps.refs.outputs.preview }}
-          path: preview
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: |
-            prod/package-lock.json
-            preview/package-lock.json
-      - name: Check and build production (main)
-        working-directory: prod
-        run: npm ci && npm run check && npm run build
-      - name: Check and build preview (${{ steps.refs.outputs.preview }})
-        working-directory: preview
-        run: npm ci && npm run check && npm run build
-      - name: Assemble site
-        run: |
-          mkdir -p site
-          cp -R prod/dist/. site/
-          mkdir -p site/preview
-          cp -R preview/dist/. site/preview/
-          touch site/.nojekyll
-          printf 'main %s\npreview %s %s\n' "$(git -C prod rev-parse HEAD)" \
-            "${{ steps.refs.outputs.preview }}" "$(git -C preview rev-parse HEAD)" > site/version.txt
-          cp site/version.txt site/preview/version.txt
+      - run: npm ci && npm run check && npm run build
+      - name: Record the build
+        run: echo "main $(git rev-parse HEAD)" > dist/version.txt
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: dist
 
   deploy:
     needs: build
