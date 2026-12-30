@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BufferAttribute } from 'three';
+import type { BufferAttribute } from 'three';
 import { NORMAL_CONDITIONS, heartState, loopStates, type HeartState } from '../../src/core';
 import { SCENE_TRIANGLE_BUDGET, buildHeartModel, createHeartModel } from '../../src/anatomy';
 import { createSceneContent, drawables, visibleTriangles } from '../../src/scene/content';

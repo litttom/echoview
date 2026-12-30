@@ -2,7 +2,7 @@ import type { TissueKind } from '../core';
 
 /**
  * Stylised echo shading (plan step B3): how bright a part looks on the image.
- * - `blood`: cavities and lumens, near black (blood barely reflects).
+ * - `blood`: cavities, lumens and effusions, near black (fluid barely reflects).
  * - `tissue`: myocardium, vessel walls, chest wall, liver: mid-grey speckle.
  * - `bright`: valves, pericardium, bone: strong reflectors.
  * - `air`: lung: a dim haze (air scatters the beam; no anatomy behind it).
@@ -13,7 +13,7 @@ const BRIGHT = /valve|leaflet|pericardium|sternum/;
 const AIR = /^lung-/;
 
 export function shadeOf(part: { readonly id: string; readonly kind: TissueKind }): Shade {
-  if (part.kind === 'blood') return 'blood';
+  if (part.kind === 'blood' || part.kind === 'fluid') return 'blood';
   if (BRIGHT.test(part.id)) return 'bright';
   if (AIR.test(part.id)) return 'air';
   return 'tissue';

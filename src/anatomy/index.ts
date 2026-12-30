@@ -1,7 +1,8 @@
 /**
  * EchoView anatomy (plan step A1): the stylised parametric heart and chest
- * as `src/core` parts. `buildHeartModel()` is the model; everything else is
- * for tests, tools and view presets. See docs/anatomy.md.
+ * as `src/core` parts. `buildHeartModel()` builds the rest heart,
+ * `createHeartModel()` gives it in any state (K1); everything else is for
+ * tests, tools and view presets. See docs/anatomy.md.
  */
 export {
   buildHeartModel,
@@ -20,7 +21,9 @@ export {
   AORTA_CENTRELINE,
   IVC_CENTRELINE,
 } from './heart';
-export { pointInMesh, verticesInside, vertexCentroid, bounds } from './geometry';
+export * from './model';
+export { contractionAt, tissueMotion, type TissueMotion } from './motion';
+export { pointInMesh, vertexNormals, verticesInside, vertexCentroid, bounds } from './geometry';
 
 /**
  * Triangle budget of the anatomy model. The whole scene must stay within

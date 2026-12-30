@@ -1,7 +1,8 @@
 import { PerspectiveCamera, Raycaster, Vector2, Vector3, WebGLRenderer, type Mesh } from 'three';
 import { buildHeartModel } from '../anatomy';
-import { patientToThree, type ProbePose, type SectorSettings, type Vec3 } from '../core';
+import { patientToThree, type Part, type ProbePose, type SectorSettings, type Vec3 } from '../core';
 import { createSceneContent, SEE_THROUGH, type SceneContent } from './content';
+import { createScenePlayback, type ScenePlayback } from './playback';
 import { DEMO_POSE } from './pose';
 
 /** What the shell and tests see of the 3D scene. */
@@ -18,6 +19,8 @@ export interface SceneView {
   stats(): SceneStats | null;
   /** Scene content; `null` without WebGL. */
   readonly content: SceneContent | null;
+  /** K1: plays the phases of the beat; draws when it shows one. `null` without WebGL. */
+  readonly playback: ScenePlayback | null;
   /**
    * The part under a point, CSS px relative to the view (M1): the nearest
    * heart part along the ray; see-through context (chest, lungs, liver …)
@@ -62,7 +65,7 @@ export const DISTANCE_RANGE = Object.freeze({ min: 200, max: 1400, start: 620 })
  * pose. Renders on demand, at most once per animation frame. Without WebGL it
  * shows a note instead of failing the shell.
  */
-export function mountScene(initialPose: ProbePose = DEMO_POSE): SceneView {
+export function mountScene(initialPose: ProbePose = DEMO_POSE, rest: readonly Part[] = buildHeartModel()): SceneView {
   const host = document.createElement('div');
   host.className = 'view-canvas';
   host.dataset['content'] = 'scene';
@@ -82,6 +85,7 @@ export function mountScene(initialPose: ProbePose = DEMO_POSE): SceneView {
       renderNow: () => {},
       stats: () => null,
       content: null,
+      playback: null,
       pick: () => undefined,
       setHighlight: () => {},
       setColour: () => {},
@@ -100,7 +104,7 @@ export function mountScene(initialPose: ProbePose = DEMO_POSE): SceneView {
   let labelHighlight: string | null = null;
   let shown: string[] = [];
 
-  const content = createSceneContent(buildHeartModel(), initialPose);
+  const content = createSceneContent(rest, initialPose);
   const target = new Vector3(...content.focus);
   const camera = new PerspectiveCamera(40, 1, 5, 5000);
   // start in front of the patient, a little from the left and below
@@ -190,9 +194,24 @@ export function mountScene(initialPose: ProbePose = DEMO_POSE): SceneView {
   };
   new ResizeObserver(request).observe(host);
 
+  const phases = createScenePlayback(content);
+  const playback: ScenePlayback = {
+    ...phases,
+    show(i) {
+      const there = phases.show(i);
+      if (there) request();
+      return there;
+    },
+    clear() {
+      phases.clear();
+      request();
+    },
+  };
+
   return {
     element: host,
     content,
+    playback,
     orbit(dx, dy) {
       azimuth -= dx * ORBIT_RAD_PER_PX;
       elevation = Math.max(-ELEVATION_LIMIT, Math.min(ELEVATION_LIMIT, elevation + dy * ORBIT_RAD_PER_PX));
