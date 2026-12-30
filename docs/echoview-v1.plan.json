@@ -477,7 +477,7 @@
           "changes files outside the step's area: docs/anatomy.md, docs/views/a2c.svg, docs/views/a3c.svg, docs/views/a4c.svg, docs/views/a5c.svg, docs/views/plax.svg, docs/views/psax-apex.svg, docs/views/psax-av.svg, …"
         ],
         "audit": {
-          "on": "2026-12-15 15:46",
+          "on": "2026-12-30 22:11",
           "ok": false,
           "gaps": [
             "round 3: reviewer a52d79fc: cannot tell where `> $TMPDIR/liv.ts` wrote; cannot tell where `> $TMPDIR/liv.ts` wrote"
@@ -1349,17 +1349,22 @@
       "what": "The first user (a doctor learning echo) uses the preview and reports anatomy, view and usability problems. Includes the quiz.",
       "done_when": "Her findings are recorded in the plan doc.",
       "source": "Plan §3 G1",
-      "views": ["review-findings"]
+      "status": "done",
+      "outcome": "Reviewed: happy with the progress, no errors reported, three requests for version 2",
+      "outcome_detail": "She asked for more realistic echo images, direct manipulation of the probe (sliders stay), and a quiz on finding views and identifying the FUSIC Heart pathologies. Recorded in plan doc §6; planned in docs/echoview-v2.md."
     },
     "F1": {
       "title": "Fixes from clinical review",
       "stream": "core",
       "deps": ["G1"],
-      "track": "standard",
+      "track": "none",
       "what": "Fix the anatomy, view and usability problems G1 found.",
       "done_when": "Every G1 finding fixed or explicitly deferred to v2.",
       "source": "Plan §3 F1",
-      "views": ["review-findings", "view-coverage"]
+      "status": "done",
+      "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9"],
+      "outcome": "Nothing to fix in v1; all three requests and two known model flaws moved to version 2",
+      "outcome_detail": "No code changed. The requests go beyond v1's scope (motion and pathology were excluded), so they are workstreams in docs/echoview-v2.md, together with the atria/valve join and the IVC angle."
     },
     "AR2": {
       "title": "Architect review of the release",
@@ -1369,15 +1374,17 @@
       "deps": ["F1"],
       "what": "The combined change reviewed against the goal and the architecture decisions before deploy.",
       "done_when": "A round is sound; any fix steps are done.",
-      "source": "Plan §3 Spine"
+      "source": "Plan §3 Spine",
+      "status": "active",
+      "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9"]
     },
     "D1": {
       "title": "Release v1",
       "stream": "core",
       "deps": ["AR2"],
       "track": "quick",
-      "what": "Deploy the reviewed build to the production URL and hand over the link.",
-      "done_when": "Link opens on her phone; README says how to deploy.",
+      "what": "Tag the reviewed build and pin the production URL to it, so unfinished version 2 work on main reaches only the preview URL; hand over the link.",
+      "done_when": "Production serves the v1 tag, preview serves main; both checked at 390x844; README says how to release.",
       "source": "Plan §3 D1"
     },
     "C0": {
@@ -1599,15 +1606,19 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-15 17:26",
+  "updated": "2026-12-30 22:11",
   "hours": {
-    "updated": "2026-12-15 17:27",
+    "updated": "2026-12-30 22:11",
     "days": {
       "2026-12-15": {
-        "core": {"active": 0.88, "background": 0.37},
+        "core": {"active": 0.89, "background": 0.37},
         "anat": {"active": 1.04, "background": 0.17},
         "app": {"active": 1.1, "background": 0.67}
+      },
+      "2026-12-30": {
+        "core": {"active": 0.04, "background": 0.0}
       }
     }
-  }
+  },
+  "asana": {"ticket": null, "notified": "2026-12-30"}
 }

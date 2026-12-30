@@ -1,0 +1,223 @@
+{
+  "project": "EchoView",
+  "title": "Version 2",
+  "lede": "What the first user asked for after trying version 1: more realistic echo images, moving the probe by touch, and a quiz on the FUSIC Heart pathologies. A shared step makes the heart beat first, because poor contraction cannot be seen in a still.",
+  "source_doc": "docs/echoview-v2.md",
+  "streams": {
+    "core": {
+      "label": "Coordination and integration",
+      "color": 0,
+      "sessions": [
+        "local_cf50fa50-3622-4257-a251-e3c367daa9b9",
+        "local_033442c1-ad63-4c10-87ed-9508fbe3705a",
+        "local_1d14fbc9-7dae-46b7-bf8c-6011226f544c",
+        "local_311c2113-7160-4ce9-ba3c-9c715fa4f050",
+        "local_36afbffd-5f4a-4dc3-b146-ed507d5b84e1",
+        "local_802edc06-8c4f-4d73-9513-348c38446f01",
+        "local_90fbd9a5-0916-4cf2-b62f-8cc39645edcb",
+        "local_abd43ef5-34f2-461b-9262-4a1979baefd7",
+        "local_bcc5be38-9731-4342-ab20-cdcd4c84f6c0",
+        "local_e0932e52-a15c-4ea3-9f5d-1fca1b29df62",
+        "local_e6467e6e-9c40-4a5f-aa2f-23c3e947b042"
+      ]
+    },
+    "real": {"label": "Realism", "color": 1},
+    "probe": {"label": "Probe", "color": 2},
+    "path": {"label": "Pathology", "color": 3}
+  },
+  "head": ["AR1", "K1"],
+  "lanes": [
+    {"stream": "real", "blocks": [{"chain": ["R1", "R2"]}, {"side": ["R3"], "cap": "alongside, after K1"}]},
+    {"stream": "probe", "blocks": [{"chain": ["H1"]}]},
+    {"stream": "path", "blocks": [{"chain": ["P1", "G1", "P2", "P3", "P4"]}]}
+  ],
+  "spine": ["M1", "G2", "F1", "AR2", "D1"],
+  "critical": {
+    "path": ["AR1", "K1", "R1", "R2", "P2", "P3", "P4", "M1", "G2", "F1", "AR2", "D1"],
+    "text": [
+      "The pathologies need the beating heart, so motion is the long pole. H1 and P1 do not need it and can run from the start."
+    ]
+  },
+  "steps": {
+    "AR1": {
+      "title": "Architect review of the plan",
+      "stream": "core",
+      "deps": [],
+      "what": "A different model reviews the drafted plan and the v1 code it builds on.",
+      "done_when": "A round is sound; decisions are in the plan doc.",
+      "source": "Plan §3 Head",
+      "kind": "arch",
+      "phase": "plan",
+      "status": "active",
+      "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9"]
+    },
+    "K1": {
+      "title": "Heart state and motion contract",
+      "stream": "core",
+      "deps": ["AR1"],
+      "what": "The model becomes a function of a state (cardiac phase plus condition parameters), through anatomy and slicer, proved with a contracting left ventricle played as a cached loop.",
+      "done_when": "Tests pin the contract; v1 tests pass; loop build and playback meet a stated budget in the throttled benchmark.",
+      "source": "Plan §3 K1",
+      "track": "full",
+      "area": ["src/core/", "src/anatomy/", "src/slice/", "tests/"],
+      "views": ["motion-budget"]
+    },
+    "R1": {
+      "title": "Anatomy that joins up",
+      "stream": "real",
+      "deps": ["K1"],
+      "what": "Atria open into ventricles through the valves, a proper crux, visible leaflets, a smooth crescent right ventricle, and a corrected IVC angle.",
+      "done_when": "Joins tested on the slices; all 12 presets still agree with the ASE guideline; views reference regenerated.",
+      "source": "Plan §3 R1",
+      "track": "standard",
+      "area": ["src/anatomy/", "src/views/", "tests/", "docs/"],
+      "views": ["four-chamber-before-after"]
+    },
+    "R2": {
+      "title": "Normal beating heart",
+      "stream": "real",
+      "deps": ["R1"],
+      "what": "Full normal cycle: ventricles contract, atria fill, valves open and close, IVC varies with breathing, in the echo view and in 3D, with play/pause.",
+      "done_when": "Tests check ejection fraction, wall thickening and valve timing; budgets hold.",
+      "source": "Plan §3 R2",
+      "track": "standard",
+      "area": ["src/anatomy/", "src/scene/", "src/slice/", "src/app/", "tests/"],
+      "views": ["motion-budget"]
+    },
+    "R3": {
+      "title": "Ultrasound-like image",
+      "stream": "real",
+      "deps": ["K1"],
+      "what": "Tissue-tied speckle, depth and sideways blur, angle-dependent bright edges and drop-out, bone and lung shadow, gain falling with depth; a toggle keeps the plain look.",
+      "done_when": "Works on every preset; tests check no boundary moves; budgets hold.",
+      "source": "Plan §3 R3",
+      "track": "standard",
+      "area": ["src/slice/", "src/app/", "tests/"],
+      "views": ["echo-look"]
+    },
+    "H1": {
+      "title": "Move the probe by touch",
+      "stream": "probe",
+      "deps": ["AR1"],
+      "what": "Grab the probe in 3D: slide it on the skin, rotate and tilt with touch handles. Image, sliders and readouts follow; the sliders stay.",
+      "done_when": "Every movement driven by touch in browser tests at 390x844; probe stays on the skin; controls and probe never disagree.",
+      "source": "Plan §3 H1",
+      "track": "standard",
+      "area": ["src/scene/", "src/controls/", "src/app/", "tests/"]
+    },
+    "P1": {
+      "title": "FUSIC Heart reference",
+      "stream": "path",
+      "deps": ["AR1"],
+      "what": "From the Intensive Care Society's current documents: the findings, views and published signs, and how each maps to the model's state.",
+      "done_when": "docs/fusic-reference.md is one readable page with sources, in our own words.",
+      "source": "Plan §3 P1",
+      "track": "none",
+      "area": ["docs/"]
+    },
+    "G1": {
+      "title": "She confirms the pathology list",
+      "stream": "path",
+      "deps": ["P1"],
+      "what": "Your sister reads one page: the findings, the signs and the views the quiz will teach.",
+      "done_when": "She has confirmed or corrected the list.",
+      "source": "Plan §3 G1",
+      "kind": "gate"
+    },
+    "P2": {
+      "title": "Fluid and filling",
+      "stream": "path",
+      "deps": ["G1", "R2"],
+      "what": "Pericardial effusion, pleural fluid and low preload as named states of the model.",
+      "done_when": "Each criterion is measured on the slices of the views that show it; the normal state does not meet it.",
+      "source": "Plan §3 P2",
+      "track": "full",
+      "area": ["src/pathology/", "src/anatomy/", "tests/"],
+      "views": ["pathology-coverage"]
+    },
+    "P3": {
+      "title": "Ventricles: dilated and impaired",
+      "stream": "path",
+      "deps": ["P2"],
+      "what": "LV dilated, LV impaired, RV dilated and RV impaired, including septal flattening, as named states.",
+      "done_when": "Each criterion is measured on the slices of the views that show it; the normal state does not meet it.",
+      "source": "Plan §3 P3",
+      "track": "full",
+      "area": ["src/pathology/", "src/anatomy/", "tests/"],
+      "views": ["pathology-coverage"]
+    },
+    "P4": {
+      "title": "Case quiz: find the views, name the finding",
+      "stream": "path",
+      "deps": ["P3", "H1"],
+      "what": "A hidden case, normal ones included: find the views with the probe, review the loops, answer yes / no / unable to assess, then see the sign explained next to normal.",
+      "done_when": "Every condition and normal playable end to end at 390x844; answers come only from state and criteria.",
+      "source": "Plan §3 P4",
+      "track": "standard",
+      "area": ["src/quiz/", "src/app/", "tests/"]
+    },
+    "M1": {
+      "title": "Join and preview",
+      "stream": "core",
+      "deps": ["R2", "R3", "H1", "P4"],
+      "what": "Realistic look, motion, touch probe and cases together on the preview URL, budgets re-measured.",
+      "done_when": "Preview deployed and checked at 390x844 with all budgets met.",
+      "source": "Plan §3 M1",
+      "track": "standard",
+      "area": ["src/", "tests/"],
+      "views": ["motion-budget"],
+      "sessions": ["local_abd43ef5-34f2-461b-9262-4a1979baefd7"]
+    },
+    "G2": {
+      "title": "Your sister's review",
+      "stream": "core",
+      "deps": ["M1"],
+      "what": "She uses the preview on her phone.",
+      "done_when": "Her findings are in the plan doc.",
+      "source": "Plan §3 G2",
+      "kind": "gate"
+    },
+    "F1": {
+      "title": "Fixes from her review",
+      "stream": "core",
+      "deps": ["G2"],
+      "what": "Fix what G2 found.",
+      "done_when": "Every finding fixed or deferred.",
+      "source": "Plan §3 F1",
+      "track": "standard"
+    },
+    "AR2": {
+      "title": "Architect review of the release",
+      "stream": "core",
+      "deps": ["F1"],
+      "what": "The combined change against the goal and the architecture decisions.",
+      "done_when": "A round is sound; fix steps done.",
+      "source": "Plan §3 AR2",
+      "kind": "arch",
+      "phase": "release"
+    },
+    "D1": {
+      "title": "Release v2",
+      "stream": "core",
+      "deps": ["AR2"],
+      "what": "Tag the reviewed build and move the production URL to it.",
+      "done_when": "Production serves v2; checked at 390x844.",
+      "source": "Plan §3 D1",
+      "track": "quick"
+    }
+  },
+  "views": "docs/echoview-v2.views/views.json",
+  "asana": {"ticket": null, "notified": "2026-12-30"},
+  "updated": "2026-12-30 22:11",
+  "hours": {
+    "updated": "2026-12-30 22:11",
+    "days": {
+      "2026-12-15": {
+        "core": {"active": 3.03, "background": 1.21}
+      },
+      "2026-12-30": {
+        "core": {"active": 0.04, "background": 0.0}
+      }
+    }
+  }
+}

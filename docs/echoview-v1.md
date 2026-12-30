@@ -353,8 +353,9 @@ detail.
   person decides; no session works this step.
 - **F1 Fixes from clinical review.** Fix what G1 found. Track standard.
 - **AR2 Architect review of the release.** Before deploy.
-- **D1 Release v1.** Deploy the reviewed build to the production URL and hand
-  the link over. Track quick.
+- **D1 Release v1.** Tag the reviewed build and pin the production URL to
+  it, so unfinished v2 work on `main` reaches only the preview URL; hand the
+  link over. Track quick.
 
 ## 4. Architecture decisions
 
@@ -391,3 +392,20 @@ question on the AR1 card (C3).
 - **B1·hosting:** GitHub Pages; the repo is made public when B1 sets up the
   deploy, so nothing secret is ever committed.
 - **Q1·scope:** quiz is in v1.
+
+## 6. Clinical review findings (G1, 2026-12-30)
+
+The first user is happy with the progress and reported no anatomy or view
+errors. She asked for three things, all beyond v1's scope and planned in
+`docs/echoview-v2.md`:
+
+1. More realistic echo images.
+2. Manipulating the probe directly, with the views following. The sliders
+   work well and stay.
+3. Keep the normal findings as the core, and add a quiz where the user finds
+   the views and identifies the pathology, covering the set FUSIC Heart
+   pathologies (e.g. pericardial effusion).
+
+Known from the build and also moved to v2: the atria do not meet the
+ventricles at the valves in the four-chamber views, and the subcostal 4C to
+IVC turn is 131 degrees on the model against about 90 in the guideline.
