@@ -12,7 +12,11 @@
     "real": {
       "label": "Realism",
       "color": 1,
-      "sessions": ["local_9b6c1ccf-de66-49b9-9d69-3be70892bfc2", "local_bf8f983f-87e5-495e-8dd7-c7ed8d06660c"]
+      "sessions": [
+        "local_9b6c1ccf-de66-49b9-9d69-3be70892bfc2",
+        "local_bf8f983f-87e5-495e-8dd7-c7ed8d06660c",
+        "local_ea32647c-f256-4d0c-882e-b74faa561b1b"
+      ]
     },
     "probe": {
       "label": "Probe",
@@ -423,7 +427,9 @@
       "views": ["motion-budget"],
       "notes": [
         "Found on the live site (30 Dec, busy computer): the first echo image takes 1 to 2 s and the screen is black until then. Make it quicker if cheap, and say that it is drawing."
-      ]
+      ],
+      "status": "active",
+      "sessions": ["local_ea32647c-f256-4d0c-882e-b74faa561b1b"]
     },
     "R3": {
       "title": "Ultrasound-like image",
@@ -978,7 +984,7 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-30 23:53",
+  "updated": "2026-12-31 00:04",
   "hours": {
     "updated": "2026-12-30 23:59",
     "days": {
