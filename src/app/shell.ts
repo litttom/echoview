@@ -9,13 +9,15 @@ import { nextHighlight, selectedView, viewButtons, type ViewButton } from './lin
 import { quizData } from '../quiz';
 import { createQuizPanel, type QuizPanel } from './quiz';
 import { createNotesSheet } from './notes';
+import { createDisplay, echoOptions, namedHighlight, type DisplayState } from './display';
 
 /**
  * The phone-first app shell, laid out like AngioView: toggle rows on top, a
  * main view with a small inset in its corner, and a controls panel with large
  * angle readouts, a horizontal and a vertical slider (B4, `src/controls`). The
  * echo image (B3) and 3D scene (B2) fill the views; ids below are the contract
- * with later steps.
+ * with later steps. What is shown is `./display`'s state: input calls its
+ * setters, and one listener in `mountShell` draws every change.
  */
 
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -29,17 +31,22 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return e;
 }
 
-function toggleRow(label: string, name: string, options: readonly string[], selected: string): HTMLElement {
+/** An On/Off row; `select` shows which one is chosen. */
+function toggleRow(label: string, name: string, onSelect: (on: boolean) => void): { row: HTMLElement; select(on: boolean): void } {
   const group = el('div', { class: 'seg', role: 'radiogroup', 'aria-label': label });
-  for (const opt of options) {
-    const b = el('button', { type: 'button', role: 'radio', 'aria-checked': String(opt === selected), 'data-value': opt }, opt);
-    b.addEventListener('click', () => {
-      for (const o of group.querySelectorAll('button')) o.setAttribute('aria-checked', String(o === b));
-      group.dispatchEvent(new CustomEvent('change', { detail: { name, value: opt }, bubbles: true }));
-    });
-    group.append(b);
-  }
-  return el('div', { class: 'toggle-row', 'data-row': name }, el('span', { class: 'row-label' }, label), group);
+  const buttons = [true, false].map((on) => {
+    const text = on ? 'On' : 'Off';
+    const button = el('button', { type: 'button', role: 'radio', 'aria-checked': 'false', 'data-value': text }, text);
+    button.addEventListener('click', () => onSelect(on));
+    group.append(button);
+    return { on, button };
+  });
+  return {
+    row: el('div', { class: 'toggle-row', 'data-row': name }, el('span', { class: 'row-label' }, label), group),
+    select(chosen) {
+      for (const { on, button } of buttons) button.setAttribute('aria-checked', String(on === chosen));
+    },
+  };
 }
 
 /** The top View row (M1): one button per preset, in exam order, two rows of six. */
@@ -86,19 +93,17 @@ export interface Shell {
 }
 
 export function mountShell(root: HTMLElement): Shell {
+  const display = createDisplay();
   const presets = viewPresets();
   const controls = createProbeControls(new ProbeControlModel(presets, 'plax'), presets);
   const views = viewRow(viewButtons(presets), (id) => controls.setPreset(id));
+  const labels = toggleRow('Labels', 'labels', display.setLabels);
+  const colour = toggleRow('Color', 'color', display.setColour);
   const toggles = el(
     'header',
     { id: 'toggles', 'data-region': 'toggles' },
     views.row,
-    el(
-      'div',
-      { class: 'toggle-pair' },
-      toggleRow('Labels', 'labels', ['On', 'Off'], 'On'),
-      toggleRow('Color', 'color', ['On', 'Off'], 'On'),
-    ),
+    el('div', { class: 'toggle-pair' }, labels.row, colour.row),
   );
 
   const main = el('section', { id: 'view-main', class: 'view-slot', 'data-region': 'main', 'data-slot': 'main' });
@@ -128,20 +133,17 @@ export function mountShell(root: HTMLElement): Shell {
     },
   };
   const echo = echoView.element;
-  main.append(echo);
-  inset.append(scene.element);
 
   // Labels: the 3D view names what the echo image names, at the same points of the scan plane.
-  let labelsOn = true;
-  let highlighted: string | null = null;
-  // Q1: while a quiz question is open, nothing on screen may name the answer
-  let quizPhase: 'asking' | 'revealed' | 'off' = 'off';
   const syncLabels = (): void => {
-    if (quizPhase === 'asking') {
+    const state = display.state();
+    // Q1: while a quiz question is open, nothing on screen may name the answer
+    if (state.quiz === 'asking') {
       scene3d.setLabels([], null);
       return;
     }
-    const points = labelsOn ? echoView.labelPoints() : echoView.labelPoints().filter((l) => l.partId === highlighted);
+    const highlighted = namedHighlight(state);
+    const points = state.labels ? echoView.labelPoints() : echoView.labelPoints().filter((l) => l.partId === highlighted);
     const info = highlighted ? scene3d.content?.info(highlighted) : undefined;
     // a highlighted part the plane does not cut is named at its centre
     const extra =
@@ -152,50 +154,51 @@ export function mountShell(root: HTMLElement): Shell {
   };
   echoView.onPaint(syncLabels);
 
-  // Color: tissue tints and the highlight's part colour tell structures apart, so a quiz question is asked in grey.
-  let colourOn = true;
-  const syncColour = (): void => {
-    const asking = quizPhase === 'asking';
-    echoView.setOptions({ colour: colourOn && !asking, highlightColour: asking ? '#fff' : undefined });
-  };
-
-  const setHighlight = (partId: string | null): void => {
-    const info = partId ? scene3d.content?.info(partId) : undefined;
-    highlighted = partId && (info || !scene3d.content) ? partId : null;
-    echoView.setOptions({ highlight: highlighted, highlightLabel: true });
-    scene3d.setHighlight(highlighted);
+  const drawCaption = (highlighted: string | null): void => {
+    const info = highlighted ? scene3d.content?.info(highlighted) : undefined;
     caption.hidden = highlighted === null;
     captionName.textContent = info?.label ?? highlighted ?? '';
     swatch.style.background = info?.colour ?? 'transparent';
-    syncLabels();
   };
 
-  toggles.addEventListener('change', (e) => {
-    const { name, value } = (e as CustomEvent<{ name: string; value: string }>).detail;
-    if (name === 'labels') {
-      labelsOn = value === 'On';
-      if (quizPhase !== 'asking') echoView.setOptions({ labels: labelsOn });
+  // The one place that draws the display state; `before` is null for the first drawing.
+  const draw = (state: DisplayState, before: DisplayState | null): void => {
+    const changed = (...keys: (keyof DisplayState)[]): boolean => before === null || keys.some((k) => state[k] !== before[k]);
+    if (changed('labels')) labels.select(state.labels);
+    if (changed('colour')) {
+      colour.select(state.colour);
+      scene3d.setColour(state.colour);
+    }
+    if (changed('view')) views.select(state.view);
+    if (changed('main')) {
+      const echoInMain = state.main === 'echo';
+      main.append(echoInMain ? echo : scene.element);
+      inset.append(echoInMain ? scene.element : echo);
+      viewArea.dataset['main'] = state.main;
+    }
+    if (changed('quiz')) {
+      if (state.quiz === 'off') delete root.dataset['quiz'];
+      else root.dataset['quiz'] = state.quiz;
+    }
+    if (changed('highlight')) {
+      scene3d.setHighlight(namedHighlight(state));
+      drawCaption(namedHighlight(state));
+    }
+    if (changed('labels', 'colour', 'highlight', 'quiz')) {
+      echoView.setOptions(echoOptions(state));
       syncLabels();
     }
-    if (name === 'color') {
-      colourOn = value === 'On';
-      syncColour();
-      scene3d.setColour(colourOn);
-    }
-  });
-
-  const slotOf = (node: HTMLElement): Slot => (node.parentElement === main ? 'main' : 'inset');
-  let content: Content = 'echo';
-  const swap = (): void => {
-    const inMain = main.firstElementChild;
-    const inInset = inset.firstElementChild;
-    if (!inMain || !inInset) return;
-    main.append(inInset);
-    inset.append(inMain);
-    content = content === 'echo' ? 'scene' : 'echo';
-    viewArea.dataset['main'] = content;
   };
-  viewArea.dataset['main'] = content;
+  draw(display.state(), null);
+  display.onChange(draw);
+
+  /** Highlights a structure of the model in both views; an unknown one clears the highlight. */
+  const setHighlight = (partId: string | null): void => {
+    const known = partId && (!scene3d.content || scene3d.content.info(partId));
+    display.setHighlight(known ? partId : null);
+  };
+  const swap = (): void => display.setMain(display.state().main === 'echo' ? 'scene' : 'echo');
+  const slotOf = (kind: Content): Slot => (display.state().main === kind ? 'main' : 'inset');
 
   // x, y: element-local CSS px (bindPointer)
   const pickAt = (kind: Content, x: number, y: number): string | undefined =>
@@ -204,21 +207,21 @@ export function mountShell(root: HTMLElement): Shell {
   const wire = (node: HTMLElement, kind: Content): void => {
     bindPointer(node, {
       onTap(x, y) {
-        if (quizPhase !== 'off') {
+        if (display.state().quiz !== 'off') {
           // in a quiz, a tap on the echo image only answers a tap question, on the image of that question
           const hit = kind === 'echo' && quiz.wantsTap() ? echoView.planeAt(x, y) : undefined;
           if (hit && hit.pose === quizPose) quiz.tap(hit);
           return;
         }
-        const a = viewAction(slotOf(node), kind, 'tap');
+        const a = viewAction(slotOf(kind), kind, 'tap');
         if (a === 'swap') swap();
-        if (a === 'highlight') setHighlight(nextHighlight(highlighted, pickAt(kind, x, y)));
+        if (a === 'highlight') setHighlight(nextHighlight(namedHighlight(display.state()), pickAt(kind, x, y)));
       },
       onDrag(dx, dy) {
-        if (viewAction(slotOf(node), kind, 'drag') === 'orbit') scene.orbit(dx, dy);
+        if (viewAction(slotOf(kind), kind, 'drag') === 'orbit') scene.orbit(dx, dy);
       },
       onPinch(ratio) {
-        if (viewAction(slotOf(node), kind, 'pinch') === 'zoom') scene.zoom(ratio);
+        if (viewAction(slotOf(kind), kind, 'pinch') === 'zoom') scene.zoom(ratio);
       },
     });
   };
@@ -227,16 +230,17 @@ export function mountShell(root: HTMLElement): Shell {
 
   const follow = (pose: ReturnType<ProbeControls['pose']>): void => {
     scene.setPose(pose);
-    views.select(selectedView(pose, presets));
+    display.setView(selectedView(pose, presets));
   };
   follow(controls.pose());
   controls.onChange(follow);
 
   // Q1 quiz: the deck comes from the presets and part labels only (src/quiz)
+  // the pose a tap question was drawn at: a tap on any other image does not answer it
   let quizPose: ReturnType<ProbeControls['pose']> | null = null;
   const quiz = createQuizPanel(quizData(buildHeartModel(), presets), {
     async showView(id) {
-      if (content !== 'echo') swap();
+      display.setMain('echo');
       quizPose = null;
       controls.setPreset(id);
       await echoView.settled();
@@ -245,22 +249,10 @@ export function mountShell(root: HTMLElement): Shell {
       return !shown.failed;
     },
     highlight(partId, named) {
-      if (named) {
-        setHighlight(partId);
-        return;
-      }
-      setHighlight(null);
-      echoView.setOptions({ highlight: partId, highlightLabel: false });
+      if (named) setHighlight(partId);
+      else display.setHighlight(partId, false);
     },
-    setPhase(phase) {
-      quizPhase = phase;
-      if (phase === 'off') delete root.dataset['quiz'];
-      else root.dataset['quiz'] = phase;
-      echoView.setOptions({ labels: phase === 'asking' ? false : labelsOn });
-      syncColour();
-      if (phase === 'off') setHighlight(null);
-      syncLabels();
-    },
+    setPhase: display.setQuiz,
   });
   quizOpen.addEventListener('click', () => {
     const seed = Number(new URLSearchParams(location.search).get('seed'));
@@ -271,12 +263,12 @@ export function mountShell(root: HTMLElement): Shell {
 
   root.replaceChildren(toggles, viewArea, controls.element, quiz.element, footer, notes.element);
   return {
-    mainContent: () => content,
+    mainContent: () => display.state().main,
     swap,
     scene,
     echo: echoView,
     controls,
-    highlight: () => highlighted,
+    highlight: () => namedHighlight(display.state()),
     setHighlight,
     quiz,
   };
