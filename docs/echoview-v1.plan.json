@@ -1756,7 +1756,75 @@
       "source": "Plan §3 F2",
       "views": ["four-chamber-before-after", "view-coverage"],
       "status": "active",
-      "sessions": ["local_1abaae7a-0f58-401e-b766-21ce42046696"]
+      "sessions": ["local_1abaae7a-0f58-401e-b766-21ce42046696"],
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-30 22:46",
+            "head": "b9be5d15ea2e",
+            "verdict": "not ready",
+            "summary": "The joins, crux, leaflets, RV crescent and subcostal turn (99 degrees) are fixed as asked: I sampled ten of the new slices and the A4C is right. All checks pass, the model has 46,988 triangles, no out-of-bounds file is touched, and views-reference.md matches its data. One view got worse: the apical five-chamber preset now shows almost no left atrium, yet it is still recorded as agreeing with the guideline.",
+            "open_important": 1,
+            "report": "/private/tmp/claude-501/s/911667773115/scratchpad/review/F2/r1.json",
+            "report_sha": "f72a25af77fd8e08",
+            "agent": "a428858032a128182",
+            "in_session": "fae7d523-c796-4580-9425-e45213c1b5b3",
+            "head_time": "2026-12-30T22:44:02+01:00",
+            "branch": "claude/jovial-diffie-5d0eed",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "R1-1",
+            "severity": "Important",
+            "path": "src/views/presets.ts",
+            "line": 228,
+            "defect": "The re-tuned A5C pose (75% tilt, 18 degrees clockwise) only grazes the left atrium. Visible LA falls from 385 mm2 before this change to 89 mm2, against 592 mm2 of RA. What remains is a patch at the mitral orifice, reaching at most about 9.5 mm behind the hinge. Where the LA chamber should be, the slice shows about 316 mm2 of solid LA wall.",
+            "failure": "Open A5C: four chambers are recognisable, and the left atrium is a sliver above a solid block of wall. docs/views-reference.md still says 'Agrees.' and describes the LVOT 'between the RA and the LA'. The preset test does not catch it, because a part counts as shown from 25 mm2 (SHOWN_MIN_MM2).",
+            "requirement": "Step F2: all 12 presets still agree with the ASE 2019 guideline. The preset's own guideline text says 'with LV, RV and atria still in view'.",
+            "note": "A small change to the pose recovers it. Sampled on the current model with the same 75% tilt: 22 degrees gives LA 323, RA 398, aortic valve 40, aorta 389 mm2, with pulmonary valve and IVC uncut; 26 degrees gives LA 485, RA 204. The existing test limits the A4C to A5C turn to under 20 degrees, so either revisit that limit or adjust the geometry or tilt. A minimum LA and RA area for A5C in the tests…",
+            "plain": "In the five-chamber view, the left atrium has almost disappeared and a solid block of wall sits in its place, although our notes say the view matches the guideline. Anyone learning or being quizzed on that view sees a wrong picture every time; a small adjustment of the probe angle looks enough to fix it.",
+            "status": "new",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "A5C now tilts 72.5% towards the aortic valve and turns 19.4 degrees: LA about 280 mm2, RA about 600 mm2, valve still shown; a test holds at least 250 mm2 of each atrium and 15 mm of depth behind the mitral hinge. Commit 2469048."
+          },
+          {
+            "id": "R1-2",
+            "severity": "Nit",
+            "path": "docs/echoview-v1.views/view-coverage/generate.py",
+            "line": 39,
+            "defect": "The A2 correction text still points to `AML_FROM` in src/anatomy/heart.ts and says the leaflet sector 'is now' 125 degrees and the posterior one 195. This change removes AML_FROM and makes the sectors 145 and 199 degrees.",
+            "failure": "The regenerated docs/views-reference.md (line 16) sends a reader to a constant that no longer exists, with outdated figures.",
+            "requirement": "docs/views-reference.md is regenerated and current.",
+            "note": "Put the sentence in the past tense or drop the constant's name, then regenerate.",
+            "status": "new"
+          },
+          {
+            "id": "R1-3",
+            "severity": "Nit",
+            "path": "tests/anatomy/joins.test.ts",
+            "line": 190,
+            "defect": "The test titled 'the free wall curves without corners, and the cavity hugs the septum' only checks the sharpest bend of the free wall. Nothing asserts that the cavity lies against the septum.",
+            "failure": "A gap between the RV cavity and the septum in the short-axis views would pass this test.",
+            "requirement": "Tests check the joins on the slices.",
+            "note": "The current slices are right: the RV cavity touches the septum in both PSAX MV and PSAX PM. Add the assertion or shorten the title.",
+            "status": "new"
+          }
+        ],
+        "state": "open",
+        "head": "b9be5d15ea2e",
+        "before": {
+          "head": "2469048848d8ad16aa2d090db3a224644566d4d2",
+          "dirty": [],
+          "top": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd"
+        }
+      }
     },
     "F3": {
       "title": "Fix the known app flaws",
