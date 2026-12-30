@@ -254,7 +254,8 @@
       "track": "standard",
       "area": ["src/look/", "src/slice/", "src/app/", "tests/"],
       "views": ["echo-look"],
-      "sessions": ["local_bf8f983f-87e5-495e-8dd7-c7ed8d06660c"]
+      "sessions": ["local_bf8f983f-87e5-495e-8dd7-c7ed8d06660c"],
+      "status": "active"
     },
     "H1": {
       "title": "Move the probe by touch",
@@ -445,7 +446,7 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-30 23:03",
+  "updated": "2026-12-30 23:04",
   "hours": {
     "updated": "2026-12-30 23:03",
     "days": {
