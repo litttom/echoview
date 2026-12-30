@@ -99,7 +99,7 @@
 >
 > Each step session ends with a short handback to the coordinator (at most
 > about ten lines; detail goes into the step's note and this doc). Handoffs
-> across steps (K1 → R2/R3, R2 → P2, H1/P3 → P4) go through the coordinator,
+> across steps (K1 → R2/R4, R2 → P2, H1/P3 → P4) go through the coordinator,
 > which starts the unblocked steps. A handoff message does not replace the
 > page update.
 >
@@ -239,14 +239,20 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
   and reduced-motion respected. Done when tests check normal ejection
   fraction, wall thickening and valve timing from the model, and budgets
   hold. Track standard.
-- **R3 Ultrasound-like image.** After K1, K2 and E1; starts from the best
-  mock-up and adjusts to her answer in G1; method per §4 decision 5. Speckle tied to the tissue so it moves with
-  it, blur that grows with depth and sideways, bright interfaces where the
-  beam meets them square on and drop-out where it runs along them, shadow
-  behind bone and lung, gain falling with depth. A look toggle keeps the
-  plain image. Labels, tapping and orientation unchanged. Done when the
-  look works on every preset, tests check it moves no boundary, and budgets
-  hold. Track standard.
+- **R3 Ultrasound-like image.** After K2 and E1; does not wait for the
+  beating heart. The look of mock-up C on the still image, adjusted to her
+  answer in G1 when it comes; method per §4 decision 5. Real grain, blur that
+  grows with depth and sideways, bright interfaces where the beam meets them
+  square on and drop-out where it runs along them, shadow behind bone and
+  lung, gain falling with depth. A look toggle keeps the plain image. Labels,
+  tapping and orientation unchanged. Done when the look works on every
+  preset and while the probe moves, tests check it moves no boundary, budgets
+  hold, and it is live. Track standard.
+- **R4 The look moves with the heart.** After K1 and R3. Speckle travels with
+  the muscle through the state's rest-to-moved mapping (§4 decision 3), and
+  the look plays with the beating loop. Done when tests show the grain
+  follows the tissue between phases and the playing loop holds the frame
+  budget. Track standard.
 
 ### Lane B — Probe
 

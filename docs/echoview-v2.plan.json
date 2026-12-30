@@ -27,7 +27,7 @@
   },
   "head": ["AR1", "K1"],
   "lanes": [
-    {"stream": "real", "blocks": [{"chain": ["E1"]}, {"chain": ["R2"]}, {"side": ["R3"], "cap": "alongside, after K1 and E1"}]},
+    {"stream": "real", "blocks": [{"chain": ["E1", "R3", "R4"]}, {"side": ["R2"], "cap": "alongside, after K1"}]},
     {"stream": "probe", "blocks": [{"chain": ["K2", "H1"]}]},
     {"stream": "path", "blocks": [{"chain": ["P1", "G1", "P2", "P3", "P4"]}]}
   ],
@@ -247,12 +247,12 @@
     "R3": {
       "title": "Ultrasound-like image",
       "stream": "real",
-      "deps": ["K1", "K2", "E1"],
-      "what": "Tissue-tied speckle, depth and sideways blur, angle-dependent bright edges and drop-out, bone and lung shadow, gain falling with depth; starts from the best mock-up in E1 and adjusts to her answer when it comes. A presentation layer over the slices; the method is chosen after a short spike under throttle. A toggle, and a fallback, keep the plain look.",
-      "done_when": "Works on every preset; tests check no boundary moves; budgets hold.",
+      "deps": ["K2", "E1"],
+      "what": "The look of mock-up C on today's still image: real grain, depth and sideways blur, angle-dependent bright edges and drop-out, bone and lung shadow, gain falling with depth. A layer over the slices; the method is chosen after a short spike under throttle. A toggle, and a fallback, keep the plain look. Adjusts to her answer in G1 when it comes.",
+      "done_when": "Works on every preset and while the probe moves; tests check no boundary moves; budgets hold; live on the site.",
       "source": "Plan §3 R3",
       "track": "standard",
-      "area": ["src/slice/", "src/app/", "tests/"],
+      "area": ["src/look/", "src/slice/", "src/app/", "tests/"],
       "views": ["echo-look"]
     },
     "H1": {
@@ -329,7 +329,7 @@
     "M1": {
       "title": "Join everything",
       "stream": "core",
-      "deps": ["R2", "R3", "H1", "P4"],
+      "deps": ["R2", "R4", "H1", "P4"],
       "what": "Realistic look, motion, touch probe and cases together on the site, budgets re-measured.",
       "done_when": "Live on the site and checked at 390x844 with all budgets met.",
       "source": "Plan §3 M1",
@@ -429,6 +429,17 @@
       "sessions": ["local_9b6c1ccf-de66-49b9-9d69-3be70892bfc2"],
       "outcome": "Three mock-ups of A4C and PLAX beside today's image, on one phone-readable page with her question, ready for G1.",
       "outcome_detail": "docs/look-study.html compares today's image with A (real grain, blur growing sideways and away from the focus), B (A plus bright surfaces facing the beam and drop-out along it) and C (B plus shadow, fading with depth, haze). Drawn beam by beam from the app's own slices by docs/look-study/generate.mjs; src/ unchanged, no patient images. The stills predate the valve-join fixes (F2); rerun the script to refresh them."
+    },
+    "R4": {
+      "title": "The look moves with the heart",
+      "stream": "real",
+      "deps": ["K1", "R3"],
+      "track": "standard",
+      "area": ["src/look/", "src/slice/", "tests/"],
+      "what": "Speckle travels with the muscle through the state's rest-to-moved mapping, and the look plays with the beating loop.",
+      "done_when": "Tests show the grain follows the tissue between phases; the playing loop holds the frame budget.",
+      "source": "Plan §3 R4",
+      "views": ["echo-look"]
     }
   },
   "views": "docs/echoview-v2.views/views.json",
