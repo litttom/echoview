@@ -398,3 +398,12 @@ clock for a new pose, with the worker and while the heart plays, to the same
 
 Wording (user, 2026-12-30): updating the GitHub Pages site is not called a
 release; that word is kept for an app store. "Release notes" is fine.
+
+## 6. Notes for version 3
+
+Not planned yet; ideas to pick up when version 3 is planned, after her review
+and the mentor's check.
+
+- **App-ready (user, 2026-12-31).** Version 3 gets EchoView ready to be an
+  app. That includes a visual pass over the whole interface: it works well
+  but looks purely functional today. Use the `impeccable` skill for it.

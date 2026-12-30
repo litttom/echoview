@@ -1037,12 +1037,53 @@
       "source": "Plan §3 R4",
       "views": ["echo-look"],
       "status": "active",
-      "sessions": ["local_1f38cb28-fea8-4ecd-a406-95862882f7ab"]
+      "sessions": ["local_1f38cb28-fea8-4ecd-a406-95862882f7ab"],
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-31 00:56",
+            "head": "65279574629a",
+            "verdict": "ready",
+            "summary": "The grain is looked up at the tissue's rest position through the same motion field that moves the meshes, and the look's picture and its labels now go up in the same task. I read the changed source and tests and found no blocking defect. Lint, typecheck and 593 unit tests pass; the look-motion, look and scene/motion browser specs pass locally (31 of 31), with grain correlation 0.65-0.80 along the tissue against 0.01-0.31 at the same place, and a playback frame median under 3 ms of the 33 ms allowed at 4x throttle. The changed tests/slice/echo.spec.ts was read but not run locally; the prompt r…",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/938406361598/scratchpad/review/R4/r1.json",
+            "report_sha": "e68ec1d576f3bda2",
+            "agent": "a8b459d11d9f852c3",
+            "in_session": "7f786d2d-3497-47e0-8206-86ea9259c08d",
+            "head_time": "2026-12-31T00:52:26+01:00",
+            "branch": "claude/objective-vaughan-43dbbc",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/objective-vaughan-43dbbc",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "R4-1",
+            "severity": "Nit",
+            "path": "src/look/layer.ts",
+            "line": 152,
+            "defect": "Where a worker cannot draw, the fallback renderer now also computes the tissue map (49 x 49 toRest solves) on the main thread for every phase not yet remembered.",
+            "failure": "The plan doc gives 3 to 12 ms per phase on a laptop. On a slow phone using this fallback, the first beat after each probe move, and every picture while the probe moves during playback, could take tens of ms more on the page and pass the 33 ms budget. Later beats reuse the maps. This is inferred from the code and the doc's figure; I did not measure it, and the playback benchmark covers only the wo…",
+            "requirement": "Docs §4 frame budget: 33 ms main thread with the scan look",
+            "note": "Limited to browsers without WebGL 2 in a worker, which already draw the whole look on the page. The beat is not released to users yet. Worth a line in the doc or a coarser grid there before R2 releases motion.",
+            "status": "new"
+          }
+        ],
+        "state": "risk",
+        "head": "65279574629a",
+        "risk": [
+          {"rule": "diff_size", "text": "838 lines changed, over the 800 a change may bring in unseen"},
+          {"rule": "outside_area", "text": "changes files outside the step's area: CHANGELOG.md, docs/echoview-v2.md, docs/look-study/generate.mjs"}
+        ]
+      }
     }
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-31 00:16",
+  "updated": "2026-12-31 00:56",
   "hours": {
     "updated": "2026-12-31 00:17",
     "days": {
