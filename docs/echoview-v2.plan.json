@@ -227,11 +227,10 @@
       "area": ["src/core/", "src/anatomy/", "src/slice/", "src/scene/", "tests/"],
       "views": ["motion-budget"],
       "notes": [
-        "Waits only because F2 of the version 1 plan is editing the same files.",
-        "From P1 (docs/fusic-reference.md section 4): the state needs separate LV and RV contraction, each with a lengthwise part; septal shape with timing; IVC size separate from collapse; pleural depth by side."
+        "From P1 (docs/fusic-reference.md section 4): the state needs separate LV and RV contraction, each with a lengthwise part; septal shape with timing; IVC size separate from collapse; pleural depth by side.",
+        "From F2: src/anatomy/heart.ts builds the walls from functions of t (along the LV axis) and angle, and openLeaflet is hinged, so a beat can drive both. tests/anatomy/joins.test.ts guards the joins."
       ],
-      "status": "blocked",
-      "blocked_by": ["Fix step F2 of the version 1 plan (same files)"]
+      "status": "open"
     },
     "R2": {
       "title": "Normal beating heart",
@@ -432,12 +431,12 @@
   "asana": {"ticket": null, "notified": "2026-12-30"},
   "updated": "2026-12-30 22:52",
   "hours": {
-    "updated": "2026-12-30 22:47",
+    "updated": "2026-12-30 22:56",
     "days": {
       "2026-12-30": {
-        "core": {"active": 0.21, "background": 0.03},
+        "core": {"active": 0.24, "background": 0.03},
         "real": {"active": 0.12, "background": 0.0},
-        "probe": {"active": 0.01, "background": 0.0},
+        "probe": {"active": 0.1, "background": 0.04},
         "path": {"active": 0.11, "background": 0.0}
       }
     }

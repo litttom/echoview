@@ -163,13 +163,14 @@ The reviewers can stop above. The target values below are **our design
 proposals**, chosen to sit clear of the thresholds in section 2. They are not
 published criteria and may change with the answers from G1. The rest-state
 values are version 1's ([anatomy.md](anatomy.md),
-[views-reference.md](views-reference.md)); re-measure them after fix step F2.
+[views-reference.md](views-reference.md)); except the RV:LV ratio they predate fix step F2, so
+re-measure them.
 
 | State | Parameters that change | Proposed target, measured on the slice | Normal must stay |
 |---|---|---|---|
 | LV dilated | LV size | PLAX LVIDd 65 mm or more | v1 is 46 mm; keep below 50 mm |
 | LV impaired | LV contraction, inward and lengthwise | EF 35% or less, MAPSE 8 mm or less, visibly less wall thickening | EF 55% or more, MAPSE above 12 mm |
-| RV dilated | RV size; septal flattening with its timing | A4C RV:LV area 0.8 or more | v1 is about 0.39 (1131 / 2865 mm²); keep below 0.55 |
+| RV dilated | RV size; septal flattening with its timing | A4C RV:LV area 0.8 or more | about 0.44 since the anatomy fixes (F2); keep below 0.55 |
 | RV impaired | RV contraction, lengthwise and free wall | TAPSE 12 mm or less | TAPSE above 17 mm |
 | Low preload | LV and RV size down, contraction up, IVC size down, IVC collapse up | IVC 10 mm or less at end-expiration with more than 50% collapse; papillary muscles touch at end-systole | v1 IVC lumen is 19 mm; papillary muscles stay apart |
 | Pericardial fluid | Pericardial depth, and where it collects | 10 mm or more at end-diastole, in front of the descending aorta | No visible fluid |
