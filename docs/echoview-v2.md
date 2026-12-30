@@ -220,16 +220,20 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
 ### Head
 
 - **AR1 Architect review of the plan.**
-- **K1 Heart state and motion contract.** Extends `src/core` (phase, state
-  type, normal state) and the interfaces of `src/anatomy` and the slicer to
-  take a state, with a minimal proof: the left ventricle contracting,
-  through the worker, as a cached loop. Existing views stay unchanged at
-  end-diastole. Done when tests pin the contract, all v1 tests pass, and the
-  loop's build time and playback meet a stated budget in the throttled
-  benchmark. Track full.
+- **K1 Heart state and motion contract.** Extends `src/core`, `src/anatomy`,
+  the slicer and the 3D scene to take a state (§4, decisions 1 to 3), with a
+  minimal proof: the left ventricle contracting in the echo view and in 3D.
+  Also fixes what v1's release review left: the model is a global singleton
+  each caller fetches, the worker ignores the parts it is given, and a slice
+  that throws stalls the image for good. Done when tests pin the contract,
+  all v1 tests pass, and echo and 3D playback, loop build time, a memory
+  ceiling and the phase count while the probe moves meet stated budgets in
+  the throttled benchmark. Track full.
 
 ### Lane A — Realism
 
+- **E1 Study: what would look more real.** Two or three still mock-ups made
+  offline from existing slices, beside today's image, for G1. Track none.
 - **R1 Anatomy that joins up.** At end-diastole, normal heart: atria open
   into the ventricles through the valves, septa meet at the crux, valve
   leaflets show, the right ventricle wraps the left as a smooth crescent, no
@@ -243,7 +247,8 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
   and reduced-motion respected. Done when tests check normal ejection
   fraction, wall thickening and valve timing from the model, and budgets
   hold. Track standard.
-- **R3 Ultrasound-like image.** Speckle tied to the tissue so it moves with
+- **R3 Ultrasound-like image.** After K1 and G1, priorities following her
+  answer there; method per §4 decision 5. Speckle tied to the tissue so it moves with
   it, blur that grows with depth and sideways, bright interfaces where the
   beam meets them square on and drop-out where it runs along them, shadow
   behind bone and lung, gain falling with depth. A look toggle keeps the
@@ -253,13 +258,15 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
 
 ### Lane B — Probe
 
-- **H1 Move the probe by touch.** Grab the probe in the 3D view: drag slides
-  it on the chest skin, and there are touch handles for rotating and
-  tilting; dragging elsewhere still orbits. The echo image, sliders and
-  nearest-view readout follow, and sliders move the probe as now. Done when
-  browser tests at 390x844 drive every movement by touch, the probe never
-  leaves or enters the skin, and controls and probe never disagree. Track
-  standard.
+- **K2 One display state for the app shell.** Display state now lives in
+  closures inside `mountShell`; it moves into one module before motion, look,
+  touch probe and cases add to it. No visible change. Track standard.
+- **H1 Move the probe by touch.** After K2. Grab the probe in the 3D view:
+  drag slides it on the chest skin, and there are touch handles for rotating
+  and tilting; dragging elsewhere still orbits. Pose ownership per §4
+  decision 4. Done when browser tests at 390x844 drive every movement by
+  touch, the probe never leaves or enters the skin (slider moves included),
+  and controls and probe never disagree. Track standard.
 
 ### Lane C — Pathology
 
@@ -270,20 +277,25 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
   form shows LV dilated, LV impaired, RV dilated, RV impaired, low preload
   and pleural fluid; whether pericardial effusion is on the current form is
   open and she named it, so it is in. Written in our own words in
-  `docs/fusic-reference.md`, one page she can check. Track none.
-- **G1 Gate: she confirms the list.** One page to read: the findings, the
-  signs and the views. Before anything is modelled.
-- **P2 Fluid and filling.** Pericardial effusion (with and without signs of
-  tamponade if P1 lists them), pleural fluid, low preload. Track full.
-- **P3 Ventricles.** LV dilated, LV impaired, RV dilated, RV impaired,
-  including septal flattening. Track full.
+  `docs/fusic-reference.md`, one page she can check. It also lists
+  the structures each view must show, which P4 uses. Track none.
+- **G1 Gate: she confirms the list and the look.** One page to read (the
+  findings, signs and views) and E1's mock-ups, with one question: what looks
+  least like a real scan today? Before anything is modelled.
+- **P2 Pericardial and pleural effusion.** Visible in a still, so it needs
+  only K1 and G1. Signs of tamponade, if P1 lists them, go to P3. Track full.
+- **P3 Low preload and the ventricles.** Low preload, LV dilated, LV
+  impaired, RV dilated, RV impaired, including septal flattening. Needs R2.
+  Track full.
   For P2 and P3: done when each condition is a named state at realistic
   severities, tests measure its criterion on the slices of the views that
   should show it, and the normal state does not meet it.
 - **P4 Case quiz.** A case hides a state (normal cases included). The user
   finds the requested views with the probe, reviews the loops, answers the
   findings as yes / no / unable to assess, and gets an explanation showing
-  where the sign is, next to normal. The v1 quiz stays. Done when every
+  where the sign is, next to normal. The v1 quiz stays. A view counts as
+  found when its slice of that heart shows the structures P1 requires, not
+  when the pose is close to a normal preset. Done when every
   condition and normal can be played end to end at 390x844, answers come
   only from the state and P1's criteria, and nothing on screen gives the
   answer away. Track standard.
@@ -300,7 +312,27 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
 ## 4. Architecture decisions
 
 v1's decisions hold (`docs/echoview-v1.md` §4), except the single static
-phase, which K1 replaces.
+phase and the painting method. From the architect review of this plan:
+
+1. **State = two clocks plus condition parameters.** A cardiac phase and a
+   slower breathing phase; conditions are data. Presets, landmarks and the v1
+   quiz are pinned to the normal heart at end-diastole. Rules out separate
+   models per pathology and a single phase number.
+2. **One builder of moving meshes.** The worker builds per-phase meshes,
+   caches them per state and reuses them across poses; static parts are built
+   once; the 3D scene gets its phases from the same source. Rules out
+   rebuilding meshes on the main thread.
+3. **The state maps rest tissue to moved tissue**, so speckle can travel with
+   the muscle.
+4. **The control model owns the probe pose.** Its state gains a free position
+   on the skin. Sliders act on the current pose, and their readouts are
+   measured from the nearest standard view, re-homing as the probe moves. The
+   skin constraint lives in the model. Rules out a pose held by the scene.
+5. **R3 chooses its rendering method** after a short spike on one preset under
+   throttle. Slices stay the truth for picking, labels and quiz checks; the
+   look is only a layer over them; the plain look is the fallback.
+6. **Release boundary.** v1's D1 pins production to the v1 tag and lets
+   preview follow `main`. No v2 code merges to `main` before that is done.
 
 ## 5. Decisions
 
