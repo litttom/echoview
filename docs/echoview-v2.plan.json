@@ -19,7 +19,8 @@
       "sessions": [
         "local_9b6c1ccf-de66-49b9-9d69-3be70892bfc2",
         "local_bf8f983f-87e5-495e-8dd7-c7ed8d06660c",
-        "local_ea32647c-f256-4d0c-882e-b74faa561b1b"
+        "local_ea32647c-f256-4d0c-882e-b74faa561b1b",
+        "local_1f38cb28-fea8-4ecd-a406-95862882f7ab"
       ]
     },
     "probe": {
@@ -645,7 +646,8 @@
           "1608 lines changed, over the 800 a change may bring in unseen",
           "1635 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: CHANGELOG.md, docs/echoview-v2.md, docs/look-study/looks.json, docs/look-study/render.ts, playwright.config.ts"
-        ]
+        ],
+        "audit": {"on": "2026-12-31 00:16", "ok": true}
       },
       "outcome": "The echo image now looks like a real scan on all 12 presets, on by default with a switch back; live",
       "outcome_detail": "Merged to main as 8c7ebeb and checked on the live site. The look is drawn from the slice in its own worker (src/look, all strengths in src/look/strengths.ts) on a canvas under the labels; taps, labels and quiz still read the slice. Costs the page 1-2 ms per frame at 4x throttle. Bone nearer than 20 mm casts no shadow, because the PSAX AV preset crosses the model's sternum. Six review rounds, no Important finding. Open nit: while the probe moves, labels and highlight lead the picture by about one frame; R4 or R2 should settle it before the beat is released. K1's loop-build test failed once in CI because it also took the look's worker away; it now removes only the builder's worker, budget unchanged. Not checked: Safari and a real phone."
@@ -1033,14 +1035,16 @@
       "what": "Speckle travels with the muscle through the state's rest-to-moved mapping, and the look plays with the beating loop.",
       "done_when": "Tests show the grain follows the tissue between phases; the playing loop holds the frame budget.",
       "source": "Plan §3 R4",
-      "views": ["echo-look"]
+      "views": ["echo-look"],
+      "status": "active",
+      "sessions": ["local_1f38cb28-fea8-4ecd-a406-95862882f7ab"]
     }
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-31 00:09",
+  "updated": "2026-12-31 00:16",
   "hours": {
-    "updated": "2026-12-31 00:06",
+    "updated": "2026-12-31 00:17",
     "days": {
       "2026-12-30": {
         "core": {"active": 0.86, "background": 0.46},
@@ -1049,9 +1053,9 @@
         "path": {"active": 0.11, "background": 0.0}
       },
       "2026-12-31": {
-        "core": {"active": 0.05, "background": 0.0},
-        "real": {"active": 0.04, "background": 0.07},
-        "path": {"active": 0.02, "background": 0.0}
+        "core": {"active": 0.09, "background": 0.0},
+        "real": {"active": 0.3, "background": 0.23},
+        "path": {"active": 0.24, "background": 0.0}
       }
     }
   },
