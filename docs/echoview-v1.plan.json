@@ -20,7 +20,8 @@
       "sessions": [
         "local_033442c1-ad63-4c10-87ed-9508fbe3705a",
         "local_90fbd9a5-0916-4cf2-b62f-8cc39645edcb",
-        "local_1d14fbc9-7dae-46b7-bf8c-6011226f544c"
+        "local_1d14fbc9-7dae-46b7-bf8c-6011226f544c",
+        "local_1abaae7a-0f58-401e-b766-21ce42046696"
       ]
     },
     "app": {
@@ -1752,7 +1753,9 @@
       "what": "Upper and lower heart chambers join through the valves and the walls meet at the crux; visible valve leaflets, no flat valve plane; the right ventricle a smooth crescent; the subcostal four-chamber to IVC turn near 90 degrees instead of 131.",
       "done_when": "Tests check the joins on the slices; all 12 presets still agree with the ASE guideline; views reference regenerated; each fix is in CHANGELOG.md in plain words.",
       "source": "Plan §3 F2",
-      "views": ["four-chamber-before-after", "view-coverage"]
+      "views": ["four-chamber-before-after", "view-coverage"],
+      "status": "active",
+      "sessions": ["local_1abaae7a-0f58-401e-b766-21ce42046696"]
     },
     "F3": {
       "title": "Fix the known app flaws",
@@ -1767,7 +1770,7 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-30 22:24",
+  "updated": "2026-12-30 22:26",
   "hours": {
     "updated": "2026-12-30 22:24",
     "days": {
