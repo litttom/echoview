@@ -267,8 +267,10 @@
       "source": "Plan §3 P1",
       "track": "none",
       "area": ["docs/"],
-      "status": "active",
-      "sessions": ["local_c2e516ee-768e-4fc7-bf15-d911ee2acb0a"]
+      "status": "done",
+      "sessions": ["local_c2e516ee-768e-4fc7-bf15-d911ee2acb0a"],
+      "outcome": "One page to check: 7 findings, 5 views, sources, 12 open questions with suggested answers",
+      "outcome_detail": "docs/fusic-reference.md, from the current ICS packs (both V1.3, 2025). The report form asks about LV and RV dilated or significantly impaired, low preload, pericardial fluid and pleural fluid. The older V1.0 form lacked the pericardial question. The two FUSIC documents disagree on RV dilation (ratio over 0.6, or area over 2/3), and give no numbers for low preload or fluid; gaps are filled from named BSE, ASE and other published sources, marked as not FUSIC. Section 4 maps findings to model parameters; its targets are proposals until G1. Not yet checked by a clinician."
     },
     "G1": {
       "title": "Your sister and a FUSIC mentor confirm the list",
