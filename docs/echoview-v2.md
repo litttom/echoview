@@ -262,15 +262,15 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
 
 ### Lane C — Pathology
 
-- **P1 FUSIC Heart reference.** From the Intensive Care Society's current
-  published documents: the findings a FUSIC Heart scan reports, the views it
-  uses, and the published criterion or visual sign for each, with sources;
-  then how each maps to state parameters. A first search of the reporting
-  form shows LV dilated, LV impaired, RV dilated, RV impaired, low preload
-  and pleural fluid; whether pericardial effusion is on the current form is
-  open and she named it, so it is in. Written in our own words in
-  `docs/fusic-reference.md`, one page she can check. It also lists
-  the structures each view must show, which P4 uses. Track none.
+- **P1 FUSIC Heart reference.** Done: `docs/fusic-reference.md`. From the
+  Intensive Care Society's current documents (assessment pack and training
+  pack, both V1.3, 2025): the seven findings on the report form, the views,
+  the published criterion or sign for each and the structures each view must
+  show, which P4 uses. The current form does ask about pericardial fluid (the
+  older V1.0 did not). Where FUSIC gives no criterion, another published
+  source is named and marked. Twelve open questions with suggested answers
+  are for the reviewers at G1. Its section 4 maps each finding to state
+  parameters with proposed targets, for K1, P2 and P3. Track none.
 - **G1 Gate: a FUSIC mentor and she confirm the list; she judges the look.**
   One page for both to read (the
   findings, signs and views) and E1's mock-ups, with one question: what looks
