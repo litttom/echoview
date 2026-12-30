@@ -12,7 +12,7 @@
     "real": {
       "label": "Realism",
       "color": 1,
-      "sessions": ["local_9b6c1ccf-de66-49b9-9d69-3be70892bfc2"]
+      "sessions": ["local_9b6c1ccf-de66-49b9-9d69-3be70892bfc2", "local_bf8f983f-87e5-495e-8dd7-c7ed8d06660c"]
     },
     "probe": {
       "label": "Probe",
@@ -253,7 +253,8 @@
       "source": "Plan §3 R3",
       "track": "standard",
       "area": ["src/look/", "src/slice/", "src/app/", "tests/"],
-      "views": ["echo-look"]
+      "views": ["echo-look"],
+      "sessions": ["local_bf8f983f-87e5-495e-8dd7-c7ed8d06660c"]
     },
     "H1": {
       "title": "Move the probe by touch",
@@ -446,12 +447,12 @@
   "asana": {"ticket": null, "notified": "2026-12-30"},
   "updated": "2026-12-30 23:03",
   "hours": {
-    "updated": "2026-12-30 23:01",
+    "updated": "2026-12-30 23:03",
     "days": {
       "2026-12-30": {
-        "core": {"active": 0.3, "background": 0.05},
-        "real": {"active": 0.12, "background": 0.0},
-        "probe": {"active": 0.1, "background": 0.08},
+        "core": {"active": 0.34, "background": 0.05},
+        "real": {"active": 0.13, "background": 0.0},
+        "probe": {"active": 0.12, "background": 0.08},
         "path": {"active": 0.11, "background": 0.0}
       }
     }
