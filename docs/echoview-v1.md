@@ -369,9 +369,9 @@ detail.
   Release notes, in plain words for the first user, are readable in the app.
   Track standard.
 - **AR2 Architect review before it goes on the site.** Before deploy.
-- **D1 Put version 1 on the site.** Tag the reviewed build and pin the production URL to
-  it, so unfinished v2 work on `main` reaches only the preview URL; hand the
-  link over. Track quick.
+- **D1 Send her the link and the notes.** Finished work is already on the
+  site (`main`). Retire the separate preview copy so there is one link, and
+  send her the link with a summary of the changes. Track quick.
 
 ## 4. Architecture decisions
 
@@ -400,7 +400,7 @@ share-alike/non-commercial — any import records its licence in
 question on the AR1 card (C3).
 
 From the architect review of the release (AR2, sound in round 1), advisory:
-production is pinned to a tag by D1 (R1, R2). Carried to v2's K1: a slice
+a pinned production tag was proposed (R1, R2) and dropped by the user (§6). Carried to v2's K1: a slice
 that throws stalls the slicer for good (R4), the model is a global singleton
 and the worker ignores the parts it is given (R5), display state lives in
 closures in `mountShell` (R6). The public repository has no licence (R7).
@@ -439,3 +439,9 @@ fixed in v1 (F2, F3), before AR2's last round and D1.
 
 Wording (user, 2026-12-30): updating the GitHub Pages site is not called a
 release; that word is kept for an app store. "Release notes" is fine.
+
+Not held up by versions (user, 2026-12-30): everything that can be done now
+is done now. Finished, reviewed work goes to `main` and so to the site at
+once, and every change she would notice gets a plain line in `CHANGELOG.md`,
+which is summarised for her. Nothing is pinned and no step waits for a
+version.

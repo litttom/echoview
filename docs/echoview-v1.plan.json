@@ -11,7 +11,9 @@
         "local_cf50fa50-3622-4257-a251-e3c367daa9b9",
         "local_e0932e52-a15c-4ea3-9f5d-1fca1b29df62",
         "local_abd43ef5-34f2-461b-9262-4a1979baefd7",
-        "local_802edc06-8c4f-4d73-9513-348c38446f01"
+        "local_802edc06-8c4f-4d73-9513-348c38446f01",
+        "local_9b6c1ccf-de66-49b9-9d69-3be70892bfc2",
+        "local_c2e516ee-768e-4fc7-bf15-d911ee2acb0a"
       ]
     },
     "anat": {
@@ -1516,17 +1518,17 @@
       ]
     },
     "D1": {
-      "title": "Put version 1 on the site",
+      "title": "Send her the link and the notes",
       "stream": "core",
       "deps": ["AR2"],
       "track": "quick",
-      "what": "Tag the reviewed build and pin the production URL to it, so unfinished version 2 work on main reaches only the preview URL; hand over the link.",
-      "done_when": "Production serves the v1 tag, preview serves main; both checked at 390x844; release notes list every fix; README says how to release.",
+      "what": "Everything is already on the site by then. Retire the separate preview copy so there is one link, and send her the link with a short summary of what changed.",
+      "done_when": "One link serves the latest build, checked at 390x844; she has the link and the notes.",
       "source": "Plan §3 D1",
       "notes": [
-        "Tag the head that AR2's last round reviewed; pin it as the production checkout ref in pages.yml; delete the preview branch so /preview/ follows main.",
-        "Build only (no re-check) for the pinned production ref, and skip docs-only pushes.",
-        "Release notes: CHANGELOG.md's v1 entry, also sent with the link."
+        "No version pin (user, 2026-12-30): main is the site. Delete the preview branch (its commit is in main) and drop /preview/ from pages.yml, or let it redirect.",
+        "Skip site rebuilds for docs-only pushes.",
+        "The summary comes from CHANGELOG.md."
       ]
     },
     "C0": {
@@ -1775,7 +1777,7 @@
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
   "updated": "2026-12-30 22:26",
   "hours": {
-    "updated": "2026-12-30 22:24",
+    "updated": "2026-12-30 22:28",
     "days": {
       "2026-12-15": {
         "core": {"active": 0.89, "background": 0.37},
@@ -1783,7 +1785,9 @@
         "app": {"active": 1.1, "background": 0.67}
       },
       "2026-12-30": {
-        "core": {"active": 0.1, "background": 0.03}
+        "core": {"active": 0.17, "background": 0.03},
+        "anat": {"active": 0.03, "background": 0.0},
+        "app": {"active": 0.03, "background": 0.0}
       }
     }
   },

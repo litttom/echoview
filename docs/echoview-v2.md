@@ -239,8 +239,8 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
   and reduced-motion respected. Done when tests check normal ejection
   fraction, wall thickening and valve timing from the model, and budgets
   hold. Track standard.
-- **R3 Ultrasound-like image.** After K1 and G1, priorities following her
-  answer there; method per §4 decision 5. Speckle tied to the tissue so it moves with
+- **R3 Ultrasound-like image.** After K1, K2 and E1; starts from the best
+  mock-up and adjusts to her answer in G1; method per §4 decision 5. Speckle tied to the tissue so it moves with
   it, blur that grows with depth and sideways, bright interfaces where the
   beam meets them square on and drop-out where it runs along them, shadow
   behind bone and lung, gain falling with depth. A look toggle keeps the
@@ -295,13 +295,13 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
 
 ### Spine
 
-- **M1 Join and preview.** Everything together on the preview URL: realistic
+- **M1 Join everything.** Everything together on the site: realistic
   look, motion, touch probe and cases, budgets re-measured. Track standard.
-- **G2 Gate: her review and the mentor's.** She uses the preview on her
+- **G2 Gate: her review and the mentor's.** She uses the site on her
   phone; the mentor tries the pathology cases.
 - **F1 Fixes from her review.** Track standard.
 - **AR2 Architect review before it goes on the site.**
-- **D1 Put version 2 on the site.** Track quick.
+- **D1 Send her the link and the notes.** Track quick.
 
 ## 4. Architecture decisions
 
@@ -325,8 +325,11 @@ phase and the painting method. From the architect review of this plan:
 5. **R3 chooses its rendering method** after a short spike on one preset under
    throttle. Slices stay the truth for picking, labels and quiz checks; the
    look is only a layer over them; the plain look is the fallback.
-6. **Release boundary.** v1's D1 pins production to the v1 tag and lets
-   preview follow `main`. No v2 code merges to `main` before that is done.
+6. **No version boundary** (user, 2026-12-30). `main` is the site; each step
+   merges when it is reviewed and its checks pass, so it must leave the app
+   whole: unfinished features stay out of sight. Every change she would
+   notice adds a plain line to `CHANGELOG.md`. Steps wait for each other only
+   for a result or for the same files.
 
 7. **Known problems are fixed as soon as they are found**, with release notes
    (user, 2026-12-30). The anatomy fixes first planned here as R1 are now

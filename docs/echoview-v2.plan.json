@@ -7,23 +7,15 @@
     "core": {
       "label": "Coordination and integration",
       "color": 0,
-      "sessions": [
-        "local_cf50fa50-3622-4257-a251-e3c367daa9b9",
-        "local_1abaae7a-0f58-401e-b766-21ce42046696",
-        "local_5a5bd604-9cd9-43ec-9286-0b6b718ad34c"
-      ]
+      "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9"]
     },
-    "real": {
-      "label": "Realism",
-      "color": 1,
-      "sessions": ["local_9b6c1ccf-de66-49b9-9d69-3be70892bfc2"]
-    },
+    "real": {"label": "Realism", "color": 1},
     "probe": {"label": "Probe", "color": 2},
     "path": {"label": "Pathology", "color": 3}
   },
   "head": ["AR1", "K1"],
   "lanes": [
-    {"stream": "real", "blocks": [{"chain": ["E1"]}, {"chain": ["R2"]}, {"side": ["R3"], "cap": "alongside, after K1 and G1"}]},
+    {"stream": "real", "blocks": [{"chain": ["E1"]}, {"chain": ["R2"]}, {"side": ["R3"], "cap": "alongside, after K1 and E1"}]},
     {"stream": "probe", "blocks": [{"chain": ["K2", "H1"]}]},
     {"stream": "path", "blocks": [{"chain": ["P1", "G1", "P2", "P3", "P4"]}]}
   ],
@@ -222,9 +214,9 @@
       "track": "full",
       "area": ["src/core/", "src/anatomy/", "src/slice/", "src/scene/", "tests/"],
       "views": ["motion-budget"],
-      "notes": ["Starts after version 1's D1: no version 2 code merges to main before that (plan §4, decision 6)."],
+      "notes": ["Waits only because F2 and F3 of the version 1 plan are editing the same files."],
       "status": "blocked",
-      "blocked_by": ["Version 1 is final on the site (step D1 of version 1)"]
+      "blocked_by": ["Fix steps F2 and F3 of the version 1 plan (same files)"]
     },
     "R2": {
       "title": "Normal beating heart",
@@ -240,8 +232,8 @@
     "R3": {
       "title": "Ultrasound-like image",
       "stream": "real",
-      "deps": ["K1", "K2", "G1"],
-      "what": "Tissue-tied speckle, depth and sideways blur, angle-dependent bright edges and drop-out, bone and lung shadow, gain falling with depth; priorities follow her answer in G1. A presentation layer over the slices; the method is chosen after a short spike under throttle. A toggle, and a fallback, keep the plain look.",
+      "deps": ["K1", "K2", "E1"],
+      "what": "Tissue-tied speckle, depth and sideways blur, angle-dependent bright edges and drop-out, bone and lung shadow, gain falling with depth; starts from the best mock-up in E1 and adjusts to her answer when it comes. A presentation layer over the slices; the method is chosen after a short spike under throttle. A toggle, and a fallback, keep the plain look.",
       "done_when": "Works on every preset; tests check no boundary moves; budgets hold.",
       "source": "Plan §3 R3",
       "track": "standard",
@@ -310,11 +302,11 @@
       "area": ["src/quiz/", "src/app/", "tests/"]
     },
     "M1": {
-      "title": "Join and preview",
+      "title": "Join everything",
       "stream": "core",
       "deps": ["R2", "R3", "H1", "P4"],
-      "what": "Realistic look, motion, touch probe and cases together on the preview URL, budgets re-measured.",
-      "done_when": "Preview deployed and checked at 390x844 with all budgets met.",
+      "what": "Realistic look, motion, touch probe and cases together on the site, budgets re-measured.",
+      "done_when": "Live on the site and checked at 390x844 with all budgets met.",
       "source": "Plan §3 M1",
       "track": "standard",
       "area": ["src/", "tests/"],
@@ -324,7 +316,7 @@
       "title": "Your sister's and the mentor's review",
       "stream": "core",
       "deps": ["M1"],
-      "what": "Your sister uses the preview on her phone; the mentor tries the pathology cases.",
+      "what": "Your sister uses the site on her phone; the mentor tries the pathology cases.",
       "done_when": "Their findings are in the plan doc.",
       "source": "Plan §3 G2",
       "kind": "gate"
@@ -349,11 +341,11 @@
       "phase": "release"
     },
     "D1": {
-      "title": "Put version 2 on the site",
+      "title": "Send her the link and the notes",
       "stream": "core",
       "deps": ["AR2"],
-      "what": "Tag the reviewed build and move the production URL to it.",
-      "done_when": "Production serves v2; checked at 390x844.",
+      "what": "Send the link with a short summary of everything that changed.",
+      "done_when": "She has the link and the notes.",
       "source": "Plan §3 D1",
       "track": "quick"
     },
@@ -366,9 +358,9 @@
       "what": "Move the display state held in closures inside mountShell into one module, so motion, look, touch probe and cases plug in without tangling. No visible change.",
       "done_when": "All v1 tests pass unchanged; the shell reads and writes display state only through the module.",
       "source": "Plan §3 K2",
-      "notes": ["Starts after version 1's D1: no version 2 code merges to main before that (plan §4, decision 6)."],
+      "notes": ["Waits only because F3 of the version 1 plan is editing the same files."],
       "status": "blocked",
-      "blocked_by": ["Version 1 is final on the site (step D1 of version 1)"]
+      "blocked_by": ["Fix step F3 of the version 1 plan (same files)"]
     },
     "E1": {
       "title": "Study: what would look more real",
@@ -380,18 +372,19 @@
       "done_when": "Mock-ups on one page beside today's image, ready for G1 with the question: what looks least like a real scan?",
       "source": "Plan §3 E1",
       "views": ["echo-look"],
-      "status": "active",
-      "sessions": ["local_9b6c1ccf-de66-49b9-9d69-3be70892bfc2"]
+      "status": "active"
     }
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
   "updated": "2026-12-30 22:27",
   "hours": {
-    "updated": "2026-12-30 22:26",
+    "updated": "2026-12-30 22:28",
     "days": {
       "2026-12-30": {
-        "core": {"active": 0.15, "background": 0.03}
+        "core": {"active": 0.21, "background": 0.03},
+        "real": {"active": 0.01, "background": 0.0},
+        "path": {"active": 0.01, "background": 0.0}
       }
     }
   },
