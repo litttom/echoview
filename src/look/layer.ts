@@ -16,8 +16,9 @@ export interface LookLayer {
   /**
    * Ask for the look of a slice, `scale` device pixels per CSS pixel. It
    * appears a moment later; while one is being drawn only the newest request
-   * waits. `false` when the look cannot be drawn (no WebGL 2, or its context
-   * is lost): the caller paints the plain image.
+   * waits. `false` while there is no picture to show, because the first one is
+   * still being drawn or none can be (no WebGL 2, or its context is lost): the
+   * caller paints the plain image, and `changed` says when to paint again.
    */
   draw(slice: Slice, layout: EchoLayout, scale: number, colour: boolean): boolean;
   hide(): void;
@@ -49,7 +50,7 @@ function workerCanDraw(): boolean {
   return gl !== null;
 }
 
-/** `changed`: the look became available or was lost; paint again. Nothing starts before the first `draw`. */
+/** `changed`: the look appeared or went away; paint again. Nothing starts before the first `draw`. */
 export function createLookLayer(changed: () => void): LookLayer {
   const element = document.createElement('canvas');
   element.className = 'view-canvas look-canvas';
@@ -94,7 +95,10 @@ export function createLookLayer(changed: () => void): LookLayer {
       drawn = was;
       // the box fits the picture in it, not the one asked for next
       element.style.height = `${pictureSize(was.layout, was.scale).height / was.scale}px`;
-      if (wanted) element.hidden = false;
+      if (wanted && element.hidden) {
+        element.hidden = false;
+        changed();
+      }
       next();
     }
   };
@@ -103,6 +107,7 @@ export function createLookLayer(changed: () => void): LookLayer {
   const retry = (): void => {
     drawn = held = undefined;
     available = true;
+    element.hidden = true;
     changed();
   };
 
@@ -139,7 +144,7 @@ export function createLookLayer(changed: () => void): LookLayer {
       }
       wanted = { slice, layout, scale, colour };
       next();
-      return available;
+      return !element.hidden;
     },
     hide() {
       wanted = undefined;

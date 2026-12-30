@@ -242,6 +242,23 @@ for (const [name, setUp] of [
   });
 }
 
+test('until the first picture is ready the plain image is shown, not an empty sector', async ({ page }) => {
+  let go = (): void => {};
+  const held = new Promise<void>((r) => (go = r));
+  await page.route('**/look.worker*', async (r) => {
+    await held;
+    await r.continue();
+  });
+  const errors = await open(page, false);
+  await expect.poll(() => plainPainted(page)).toBe(true);
+  expect((await state(page)).look).toBe(false);
+  go();
+  await expect.poll(async () => (await state(page)).look).toBe(true);
+  expect(await plainPainted(page)).toBe(false);
+  await expect(page.locator('#view-main .look-canvas')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('where a worker cannot draw, the page draws the look itself', async ({ page }) => {
   await page.addInitScript(() => {
     delete (HTMLCanvasElement.prototype as Partial<HTMLCanvasElement>).transferControlToOffscreen;

@@ -69,6 +69,7 @@ function axial(k: LookStrengths): { weights: number[]; gain: number } {
 export function echoShader(k: LookStrengths = LOOK): string {
   return `#version 300 es
 precision highp float;
+precision highp sampler2D; // the default would let a phone read the echoes coarsely
 precision highp sampler3D;
 uniform sampler2D uEcho;
 uniform sampler3D uNoise;
@@ -100,6 +101,7 @@ export function alongShader(k: LookStrengths = LOOK): string {
   const { weights, gain } = axial(k);
   return `#version 300 es
 precision highp float;
+precision highp sampler2D; // the default would let a phone read the echoes coarsely
 uniform sampler2D uField;
 out vec4 field;
 const float W[${weights.length}] = float[](${weights.map((v) => f(v * gain)).join(', ')});
@@ -116,6 +118,7 @@ void main() {
 export function acrossShader(k: LookStrengths = LOOK): string {
   return `#version 300 es
 precision highp float;
+precision highp sampler2D; // the default would let a phone read the echoes coarsely
 uniform sampler2D uField;
 uniform sampler2D uTint;
 uniform float uColour;
@@ -142,6 +145,7 @@ void main() {
 
 export const screenShader = `#version 300 es
 precision highp float;
+precision highp sampler2D; // the default would let a phone read the echoes coarsely
 uniform sampler2D uImage;
 uniform vec2 uSector; // opening angle (radians), depth (mm)
 uniform vec4 uView; // apex x, apex y (from the top), mm per pixel, canvas height; pixels

@@ -129,6 +129,8 @@ export function mountEcho(
   const paintListeners = new Set<() => void>();
   let ratio = 1;
   const lookLayer = createLookLayer(() => request());
+  /** The last frame left the regions to the look under it. */
+  let lookUnder = false;
   // cache: draw list and paths for the slice and layout on screen
   let cache: { slice: Slice; w: number; h: number; layout: EchoLayout; items: EchoItem[]; prepared: PreparedItem[] } | null =
     null;
@@ -196,10 +198,11 @@ export function mountEcho(
     g.setTransform(pw / w, 0, 0, ph / h, 0, 0);
     labelIds = [];
     if (c) {
-      const under = options.look === true && lookLayer.draw(c.slice, c.layout, ratio, options.colour);
-      if (!under) lookLayer.hide();
-      labels = paintEcho(g, c.layout, c.prepared, options, labelIds, under);
+      lookUnder = options.look === true && lookLayer.draw(c.slice, c.layout, ratio, options.colour);
+      if (!options.look) lookLayer.hide();
+      labels = paintEcho(g, c.layout, c.prepared, options, labelIds, lookUnder);
     } else {
+      lookUnder = false;
       lookLayer.hide();
       labels = 0;
       paintUnavailable(g, w, h, UNAVAILABLE_TEXT);
@@ -286,7 +289,7 @@ export function mountEcho(
         sliceMs,
         inWorker: slicer.inWorker,
         pixelRatio: ratio,
-        look: lookLayer.shown(),
+        look: lookUnder && lookLayer.shown(),
       };
     },
   };

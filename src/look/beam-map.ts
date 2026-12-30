@@ -173,8 +173,8 @@ function tissueOf(r: SliceRegion, k: LookStrengths): Tissue {
   };
 }
 
-/** Room for a region's crossings per beam; the model's most folded part stays far below it. */
-const MAX_CROSSINGS = 32;
+/** Room for a region's crossings per beam; the most found in the model is 36 (the pulmonary valve, cut lengthwise). */
+const MAX_CROSSINGS = 96;
 
 /** Fill `map` from a slice. Cost: the slice's edges times the beams each one spans, plus one pass over the samples. */
 export function fillBeamMap(map: BeamMap, slice: Slice, s: SectorSettings, k: LookStrengths = LOOK): void {
