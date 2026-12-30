@@ -53,6 +53,8 @@ test('users do not see any motion or control for it until R2', async ({ page }) 
     const drawn = () => c.width > 0 && c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v) => v > 0);
     while (!drawn()) await new Promise((r) => setTimeout(r, 50));
   });
+  // the scan look replaces the plain image when its first picture is ready
+  await expect(page.locator('#view-main .look-canvas')).toBeVisible();
   await page.waitForTimeout(500);
   const before = await main.screenshot();
   await page.waitForTimeout(700);
