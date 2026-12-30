@@ -1,8 +1,8 @@
 # FUSIC Heart reference
 
 For checking by the app's first user, at any time, and by a FUSIC-accredited
-mentor once the pathology cases are built. Until then they follow the suggested
-answers below. Sections 1 to 3 and the open questions take about ten
+mentor once the pathology cases are built. Until then the cases follow the
+suggested answers to the open questions. Sections 1 to 3 and the open questions take about ten
 minutes. Section 4 is for the developers.
 
 EchoView is an educational aid, not for clinical use. It is **not affiliated
