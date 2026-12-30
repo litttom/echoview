@@ -1,17 +1,21 @@
 import type { Slice } from '../slice/geometry';
 import type { EchoLayout } from '../slice/image';
 import { BEAMS, createBeamMap, fillBeamMap, SAMPLES, type BeamMap } from './beam-map';
+import type { HeartState } from '../core';
 import { acrossShader, alongShader, echoShader, NOISE_RANGE, NOISE_SIDE, screenShader, vertexShader } from './shaders';
+import { SHIFT_BEAMS, SHIFT_SAMPLES, tissueMaps, type TissueMap } from './tissue-map';
 
 /**
  * Draws the ultrasound look of a slice on a WebGL 2 canvas (plan v2, step
- * R3). Runs in `look.worker.ts`, or on the page where a worker cannot draw;
+ * R3), its grain moving with the heart (R4). Runs in `look.worker.ts`, or on the page where a worker cannot draw;
  * no DOM here.
  */
 
 /** One picture. `slice` is left out while it is the one drawn before. */
 export interface LookRequest {
   readonly slice?: Slice;
+  /** The heart's state in `slice`, sent with it; the rest heart when left out. */
+  readonly state?: HeartState;
   readonly layout: EchoLayout;
   readonly colour: boolean;
   /** Device pixels per CSS pixel, and the canvas size in device pixels. */
@@ -54,7 +58,7 @@ function noiseBytes(): Uint8Array<ArrayBuffer> {
 
 interface Gpu {
   /** Echoes of a new slice, blurred along the beams. */
-  echoes(map: BeamMap, slice: Slice, layout: EchoLayout): void;
+  echoes(map: BeamMap, slice: Slice, layout: EchoLayout, shift: TissueMap | undefined): void;
   /** Their image, one pixel per sample and beam. */
   image(layout: EchoLayout, colour: boolean): void;
   screen(layout: EchoLayout, scale: number): void;
@@ -105,7 +109,7 @@ function setUp(gl: WebGL2RenderingContext): Gpu | null {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
     return fb;
   };
-  const UNIT = { echo: 0, tint: 1, noise: 2, raw: 3, along: 4, image: 5 };
+  const UNIT = { echo: 0, tint: 1, noise: 2, raw: 3, along: 4, image: 5, shift: 6 };
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   texture(UNIT.echo, gl.TEXTURE_2D, gl.NEAREST, gl.CLAMP_TO_EDGE);
   gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RG8, SAMPLES, BEAMS);
@@ -113,6 +117,11 @@ function setUp(gl: WebGL2RenderingContext): Gpu | null {
   gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, SAMPLES, BEAMS);
   texture(UNIT.noise, gl.TEXTURE_3D, gl.NEAREST, gl.REPEAT);
   gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, NOISE_SIDE, NOISE_SIDE, NOISE_SIDE, 0, gl.RGBA, gl.UNSIGNED_BYTE, noiseBytes());
+  texture(UNIT.shift, gl.TEXTURE_2D, gl.LINEAR, gl.CLAMP_TO_EDGE);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, SHIFT_SAMPLES, SHIFT_BEAMS);
+  const still: TissueMap = new Float32Array(4 * SHIFT_SAMPLES * SHIFT_BEAMS);
+  /** What the shift texture holds. */
+  let shifted: TissueMap | undefined;
   const rawTarget = target(UNIT.raw, gl.RGBA16F);
   if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return null;
   const alongTarget = target(UNIT.along, gl.RGBA16F);
@@ -125,6 +134,7 @@ function setUp(gl: WebGL2RenderingContext): Gpu | null {
   };
   sampler(echo, 'uEcho', UNIT.echo);
   sampler(echo, 'uNoise', UNIT.noise);
+  sampler(echo, 'uShift', UNIT.shift);
   sampler(along, 'uField', UNIT.raw);
   sampler(across, 'uField', UNIT.along);
   sampler(across, 'uTint', UNIT.tint);
@@ -152,7 +162,12 @@ function setUp(gl: WebGL2RenderingContext): Gpu | null {
   };
 
   return {
-    echoes(map, { plane }, layout) {
+    echoes(map, { plane }, layout, shift = still) {
+      if (shift !== shifted) {
+        shifted = shift;
+        gl.activeTexture(gl.TEXTURE0 + UNIT.shift);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SHIFT_SAMPLES, SHIFT_BEAMS, gl.RGBA, gl.FLOAT, shift);
+      }
       upload(UNIT.echo, gl.RG, map.echo);
       upload(UNIT.tint, gl.RGBA, new Uint8Array(map.tint.buffer));
       pass(echo, rawTarget, layout);
@@ -182,6 +197,8 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas, chan
   let gpu = gl && setUp(gl);
   let map: BeamMap | undefined;
   let slice: Slice | undefined;
+  let state: HeartState | undefined;
+  const shifts = tissueMaps();
   /** What the beam image holds. */
   let drawn: { slice: Slice; angleDeg: number; depthMm: number; colour: boolean } | undefined;
 
@@ -198,7 +215,7 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas, chan
 
   return {
     draw(q) {
-      slice = q.slice ?? slice;
+      if (q.slice) ({ slice, state } = q);
       if (!gl || !gpu || gl.isContextLost() || !slice) return false;
       if (canvas.width !== q.width || canvas.height !== q.height) {
         canvas.width = q.width;
@@ -208,7 +225,7 @@ export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas, chan
       const moved = drawn?.slice !== slice || drawn.angleDeg !== angleDeg || drawn.depthMm !== depthMm;
       if (moved) {
         fillBeamMap((map ??= createBeamMap()), slice, q.layout.sector);
-        gpu.echoes(map, slice, q.layout);
+        gpu.echoes(map, slice, q.layout, shifts(slice.plane, q.layout.sector, state));
       }
       if (moved || drawn?.colour !== q.colour) gpu.image(q.layout, q.colour);
       gpu.screen(q.layout, q.scale);

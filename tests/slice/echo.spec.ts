@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { rotatePose, tiltPose, type ProbePose } from '../../src/core';
 import { DEMO_POSE } from '../../src/scene/pose';
 import { viewPreset, type ViewId } from '../../src/views';
+import { timeLook } from '../look/page-work';
 
 /**
  * Step B3 (echo image renderer) in the browser at 390x844: the echo canvas
@@ -177,6 +178,7 @@ const quantile = (xs: readonly number[], p: number): number => {
 };
 
 test('echo image in the main view stays within the frame budget under 4x CPU throttle, scene in the inset', async ({ page }, info) => {
+  await timeLook(page);
   const errors = await open(page);
   await showPose(page, DEMO_POSE);
   const lookShown = () => page.evaluate(() => (window as unknown as { __echoview: Hook }).__echoview.echo.state().look);
@@ -202,6 +204,9 @@ test('echo image in the main view stays within the frame budget under 4x CPU thr
       frame(i);
       await next();
     }
+    // what the page does when the scan look's worker answers belongs to the frame it falls in
+    const lookMs = (): number => window.__lookWork.splice(0).reduce((a, b) => a + b, 0);
+    lookMs();
     const slices0 = app.echo.state().slices;
     const cpuMs: number[] = [];
     const rasterMs: number[] = [];
@@ -211,7 +216,7 @@ test('echo image in the main view stays within the frame budget under 4x CPU thr
       await next();
       const t0 = performance.now();
       frame(i);
-      cpuMs.push(performance.now() - t0);
+      cpuMs.push(performance.now() - t0 + lookMs());
       const s = app.scene.stats();
       maxCalls = Math.max(maxCalls, s?.drawCalls ?? 0);
       maxTriangles = Math.max(maxTriangles, s?.triangles ?? 0);
@@ -228,7 +233,7 @@ test('echo image in the main view stays within the frame budget under 4x CPU thr
       const t0 = performance.now();
       app.echo.setPose(poses[i]!);
       app.echo.renderNow();
-      echoMs.push(performance.now() - t0);
+      echoMs.push(performance.now() - t0 + lookMs());
     }
     await new Promise((r) => setTimeout(r, 200));
     const echoLongTasks = longTasks.splice(0);
