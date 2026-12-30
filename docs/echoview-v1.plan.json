@@ -1560,10 +1560,12 @@
       "notes": [
         "No version pin (user, 2026-12-30): main is the site. Delete the preview branch (its commit is in main) and drop /preview/ from pages.yml, or let it redirect.",
         "Skip site rebuilds for docs-only pushes.",
-        "The summary comes from CHANGELOG.md."
+        "The summary comes from CHANGELOG.md.",
+        "The site is one link now; /preview/ redirects to it (81625e8, checked at 390x844)."
       ],
-      "status": "active",
-      "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9"]
+      "status": "blocked",
+      "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9"],
+      "blocked_by": ["You send your sister the link and the notes"]
     },
     "C0": {
       "title": "Shared contracts (frame, probe pose, planes)",
@@ -2025,9 +2027,9 @@
   },
   "views": "docs/echoview-v1.views/views.json",
   "artifact_url": "https://claude.ai/artifact/ECQzWefPsn9FzmjdcXugtT",
-  "updated": "2026-12-30 22:59",
+  "updated": "2026-12-30 23:01",
   "hours": {
-    "updated": "2026-12-30 22:56",
+    "updated": "2026-12-30 23:01",
     "days": {
       "2026-12-15": {
         "core": {"active": 0.89, "background": 0.37},
