@@ -77,8 +77,8 @@ export const inspirationAt = (breathing: number): number => (1 - Math.cos(2 * Ma
 export interface TissueMotion {
   /** Whether anything moves at all in this state. */
   readonly moves: boolean;
-  /** Where the tissue at `p` in the rest heart is in this state (patient mm). Points that stay come back as given. */
-  toMoved(p: Vec3): Vec3;
+  /** Where the tissue at `p` in the rest heart is in this state (patient mm). Points that stay come back as given. `known`: kept by the caller for this `p` (`RestPoint`). */
+  toMoved(p: Vec3, known?: RestPoint): Vec3;
   /** The rest tissue that is at `q` in this state: the inverse of `toMoved`. */
   toRest(q: Vec3): Vec3;
 }
@@ -227,7 +227,9 @@ function rvMotion(size: number, inward: number, travel: number): Step {
       d <= free ? d * k
       : d <= free + wall ? free * k + (d - free) * thick
       : d + shift * (1 - smoothstep(0, Math.max(24, 2.2 * shift), d - free - wall));
-    const g = smoothstep(0, RV_SLIDE_FULL, d) * (1 - smoothstep(rvSlideEnd(t) - RV_SLIDE_OUT, rvSlideEnd(t), d));
+    const end = rvSlideEnd(t);
+    if (d <= 0 || d >= end) return [t, dTo];
+    const g = smoothstep(0, RV_SLIDE_FULL, d) * (1 - smoothstep(end - RV_SLIDE_OUT, end, d));
     return [t + travel * rvSlide(t) * g * rvBeside(th), dTo];
   };
   /** Chart coordinates: t, distance outside the LV, direction. */
@@ -297,6 +299,20 @@ const IVC_FROM: readonly [number, number] = [18, 32];
 /** The liver round it gives way this far out, mm. */
 const IVC_REACH_MM = 16;
 
+/** A point beside the IVC: the nearest point of the centreline, the distance to it, and the share of the change there. */
+interface Beside {
+  readonly c: Vec3;
+  readonly r: number;
+  readonly share: number;
+}
+/**
+ * What does not change from state to state about a point of the rest heart.
+ * Whoever moves the same vertices again and again keeps one for each.
+ */
+export interface RestPoint {
+  beside?: Beside;
+}
+
 /** The IVC: `width` = its inner diameter, 1 = as at rest. */
 function ivcMotion(width: number): Motion {
   const lumen = IVC_RADIUS - IVC_WALL_MM;
@@ -305,8 +321,7 @@ function ivcMotion(width: number): Motion {
   const lo = [0, 1, 2].map((k) => Math.min(...IVC_LINE.map((p) => p[k]!)) - IVC_RADIUS - reach);
   const hi = [0, 1, 2].map((k) => Math.max(...IVC_LINE.map((p) => p[k]!)) + IVC_RADIUS + reach);
   const away = (p: Vec3): boolean => p.some((x, k) => x < lo[k]! || x > hi[k]!);
-  /** The nearest point of the centreline, the distance to it, and the share of the change there. */
-  const nearest = (p: Vec3) => {
+  const nearest = (p: Vec3): Beside => {
     let seg = 0;
     let at = 0;
     let least = Infinity;
@@ -342,13 +357,15 @@ function ivcMotion(width: number): Motion {
     }
     return (a + b) / 2;
   };
-  const along = (p: Vec3, by: (r: number, share: number) => number): Vec3 => {
+  const along = (p: Vec3, by: (r: number, share: number) => number, known?: RestPoint): Vec3 => {
     if (away(p)) return p;
-    const { c, r, share } = nearest(p);
+    const at = known?.beside ?? nearest(p);
+    if (known) known.beside = at;
+    const { c, r, share } = at;
     if (share === 0 || r === 0 || r >= IVC_RADIUS + reach) return p;
     return add(c, scale(sub(p, c), by(r, share) / r));
   };
-  return { toMoved: (p) => along(p, to), toRest: (q) => along(q, from) };
+  return { toMoved: (p, known) => along(p, to, known), toRest: (q) => along(q, from) };
 }
 
 /** The motion from the rest heart to `state`. */
@@ -383,8 +400,8 @@ export function tissueMotion(state: HeartState): TissueMotion {
   };
   return {
     moves: true,
-    toMoved(p) {
-      const q = vein ? vein.toMoved(p) : p;
+    toMoved(p, known) {
+      const q = vein ? vein.toMoved(p, known) : p;
       return right || left ? beatTo(q) : q;
     },
     toRest(q) {

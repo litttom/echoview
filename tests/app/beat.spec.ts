@@ -64,7 +64,8 @@ test.describe('for most people', () => {
     expect(await page.evaluate(() => '__echoview' in window)).toBe(false);
     for (const at of ['#view-main', '#view-inset']) {
       const shots = new Set<string>();
-      await expect.poll(async () => shots.add((await page.locator(at).screenshot()).toString('base64')).size, at).toBeGreaterThan(3);
+      // the CI runner draws 3D in software: a screenshot there takes more than a second
+      await expect.poll(async () => shots.add((await page.locator(at).screenshot()).toString('base64')).size, { message: at, timeout: 30_000 }).toBeGreaterThan(3);
     }
   });
 

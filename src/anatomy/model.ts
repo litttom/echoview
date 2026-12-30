@@ -11,7 +11,7 @@
 import { changedConditions, conditionsKey, isRest, type Clock, type ConditionPath, type Conditions, type HeartState, type Part, type PartMesh, type Vec3 } from '../core';
 import { beatingParts } from './beating-parts';
 import { buildHeartModel } from './heart';
-import { tissueMotion, type TissueMotion } from './motion';
+import { tissueMotion, type RestPoint, type TissueMotion } from './motion';
 
 /**
  * A part with a mesh of its own in some states. With a new id it exists only
@@ -82,13 +82,13 @@ export interface HeartModelOptions {
   readonly cacheBytes?: number;
 }
 
-function moveMesh(mesh: PartMesh, motion: TissueMotion): PartMesh {
+function moveMesh(mesh: PartMesh, motion: TissueMotion, known?: RestPoint[]): PartMesh {
   const p = mesh.positions;
   const out = new Float32Array(p.length);
   let moved = false;
   for (let i = 0; i < p.length; i += 3) {
     const a: Vec3 = [p[i]!, p[i + 1]!, p[i + 2]!];
-    const b = motion.toMoved(a);
+    const b = motion.toMoved(a, known && (known[i / 3] ??= {}));
     out.set(b, i);
     moved ||= Math.abs(b[0] - a[0]) > MOVED_MM || Math.abs(b[1] - a[1]) > MOVED_MM || Math.abs(b[2] - a[2]) > MOVED_MM;
   }
@@ -99,6 +99,7 @@ export function createHeartModel(rest: readonly Part[] = buildHeartModel(), opti
   const stateParts = options.stateParts ?? [...beatingParts(rest), ...STATE_PARTS];
   const limit = options.cacheBytes ?? MESH_CACHE_BYTES;
   const restIds = new Set(rest.map((p) => p.id));
+  const restMeshes = new Map(rest.map((p) => [p.id, p.mesh]));
   for (const s of stateParts) if (!restIds.has(s.paintAfter)) throw new Error(`state part ${s.id} is painted after ${s.paintAfter}, which the model does not have`);
 
   // least recently used first (a Map keeps insertion order)
@@ -124,9 +125,18 @@ export function createHeartModel(rest: readonly Part[] = buildHeartModel(), opti
   const key = (id: string, state: HeartState, follows: readonly Clock[]): string =>
     `${id}|${conditionsKey(state.conditions)}|${follows.includes('cardiac') ? state.cardiac : ''}|${follows.includes('breathing') ? state.breathing : ''}`;
 
+  // the parts that breathe are moved for every phase of every beat
+  const known = new Map<string, RestPoint[]>();
+  const knownOf = (id: string): RestPoint[] => {
+    let k = known.get(id);
+    if (!k) known.set(id, (k = []));
+    return k;
+  };
+  const isRestMesh = (id: string, mesh: PartMesh): boolean => restMeshes.get(id) === mesh;
+
   const moved = (id: string, mesh: PartMesh, state: HeartState, follows: readonly Clock[], motion: (follows: readonly Clock[]) => TissueMotion): PartMesh =>
     cached(key(id, state, follows), () => {
-      const m = moveMesh(mesh, motion(follows));
+      const m = moveMesh(mesh, motion(follows), follows.includes('breathing') && isRestMesh(id, mesh) ? knownOf(id) : undefined);
       return { mesh: m, bytes: m === mesh ? 0 : size(m.positions) };
     });
 

@@ -23,6 +23,9 @@ export interface HeartSourceOptions {
   readonly local?: () => PartsAt;
 }
 
+/** Without a worker: how long to go on answering before the page gets its turn, ms. */
+const TURN_MS = 8;
+
 export function createHeartSource({ rest, local = () => createHeartModel(rest).parts }: HeartSourceOptions = {}): HeartSource {
   let seq = 0;
   const open = new Map<number, { req: WorkerRequest; done: (r: WorkerReply) => void }>();
@@ -34,16 +37,33 @@ export function createHeartSource({ rest, local = () => createHeartModel(rest).p
     open.delete(r.seq);
     o?.done(r);
   };
+  // a timer of its own for each request would cost more waiting (browsers make it 4 ms) than most answers take
+  const queue: WorkerRequest[] = [];
+  let turn = false;
+  const work = (): void => {
+    const until = performance.now() + TURN_MS;
+    try {
+      do {
+        const req = queue.shift()!;
+        let r: WorkerReply;
+        try {
+          r = (answer ??= answerer(local()))(req);
+        } catch (e) {
+          r = { seq: req.seq, error: e instanceof Error ? e.message : String(e) };
+        }
+        settle(r);
+      } while (queue.length > 0 && performance.now() < until);
+    } finally {
+      // even if a listener throws, the others get their answers
+      turn = queue.length > 0;
+      if (turn) setTimeout(work, 0);
+    }
+  };
   const here = (req: WorkerRequest): void => {
-    setTimeout(() => {
-      let r: WorkerReply;
-      try {
-        r = (answer ??= answerer(local()))(req);
-      } catch (e) {
-        r = { seq: req.seq, error: e instanceof Error ? e.message : String(e) };
-      }
-      settle(r);
-    }, 0);
+    queue.push(req);
+    if (turn) return;
+    turn = true;
+    setTimeout(work, 0);
   };
 
   if (typeof Worker !== 'undefined') {

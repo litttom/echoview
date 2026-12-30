@@ -43,9 +43,9 @@ export interface Slicer {
  * one and grows with each answer, so a moving probe's next pose has little to
  * wait behind.
  */
-const AHEAD = 4;
+const AHEAD = 6;
 /** The same for phases of a later beat: they take the builder next to no time, so the waiting would be most of it. */
-const AHEAD_LIKE = 16;
+const AHEAD_LIKE = 24;
 
 interface Job {
   readonly seq: number;
