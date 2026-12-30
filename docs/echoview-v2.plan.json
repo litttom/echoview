@@ -48,6 +48,15 @@
             "agent": "ae2cf078983ad17b7",
             "blocking_open": 2,
             "report": "/private/tmp/claude-501/s/367610798946/scratchpad/arch/v2-AR1/a1.json"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-30 22:16",
+            "verdict": "sound",
+            "summary": "The plan now makes on purpose the decisions it had left to the steps: the heart state has two clocks, one builder feeds both the echo view and the 3D scene, the rest-to-moved mapping is part of the contract, and the control model is the single owner of the probe pose with a stated meaning for the sliders off-preset. The advisory points were taken up too: view-found is judged on the slice, R3 picks its method after a spike, she sees mock-ups at G1, effusions no longer wait for motion, and the release boundary is written down. The design stays simple where simple is right: a static site, pathol…",
+            "agent": "ae2cf078983ad17b7",
+            "blocking_open": 0,
+            "report": "/private/tmp/claude-501/s/367610798946/scratchpad/arch/v2-AR1/a2.json"
           }
         ],
         "concerns": [
@@ -55,81 +64,88 @@
             "id": "C1",
             "severity": "blocking",
             "topic": "K1 contract narrower than its consumers",
-            "concern": "K1 is described and proved as 'state into src/anatomy and the slicer, LV contracting through the worker as a cached loop'. Four things downstream need more from that contract and none is in K1's text or its done-when. (a) The model is built twice today: once in the worker (src/slice/slice.worker.ts) and once on the main thread for the 3D scene (src/scene/view.ts:103), plus again for presets and q…",
-            "why": "K1 is the one step everything else builds on and it is deliberately frozen by tests. If it is frozen as slicer-only, R2 (3D), R3 (speckle) and P2 (IVC collapse) each discover the gap separately, mid-lane, on the critical path, and reopen a contract other lanes are already coding against. This is likely, not speculative: all four needs are stated in the plan's own step descriptions.",
-            "suggest": "Widen K1's text and done-when, not its size. State: phase is two clocks (cardiac, respiratory) or explicitly how IVC variation is driven and what the loop length is. One owner builds per-phase meshes (the worker, cached per state and reused across poses, with static parts such as chest, lungs, liver and sternum built and sliced once) and the scene gets its phases from the same source (transferred…",
-            "plain": "The step that defines how the heart beats is only being designed and tested for the flat echo picture. The 3D heart, the realistic texture and the breathing-related vein movement all need things from it that are not written down, so they are likely to force rework of the foundation while other work is already built on top of it.",
-            "status": "open",
+            "concern": "K1's contract and proof covered only the slicer and one cardiac loop, while the 3D scene, R3's tissue-tied speckle, the IVC's breathing and the presets all depended on it.",
+            "why": "Each lane would have reopened a frozen contract mid-build on the critical path.",
+            "suggest": "Widen K1's text and done-when.",
+            "plain": "The step that defines how the heart beats was only designed for the flat echo picture; the 3D heart, realistic texture and breathing movement would have forced rework of the foundation.",
+            "status": "resolved",
             "answer": "fixed",
             "answered_round": 1,
-            "reply": "K1 widened (text, done-when, area) and decisions 1-3 in section 4: two clocks, worker as the one mesh builder feeding the scene, rest-to-moved mapping, presets/landmarks/quiz pinned to normal end-diastole, memory ceiling and moving-probe phase count budgeted, 3D playback benchmarked. Shell state split out as K2."
+            "reply": "K1 widened (text, done-when, area) and decisions 1-3 in section 4: two clocks, worker as the one mesh builder feeding the scene, rest-to-moved mapping, presets/landmarks/quiz pinned to normal end-diastole, memory ceiling and moving-probe phase count budgeted, 3D playback benchmarked. Shell state split out as K2.",
+            "note": "Section 4 decisions 1 to 3 cover all four points (two clocks, worker as the one mesh builder with the scene fed from it, rest-to-moved mapping, presets/landmarks/v1 quiz pinned to normal end-diastole). K1's text, area (now includes src/scene) and done-when include 3D playback, loop build time, a memory ceiling and the moving-probe phase count in the throttled benchmark. One thing for K1 to state …"
           },
           {
             "id": "C2",
             "severity": "blocking",
             "topic": "Who owns the probe pose (H1)",
-            "concern": "Today the pose has one owner: ProbeControlModel (src/controls/model.ts). Its state is (window, home preset, rotation, tilt, rock) and the pose is derived from it; the position is always a preset's position, and tilt and rock are measured from that home preset's plane. H1 adds dragging the probe to any point on the skin and free rotate/tilt handles in 3D, and promises 'sliders move the probe as no…",
-            "why": "Left to the step, the cheap implementation is a second pose held in the scene with best-effort sync back to the sliders: two sources of truth, the exact class of bug the done-when forbids, and the nearest-view readout, View row selection (ON_VIEW is 0.5 degrees / 1 mm), v1 quiz and P4's 'find the view' all read that pose. P4 is built on whatever H1 leaves.",
-            "suggest": "Record the decision in section 4 before H1 starts: the control model stays the single owner, and its state gains a free skin position (for example position on the skin plus beam/marker, with the sliders redefined as readouts and increments relative to the current pose or to the nearest preset, re-homing as the probe moves). The 3D gestures call the model's setters; the scene never holds a pose of…",
-            "plain": "Dragging the probe by hand and moving it with the sliders are two ways to set the same thing, and the plan does not say which one is in charge. Without that decision the sliders and the probe on screen will drift apart, and the new case quiz is built on top of it.",
-            "status": "open",
+            "concern": "H1 added a second way to set the pose without saying who owns it, and the control state could not express a probe that had slid on the skin.",
+            "why": "Two sources of truth under the readout, View row, v1 quiz and P4.",
+            "suggest": "Record the owner and the sliders' meaning off-preset before H1 starts.",
+            "plain": "Dragging the probe and moving it with sliders set the same thing, and the plan did not say which was in charge, so they would have drifted apart.",
+            "status": "resolved",
             "answer": "fixed",
             "answered_round": 1,
-            "reply": "Decision 4 in section 4 and H1's text: ProbeControlModel stays the only owner, gains a free skin position, sliders act on the current pose with readouts from the nearest view, skin constraint in the model."
+            "reply": "Decision 4 in section 4 and H1's text: ProbeControlModel stays the only owner, gains a free skin position, sliders act on the current pose with readouts from the nearest view, skin constraint in the model.",
+            "note": "Decision 4: the control model owns the pose, gains a free skin position, sliders act on the current pose with readouts from the nearest view, skin constraint in the model, no pose in the scene. H1 refers to it and its done-when covers slider moves obeying the skin. H1 now follows K2, which is the right order."
           },
           {
             "id": "C3",
             "severity": "advisory",
             "topic": "How 'view found' is judged in the case quiz",
-            "concern": "P4 has the user find requested views with the probe, but the plan does not say what counts as found. The only existing measure is pose distance to a preset (src/controls/nearest.ts, src/app/linking.ts), with an 'on view' threshold of 0.5 degrees and 1 mm that is unreachable by touch, and the presets are computed from the normal model. In a dilated or displaced heart the best view is not at the no…",
-            "why": "Either the quiz rejects clinically good views, or a loose angular tolerance accepts views that do not show the finding. It also contradicts the plan's own principle that the state is ground truth.",
-            "suggest": "Judge a view by what its slice shows, using the existing coverage machinery (src/views/coverage.ts: required structures visible in the sector, on the state's own slice), with the pose distance only as a hint. Put the criterion in P4's done-when and let P1 list the structures each FUSIC view must show.",
-            "status": "open"
+            "concern": "P4 did not say what counts as a found view; pose distance to a normal preset was the only existing measure.",
+            "why": "Good views rejected or wrong ones accepted in abnormal hearts.",
+            "suggest": "Judge by what the slice shows.",
+            "status": "resolved",
+            "note": "P4 now judges the slice of that heart against the structures P1 lists per view."
           },
           {
             "id": "C4",
             "severity": "advisory",
             "topic": "R3 rendering method not chosen",
-            "concern": "The echo image is Canvas 2D solid fills plus one multiplied speckle tile (src/slice/paint.ts), chosen in v1 for software-raster cost. R3 lists per-pixel effects (depth- and lateral-dependent blur, angle-dependent brightness and drop-out, shadowing, tissue-attached speckle) that this painter cannot do, at up to 2x device pixels, every frame of a playing loop, under the 33 ms budget at 4x throttle.…",
-            "why": "The step will either bolt per-pixel CPU work onto the 2D canvas and miss the budget, or switch to a shader late and find picking, labels, highlight and the quiz's tap mapping (which all read the same slice and layout) need re-proving.",
-            "suggest": "Say in section 4 that R3 chooses the method against a stated requirement, as v1 decision 3 did for B3: S1 slices stay the truth for picking, labels and quiz checks; the look is a pure presentation layer over them (a fragment shader on a second small WebGL canvas is the likely answer); a short spike on one preset under throttle comes first. Keep the plain look as the fallback when the context is l…",
-            "status": "open"
+            "concern": "R3's per-pixel effects do not fit the v1 Canvas 2D painter and the plan carried v1's method over.",
+            "why": "Budget miss or a late switch of method.",
+            "suggest": "Let R3 choose against a stated requirement after a spike.",
+            "status": "resolved",
+            "note": "Decision 5, and section 4 now excepts the painting method from v1's carried-over decisions."
           },
           {
             "id": "C5",
             "severity": "advisory",
             "topic": "Realism is judged only at the end",
-            "concern": "'Could the echo images look more realistic?' is one sentence, and the plan turns it into K1 plus the whole of lane A (joined anatomy, beating heart, ultrasound look). That reading is reasonable, but she first sees any of it at G2, after M1. G1 only confirms the pathology list.",
-            "why": "If what she finds unrealistic is something else (for example the stylised chamber shapes, or the lack of motion alone), a large part of lane A is spent before anyone finds out.",
-            "suggest": "Add to G1 two or three still mock-ups of the R3 look on views she knows (cheap to make offline from existing slices) and one question: what looks least like a real scan today. Let R1/R3 priorities follow her answer.",
-            "status": "open"
+            "concern": "She would first see the realism work at G2.",
+            "why": "Lane A could be spent on the wrong thing.",
+            "suggest": "Mock-ups and one question at G1.",
+            "status": "resolved",
+            "note": "E1 added; G1 shows the mock-ups and asks the question; R3 waits for G1."
           },
           {
             "id": "C6",
             "severity": "advisory",
             "topic": "Main is production; v1 not yet released",
-            "concern": "The Pages workflow publishes main at the site root on every push and /preview/ from the preview branch. v1's own AR2 is still active and D1 is not done, yet v2 lanes will merge into main. The plan's M1 ('on the preview URL') and D1 ('Release v2') assume a release boundary the pipeline does not have.",
-            "why": "Half-built v2 (changed anatomy before its presets are re-checked, a touch probe without the quiz) appears at the production address as each lane merges, and v1 as she reviewed it is never the released thing. With one known user the damage is small, but the gates stop meaning anything.",
-            "suggest": "Finish v1's AR2 and D1 first (tag it), then either integrate v2 on a long-lived branch that feeds preview and merge to main at D1, or keep merging to main behind a v2 switch that is off in production. Pick one and write it in section 4.",
-            "status": "open"
+            "concern": "Every push to main published at the production address while v1 was unreleased.",
+            "why": "Half-built v2 in production; gates without meaning.",
+            "suggest": "Release v1 first and choose a boundary.",
+            "status": "resolved",
+            "note": "Decision 6: v1's D1 pins production to the v1 tag, preview follows main, and no v2 code merges to main before that. This puts a pipeline change inside v1's D1; AR2 of v2 should check that production really is pinned."
           },
           {
             "id": "C7",
             "severity": "advisory",
             "topic": "Fluid findings wait for full motion",
-            "concern": "P2 depends on R2, so pericardial effusion and pleural fluid, which are visible in a still and are the one pathology she named, sit behind R1 and the whole normal cycle on the critical path. Only low preload (IVC collapse) and P3 truly need motion.",
-            "why": "The longest chain delays the most-asked-for item for no reason the goal gives, and P1/G1 finish early with nothing to feed.",
-            "suggest": "Let the effusion and pleural-fluid states depend on K1 and G1 only (static extra parts declared by the state), and keep low preload and P3 behind R2.",
-            "status": "open"
+            "concern": "Effusions, visible in a still, sat behind R1 and R2.",
+            "why": "The item she named was delayed for no reason.",
+            "suggest": "Effusions after K1 and G1 only.",
+            "status": "resolved",
+            "note": "P2 is now pericardial and pleural effusion on K1 and G1; low preload moved to P3 behind R2; the critical path was updated to match."
           },
           {
             "id": "C8",
             "severity": "advisory",
             "for": "user",
             "topic": "Who vouches for the pathology teaching",
-            "concern": "v1's correctness authority was the ASE guideline plus the first user's review. v2 teaches a doctor to recognise pathology and to answer yes / no / unable to assess, with pass criteria taken from our reading of the Intensive Care Society documents. The only clinical reviewer is the learner herself.",
-            "why": "A wrong sign or threshold here is not a cosmetic error: it is rehearsed by someone preparing for accreditation. A learner cannot be expected to catch it.",
-            "suggest": "Have someone FUSIC-accredited (her mentor or supervisor) read the one-page reference at G1 and try the cases at G2, or label the pathology cases clearly as not expert-reviewed.",
+            "concern": "v2 teaches a doctor to recognise pathology with pass criteria from our reading of the Intensive Care Society documents, and the only clinical reviewer is the learner herself.",
+            "why": "A wrong sign or threshold would be rehearsed by someone preparing for accreditation, and a learner cannot be expected to catch it.",
+            "suggest": "Have someone FUSIC-accredited read the one-page reference at G1 and try the cases at G2, or label the cases as not expert-reviewed.",
             "plain": "The new quiz teaches how to spot heart problems on a scan, but the only doctor checking it is the one still learning. If a sign is modelled wrongly she may practise the wrong thing; a quick look from an accredited colleague would catch that.",
             "status": "open",
             "options": [
@@ -146,10 +162,11 @@
                 "detail": "Proceed as in version 1, relying on the published documents and her review. Accepts the risk of an unnoticed teaching error."
               }
             ],
-            "recommended": "Ask a FUSIC mentor"
+            "recommended": "Ask a FUSIC mentor",
+            "note": "Recorded on the plan page as a question for the owner; not yet answered. It does not hold the plan, but the answer should be in before G1."
           }
         ],
-        "state": "open"
+        "state": "passed"
       },
       "decisions": [
         {
@@ -359,12 +376,12 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-30 22:14",
+  "updated": "2026-12-30 22:16",
   "hours": {
-    "updated": "2026-12-30 22:15",
+    "updated": "2026-12-30 22:16",
     "days": {
       "2026-12-30": {
-        "core": {"active": 0.07, "background": 0.03}
+        "core": {"active": 0.08, "background": 0.03}
       }
     }
   },
