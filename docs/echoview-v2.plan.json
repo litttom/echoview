@@ -423,6 +423,25 @@
             "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
             "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
             "tree": "unchanged"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-30 23:40",
+            "head": "177ae861294a",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "The files outside the step's area are each intended, needed and safe: CHANGELOG.md is the plain line decision 6 asks for; docs/echoview-v2.md records the method spike decision 5 asks for; looks.json and render.ts only add the live picture to the offline look study (they import from src, nothing in src imports them); playwright.config.ts only adds tests/look to the browser tests. No protected folder, slicer or slice worker is touched, and the branch merges cleanly with origin/main. Three of four earlier nits are fixed and one stays open; `npm run check` passes (513 tests). The browser tests, i…",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/076559588275/scratchpad/review/R3/r2.json",
+            "report_sha": "77a1ac7b1475dd1c",
+            "agent": "a4e60680d4cb7f92c",
+            "in_session": "558f39cb-a8fb-44e5-a71f-0491e15a93a5",
+            "head_time": "2026-12-30T23:38:48+01:00",
+            "branch": "claude/inspiring-jang-9bbaad",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
           }
         ],
         "findings": [
@@ -430,12 +449,12 @@
             "id": "R3-1",
             "severity": "Nit",
             "path": "src/look/layer.ts",
-            "line": 142,
-            "defect": "draw() returns true as soon as a picture has been asked for, although nothing has been drawn yet and the look canvas is still hidden. view.ts then paints with under=true, which leaves out the plain regions and the black sector.",
-            "failure": "On first load the sector is empty, with labels floating over nothing, until the worker script has loaded, its shaders have compiled and the first picture is back. If the worker script's download stalls without an error, it stays empty. The same gap, shorter, appears when Scan look is switched from Off to On after the probe moved, and after a failed slice.",
-            "requirement": "The plain image is the fallback when there is no look to show.",
-            "note": "Found by reading; the length of the gap was not measured. Possible fix: keep painting the plain image until the first picture arrives (element not hidden), then repaint through changed().",
-            "status": "new",
+            "line": 147,
+            "defect": "draw() returned true before any picture existed, so the plain regions were left out over a hidden look canvas.",
+            "failure": "Empty sector with floating labels until the first picture was back.",
+            "requirement": "The plain image is the fallback",
+            "note": "Checked by reading: draw() now returns !element.hidden, and done() unhides the canvas and calls changed(), which repaints without the plain regions. Off to On after a move, and a failed slice, go the same way because hide() hides the element. A new browser test holds the worker script back and expects the plain image.",
+            "status": "fixed",
             "answer": "fixed",
             "answered_round": 1,
             "reply": "Fixed in 8d5b4a5"
@@ -444,23 +463,23 @@
             "id": "R3-2",
             "severity": "Nit",
             "path": "src/slice/view.ts",
-            "line": 199,
-            "defect": "The top canvas (labels, highlight fill and white outline) is painted from the new slice at once, while the look canvas still shows the previous slice until its worker replies.",
-            "failure": "While the probe moves with a structure highlighted, the outline runs ahead of the image under it by at least one worker picture, more on a slow phone, so it briefly does not lie on the structure. It settles when the probe stops. The browser tests wait for state().look before comparing, so they do not cover this.",
-            "requirement": "The look works while the probe moves and moves no boundary.",
-            "note": "Transient, and taps use the newest slice throughout. Painting the overlay for the slice whose look is on screen would remove it; otherwise worth a line in the notes for R4, where the image never stops moving.",
-            "status": "new"
+            "line": 201,
+            "defect": "Labels, highlight and outline are painted from the new slice at once, while the look canvas still shows the previous slice until its worker replies.",
+            "failure": "While the probe moves with a structure highlighted, the outline runs ahead of the image under it by at least one worker picture. It settles when the probe stops.",
+            "requirement": "Works while the probe moves",
+            "note": "No answer from the author and the code is unchanged. Transient, and taps use the newest slice throughout. Worth a line in the notes for R4, where the image never stops moving.",
+            "status": "open"
           },
           {
             "id": "R3-3",
             "severity": "Nit",
             "path": "src/look/beam-map.ts",
             "line": 177,
-            "defect": "The comment says the model's most folded part stays far below 32 crossings per beam. It does not: crossings above 32 are dropped silently.",
-            "failure": "In a sweep of 252 poses (12 presets, rotation -90 to 90, tilt -20 to 20), the pulmonary valve reached 36 crossings on one beam at psax-av, rotation 60, tilt 20. The dropped crossings can leave a small wrong stretch on that single beam. No visible effect was found.",
-            "requirement": "The look moves no boundary.",
-            "note": "Raising the constant to 64 costs only a little memory.",
-            "status": "new",
+            "defect": "Crossings above 32 per beam were dropped silently, though the model reaches 36.",
+            "failure": "A small wrong stretch on a single beam.",
+            "requirement": "Moves no boundary",
+            "note": "MAX_CROSSINGS is now 96 and the comment states the 36 found. The per-beam counter is a byte, which still holds it.",
+            "status": "fixed",
             "answer": "fixed",
             "answered_round": 1,
             "reply": "Fixed in 8d5b4a5"
@@ -470,18 +489,18 @@
             "severity": "Nit",
             "path": "src/look/shaders.ts",
             "line": 103,
-            "defect": "`precision highp float` does not apply to samplers: sampler2D defaults to lowp in GLSL ES 3.00 fragment shaders. uField (lines 103 and 119) reads half-float textures without a highp declaration; only sampler3D is declared highp.",
-            "failure": "The specification lets a GPU return these signed, wide-range echoes at low precision, which would clip bright surfaces or band dark blood. Most phone GPUs treat lowp as 16-bit, so this is unlikely in practice, and desktop test runs would not show it.",
-            "requirement": "The look works on phones.",
-            "note": "Not observed. Adding `precision highp sampler2D;` to the shaders settles it.",
-            "status": "new",
+            "defect": "sampler2D had no highp declaration while reading half-float textures.",
+            "failure": "A GPU may return the echoes at low precision.",
+            "requirement": "Works on phones",
+            "note": "All four fragment shaders now declare `precision highp sampler2D`.",
+            "status": "fixed",
             "answer": "fixed",
             "answered_round": 1,
             "reply": "Fixed in 8d5b4a5"
           }
         ],
-        "state": "risk",
-        "head": "13459d129749",
+        "state": "passed",
+        "head": "177ae861294a",
         "risk": [
           {"rule": "diff_size", "text": "1569 lines changed, over the 800 a change may bring in unseen"},
           {
@@ -489,11 +508,10 @@
             "text": "changes files outside the step's area: CHANGELOG.md, docs/echoview-v2.md, docs/look-study/looks.json, docs/look-study/render.ts, playwright.config.ts"
           }
         ],
-        "before": {
-          "head": "177ae861294a8edda40707fd123afbfc3c6d27c7",
-          "dirty": [],
-          "top": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5"
-        }
+        "risk_reviewed": [
+          "1569 lines changed, over the 800 a change may bring in unseen",
+          "changes files outside the step's area: CHANGELOG.md, docs/echoview-v2.md, docs/look-study/looks.json, docs/look-study/render.ts, playwright.config.ts"
+        ]
       }
     },
     "H1": {
