@@ -271,7 +271,8 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
   open and she named it, so it is in. Written in our own words in
   `docs/fusic-reference.md`, one page she can check. It also lists
   the structures each view must show, which P4 uses. Track none.
-- **G1 Gate: she confirms the list and the look.** One page to read (the
+- **G1 Gate: a FUSIC mentor and she confirm the list; she judges the look.**
+  One page for both to read (the
   findings, signs and views) and E1's mock-ups, with one question: what looks
   least like a real scan today? Before anything is modelled.
 - **P2 Pericardial and pleural effusion.** Visible in a still, so it needs
@@ -296,7 +297,8 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
 
 - **M1 Join and preview.** Everything together on the preview URL: realistic
   look, motion, touch probe and cases, budgets re-measured. Track standard.
-- **G2 Gate: her review.** She uses the preview on her phone.
+- **G2 Gate: her review and the mentor's.** She uses the preview on her
+  phone; the mentor tries the pathology cases.
 - **F1 Fixes from her review.** Track standard.
 - **AR2 Architect review before it goes on the site.**
 - **D1 Put version 2 on the site.** Track quick.
@@ -332,7 +334,9 @@ phase and the painting method. From the architect review of this plan:
 
 ## 5. Decisions
 
-(Filled in from the plan page.)
+- **AR1·C8 who vouches for the pathology teaching (2026-12-30):** a
+  FUSIC-accredited mentor or supervisor reads the reference at G1 and tries
+  the cases at G2, beside the first user's own review.
 
 Wording (user, 2026-12-30): updating the GitHub Pages site is not called a
 release; that word is kept for an app store. "Release notes" is fine.

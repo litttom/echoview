@@ -7,7 +7,11 @@
     "core": {
       "label": "Coordination and integration",
       "color": 0,
-      "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9"]
+      "sessions": [
+        "local_cf50fa50-3622-4257-a251-e3c367daa9b9",
+        "local_1abaae7a-0f58-401e-b766-21ce42046696",
+        "local_5a5bd604-9cd9-43ec-9286-0b6b718ad34c"
+      ]
     },
     "real": {"label": "Realism", "color": 1},
     "probe": {"label": "Probe", "color": 2},
@@ -36,7 +40,7 @@
       "source": "Plan §3 Head",
       "kind": "arch",
       "phase": "plan",
-      "status": "blocked",
+      "status": "done",
       "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9"],
       "arch": {
         "rounds": [
@@ -194,10 +198,15 @@
           "other": true,
           "asked": "2026-12-30 22:14",
           "asked_by": "local_cf50fa50-3622-4257-a251-e3c367daa9b9",
-          "send_to": "local_cf50fa50-3622-4257-a251-e3c367daa9b9"
+          "send_to": "local_cf50fa50-3622-4257-a251-e3c367daa9b9",
+          "answer": {"choice": "Ask a FUSIC mentor", "by": "page", "on": "2026-12-30 22:26"}
         }
       ],
-      "blocked_by": ["Your decisions on this card"]
+      "notes": [
+        "Decisions answered on the page 2026-12-30; forwarded to local_cf50fa50-3622-4257-a251-e3c367daa9b9."
+      ],
+      "outcome": "Sound in round 2; a FUSIC mentor will check the pathology content",
+      "outcome_detail": "Round 1 sent the plan back on two design gaps (what the moving heart must provide, and who owns the probe position); both are closed and recorded in plan doc §4. The user chose to ask a FUSIC-accredited mentor to read the reference at G1 and try the cases at G2."
     },
     "K1": {
       "title": "Heart state and motion contract",
@@ -209,7 +218,9 @@
       "track": "full",
       "area": ["src/core/", "src/anatomy/", "src/slice/", "src/scene/", "tests/"],
       "views": ["motion-budget"],
-      "notes": ["Starts after version 1's D1: no version 2 code merges to main before that (plan §4, decision 6)."]
+      "notes": ["Starts after version 1's D1: no version 2 code merges to main before that (plan §4, decision 6)."],
+      "status": "blocked",
+      "blocked_by": ["Version 1 is final on the site (step D1 of version 1)"]
     },
     "R2": {
       "title": "Normal beating heart",
@@ -254,11 +265,11 @@
       "area": ["docs/"]
     },
     "G1": {
-      "title": "She confirms the list and the look",
+      "title": "Your sister and a FUSIC mentor confirm the list",
       "stream": "path",
       "deps": ["P1", "E1"],
-      "what": "Your sister reads one page (the findings, signs and views the quiz will teach) and looks at the image mock-ups: what looks least like a real scan?",
-      "done_when": "She has confirmed or corrected the list and said what matters most in the look.",
+      "what": "A FUSIC-accredited mentor and your sister read one page: the findings, signs and views the quiz will teach. Your sister also looks at the image mock-ups: what looks least like a real scan?",
+      "done_when": "The mentor and she have confirmed or corrected the list, and she has said what matters most in the look.",
       "source": "Plan §3 G1",
       "kind": "gate"
     },
@@ -306,11 +317,11 @@
       "views": ["motion-budget"]
     },
     "G2": {
-      "title": "Your sister's review",
+      "title": "Your sister's and the mentor's review",
       "stream": "core",
       "deps": ["M1"],
-      "what": "She uses the preview on her phone.",
-      "done_when": "Her findings are in the plan doc.",
+      "what": "Your sister uses the preview on her phone; the mentor tries the pathology cases.",
+      "done_when": "Their findings are in the plan doc.",
       "source": "Plan §3 G2",
       "kind": "gate"
     },
@@ -351,7 +362,9 @@
       "what": "Move the display state held in closures inside mountShell into one module, so motion, look, touch probe and cases plug in without tangling. No visible change.",
       "done_when": "All v1 tests pass unchanged; the shell reads and writes display state only through the module.",
       "source": "Plan §3 K2",
-      "notes": ["Starts after version 1's D1: no version 2 code merges to main before that (plan §4, decision 6)."]
+      "notes": ["Starts after version 1's D1: no version 2 code merges to main before that (plan §4, decision 6)."],
+      "status": "blocked",
+      "blocked_by": ["Version 1 is final on the site (step D1 of version 1)"]
     },
     "E1": {
       "title": "Study: what would look more real",
@@ -367,12 +380,12 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-30 22:16",
+  "updated": "2026-12-30 22:26",
   "hours": {
-    "updated": "2026-12-30 22:24",
+    "updated": "2026-12-30 22:26",
     "days": {
       "2026-12-30": {
-        "core": {"active": 0.1, "background": 0.03}
+        "core": {"active": 0.15, "background": 0.03}
       }
     }
   },
