@@ -8,18 +8,20 @@ import { MOTION_BUDGET as BUDGET } from '../../src/slice/budget';
  */
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 });
 
+interface Beat {
+  start(): void;
+  ready(): Promise<void>;
+  show(i: number): void;
+  figures(): { phases: number; echoFrames: number; sceneFrames: number; echoLoopMs: number; meshLoopMs: number; bytes: { echo: number; scene: number; builder: number } };
+}
 interface Hook {
   swap(): void;
   mainContent(): string;
   highlight(): string | null;
   controls: { setPreset(id: string): void };
-  beat: {
-    stop(): void;
-    ready(): Promise<void>;
-    show(i: number): void;
-    figures(): { phases: number; echoFrames: number; sceneFrames: number; echoLoopMs: number; meshLoopMs: number; bytes: { echo: number; scene: number; builder: number } };
-  };
-  echo: { renderNow(): void; pick(x: number, y: number): { partId: string } | undefined; state(): { frame: number | null; labelIds: string[]; regions: { partId: string; anchor: { x: number; y: number }; inSector: boolean }[] } };
+  beat: Beat;
+  beatWith(id: string): Beat;
+  echo: { settled(): Promise<void>; renderNow(): void; pick(x: number, y: number): { partId: string } | undefined; state(): { frame: number | null; labelIds: string[]; regions: { partId: string; anchor: { x: number; y: number }; inSector: boolean }[] } };
   scene: { renderNow(): void; pick(x: number, y: number): string | undefined; stats(): { drawCalls: number; triangles: number } | null; element: HTMLElement };
 }
 type W = { __echoview: Hook };
@@ -96,12 +98,16 @@ test('fluid keeps the motion, triangle and draw-call budgets under 4x CPU thrott
   await page.addInitScript(() => {
     delete (window as unknown as { Worker?: unknown }).Worker;
   });
+  // as K1 measures it (tests/scene/motion.spec.ts): the app has started, then the page is slowed and the loop built from nothing
+  const errors = await open(page, '?debug');
+  await page.evaluate(() => (window as unknown as W).__echoview.echo.settled());
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-  const errors = await open(page, '?debug&condition=pericardial-effusion-large');
-  await ready(page);
   const figures = await page.evaluate(async () => {
-    const app = (window as unknown as W).__echoview;
+    const hook = (window as unknown as W).__echoview;
+    const app = { ...hook, beat: hook.beatWith('pericardial-effusion-large') };
+    app.beat.start();
+    await app.beat.ready();
     const next = (): Promise<number> => new Promise((r) => requestAnimationFrame(r));
     const f = app.beat.figures();
     const frame: number[] = [];
