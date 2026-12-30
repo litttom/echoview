@@ -406,7 +406,8 @@
         ],
         "findings": [],
         "state": "passed",
-        "head": "729e1e17aef1"
+        "head": "729e1e17aef1",
+        "audit": {"on": "2026-12-30 22:57", "ok": true}
       },
       "outcome": "The shell's display state is one small module, src/app/display.ts; nothing changes on screen.",
       "outcome_detail": "Merged to main (abdea56; branch k2-display-state, 729e1e1). createDisplay() holds labels, colour, highlight, lit view, main view and quiz phase, with setters and onChange(state, before); echoOptions() and namedHighlight() derive what is painted. mountShell has one draw listener; input only calls setters. New state = a field, a setter and a line in draw. The probe pose stays in ProbeControlModel; view only says which button is lit. No existing test changed; 420 unit tests (15 new) and all 48 browser tests pass. Review: 1 round, no findings."
