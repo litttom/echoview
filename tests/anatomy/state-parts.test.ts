@@ -6,7 +6,7 @@ import { buildHeartModel, createHeartModel, tissueMotion, type StatePart } from 
 
 const rest = buildHeartModel();
 const leaflet = rest.find((p) => p.id === 'mitral-anterior-leaflet')!;
-const { mesh: _mesh, ...about } = leaflet;
+const about = { id: leaflet.id, label: leaflet.label, colour: leaflet.colour, kind: leaflet.kind, inside: 'lv-cavity' };
 const shifted = (dx: number) => ({ indices: leaflet.mesh.indices, positions: Float32Array.from(leaflet.mesh.positions, (v, i) => (i % 3 === 0 ? v + dx : v)) });
 const hinged: StatePart = { ...about, paintAfter: 'iv-septum', follows: ['cardiac'], presentIn: () => true, mesh: (s) => shifted(s.cardiac) };
 const at = (m: ReturnType<typeof createHeartModel>, cardiac: number) => m.parts(heartState({ cardiac })).find((p) => p.id === leaflet.id)!;
