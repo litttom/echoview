@@ -17,7 +17,7 @@ interface Hook {
 
 test('a new pose has its whole loop within the budget by the clock, while the heart plays', async ({ page }, info) => {
   await page.goto('./?debug');
-  await expect(page.locator('#view-main canvas')).toBeVisible();
+  await expect(page.locator('#view-main canvas[data-content="echo"]')).toBeVisible();
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   const runs = await page.evaluate(async (poses) => {

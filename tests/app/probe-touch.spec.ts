@@ -261,10 +261,11 @@ test('a slider cannot push the probe into the chest', async ({ page }) => {
 
 test('in the quiz the probe cannot be moved, and a failed image does not say to move it', async ({ page }) => {
   await page.evaluate(() => {
-    const post = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (this: Worker, m: { seq: number }) {
-      post.call(this, { ...m, plane: null });
-    };
+    // only slice requests are broken; the scan look's worker gets its messages as they are
+    const post = Worker.prototype.postMessage as (m: object, transfer: Transferable[]) => void;
+    Worker.prototype.postMessage = function (this: Worker, m: object, transfer: Transferable[] = []): void {
+      post.call(this, 'plane' in m ? { ...m, plane: null } : m, transfer);
+    } as typeof Worker.prototype.postMessage;
   });
   await openScene(page);
   await page.locator('#quiz-open').tap();
@@ -273,10 +274,12 @@ test('in the quiz the probe cannot be moved, and a failed image does not say to 
   const note = page.locator('#echo-failed');
   await expect(note).toBeVisible();
   await expect(note).toHaveText('This image could not be drawn.');
-  await expect(page.locator('#view-main canvas')).toBeHidden();
+  const image = page.locator('#view-main canvas[data-content="echo"]');
+  await expect(image).toBeHidden();
+  await expect(page.locator('#view-main .look-canvas')).toBeHidden();
   await page.locator('#quiz-exit').tap();
   await expect(note).toBeHidden();
-  await expect(page.locator('#view-main canvas')).toBeVisible();
+  await expect(image).toBeVisible();
 });
 
 test('sliding, turning and tilting by touch stay within 33 ms of main-thread work under 4x CPU throttle', async ({ page }) => {

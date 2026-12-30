@@ -24,7 +24,8 @@ interface Hook {
   swap(): void;
   mainContent(): string;
   beat: Beat;
-  echo: { settled(): Promise<void>; renderNow(): void; element: HTMLCanvasElement; state(): { frame: number | null; inWorker: boolean; failed: boolean; slices: number } };
+  echo: { settled(): Promise<void>; setOptions(o: { look: boolean }): void;
+    renderNow(): void; element: HTMLCanvasElement; state(): { frame: number | null; inWorker: boolean; failed: boolean; slices: number } };
   scene: { setPose(p: ProbePose): void; renderNow(): void; stats(): { drawCalls: number; triangles: number } | null; element: HTMLElement };
 }
 type W = { __echoview: Hook };
@@ -35,7 +36,7 @@ async function open(page: Page, query = '?debug'): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`./${query}`);
-  await expect(page.locator('#view-main canvas')).toBeVisible();
+  await expect(page.locator('#view-main canvas[data-content="echo"]')).toBeVisible();
   return errors;
 }
 const throttle = async (page: Page, rate: number): Promise<void> => {
@@ -46,12 +47,14 @@ const report = (name: string, figures: unknown): void => console.log(name, JSON.
 
 test('users do not see any motion or control for it until R2', async ({ page }) => {
   const errors = await open(page, '');
-  const main = page.locator('#view-main canvas');
+  const main = page.locator('#view-main canvas[data-content="echo"]');
   // the first image comes from the worker: wait until it is drawn, then let the layout settle
   await main.evaluate(async (c: HTMLCanvasElement) => {
     const drawn = () => c.width > 0 && c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v) => v > 0);
     while (!drawn()) await new Promise((r) => setTimeout(r, 50));
   });
+  // the scan look replaces the plain image when its first picture is ready
+  await expect(page.locator('#view-main .look-canvas')).toBeVisible();
   await page.waitForTimeout(500);
   const before = await main.screenshot();
   await page.waitForTimeout(700);
@@ -65,6 +68,7 @@ test('the left ventricle beats in the echo image and in 3D, and stopping gives t
   const errors = await open(page);
   const shots = await page.evaluate(async () => {
     const app = (window as unknown as W).__echoview;
+    app.echo.setOptions({ look: false }); // compared pixel by pixel: the plain image holds all of it on one canvas
     await app.echo.settled();
     app.echo.renderNow();
     app.scene.renderNow();
@@ -149,7 +153,14 @@ test('playback: each frame of both views fits the budget under 4x CPU throttle',
 
 test('building the loop at phone speed, and the memory it holds, fit the budget', async ({ page }, info) => {
   await page.addInitScript(() => {
-    delete (window as unknown as { Worker?: unknown }).Worker;
+    // only the builder's worker: the scan look keeps its own, as on a phone
+    const Real = window.Worker;
+    window.Worker = class extends Real {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        if (!String(url).includes('look.worker')) throw new Error('no worker for the builder');
+        super(url, options);
+      }
+    };
   });
   const errors = await open(page);
   await page.evaluate(() => (window as unknown as W).__echoview.echo.settled());
@@ -179,6 +190,7 @@ test('building the loop at phone speed, and the memory it holds, fit the budget'
   report('loop bench', figures);
   await info.attach('loop-bench.json', { body: JSON.stringify(figures, null, 2), contentType: 'application/json' });
   expect(first.inWorker).toBe(false);
+  await expect(page.locator('#view-main .look-canvas')).toBeVisible();
   expect(first.phases).toBe(BUDGET.phases);
   expect(first.echoFrames).toBe(BUDGET.phases);
   expect(first.sceneFrames).toBe(BUDGET.phases);

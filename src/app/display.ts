@@ -23,6 +23,8 @@ export interface DisplayState {
   readonly labels: boolean;
   /** The Color toggle. */
   readonly colour: boolean;
+  /** The Scan look toggle: the ultrasound look (`src/look`), or the plain image. */
+  readonly look: boolean;
   readonly highlight: Highlight | null;
   /** The preset the probe is on, or `null` when it is on none. */
   readonly view: ViewId | null;
@@ -36,6 +38,7 @@ export interface DisplayState {
 export const INITIAL_DISPLAY: DisplayState = Object.freeze({
   labels: true,
   colour: true,
+  look: true,
   highlight: null,
   view: null,
   main: 'echo',
@@ -51,6 +54,7 @@ export interface Display {
   state(): DisplayState;
   setLabels(on: boolean): void;
   setColour(on: boolean): void;
+  setLook(on: boolean): void;
   setHighlight(partId: string | null, named?: boolean): void;
   setView(id: ViewId | null): void;
   setMain(content: Content): void;
@@ -84,6 +88,7 @@ export function createDisplay(initial: DisplayState = INITIAL_DISPLAY): Display 
     state: () => state,
     setLabels: (labels) => set({ labels }),
     setColour: (colour) => set({ colour }),
+    setLook: (look) => set({ look }),
     setHighlight: (partId, named = true) => set({ highlight: partId === null ? null : { partId, named } }),
     setView: (view) => set({ view }),
     setMain: (main) => set({ main }),
@@ -112,6 +117,7 @@ export function echoOptions(s: DisplayState): Partial<PaintOptions> {
   return {
     labels: s.labels && !asking,
     colour: s.colour && !asking,
+    look: s.look,
     highlight: s.highlight?.partId ?? null,
     highlightLabel: s.highlight?.named ?? true,
     highlightColour: asking ? '#fff' : undefined,

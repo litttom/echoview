@@ -1,11 +1,13 @@
 /**
  * Plan v2, step E1: draws the look study's pictures in a browser page (see generate.mjs).
  * "Today" is the app's own painter. The mock-ups are drawn from the same slice, beam by beam,
- * roughly the way a scanner builds an image; written for looks, not speed. Changes nothing in src/.
+ * roughly the way a scanner builds an image; written for looks, not speed. "Live" is the look the app
+ * now draws (plan step R3, src/look). Changes nothing in src/.
  */
 import { buildHeartModel } from '../../src/anatomy';
 import { planeFromPose } from '../../src/core';
 import { sliceParts, type Slice } from '../../src/slice/geometry';
+import { createRenderer } from '../../src/look/renderer';
 import { echoDrawList, echoLayout, paintEcho, prepareItems, shadeOf, type EchoLayout, type Shade } from '../../src/slice';
 import { viewPreset } from '../../src/views';
 
@@ -312,6 +314,18 @@ function drawMock(g: CanvasRenderingContext2D, l: EchoLayout, dpr: number, slice
   g.putImageData(img, 0, 0);
 }
 
+/** The app's own look, drawn on the page instead of in its worker. */
+function drawLive(g: CanvasRenderingContext2D, l: EchoLayout, dpr: number, slice: Slice): void {
+  const c = document.createElement('canvas');
+  const { width, height } = g.canvas;
+  if (!createRenderer(c, () => {}).draw({ slice, layout: l, colour: false, scale: dpr, width, height })) throw new Error('no WebGL 2');
+  g.save();
+  g.resetTransform();
+  g.globalCompositeOperation = 'destination-over';
+  g.drawImage(c, 0, 0);
+  g.restore();
+}
+
 export interface Picture {
   readonly view: string;
   readonly look: string;
@@ -326,15 +340,16 @@ export function renderAll(width: number, dpr: number): Picture[] {
     const slice = sliceParts(parts, planeFromPose(viewPreset(view, parts).pose));
     const l = echoLayout({ width, height: Math.round(width * 0.72) });
     const items = prepareItems(echoDrawList(slice, l));
-    for (const look of ['today', 'a', 'b', 'c'] as const) {
+    for (const look of ['today', 'a', 'b', 'c', 'live'] as const) {
       const c = document.createElement('canvas');
       c.width = width * dpr;
       c.height = l.viewport.height * dpr;
       const g = c.getContext('2d')!;
       g.fillStyle = '#000';
       g.scale(dpr, dpr);
-      paintEcho(g, l, look === 'today' ? items : [], { labels: false, colour: false });
-      if (look !== 'today') drawMock(g, l, dpr, slice, LOOKS[look], view === 'a4c' ? 11 : 23);
+      paintEcho(g, l, look === 'today' ? items : [], { labels: false, colour: false }, [], look === 'live');
+      if (look === 'live') drawLive(g, l, dpr, slice);
+      else if (look !== 'today') drawMock(g, l, dpr, slice, LOOKS[look], view === 'a4c' ? 11 : 23);
       g.globalCompositeOperation = 'destination-over';
       g.fillStyle = '#000';
       g.fillRect(0, 0, width, l.viewport.height);
