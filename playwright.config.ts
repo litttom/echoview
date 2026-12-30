@@ -5,6 +5,8 @@ export default defineConfig({
   testDir: 'tests',
   testMatch: ['app/**/*.spec.ts', 'scene/**/*.spec.ts', 'controls/**/*.spec.ts', 'slice/**/*.spec.ts', 'look/**/*.spec.ts'],
   retries: 0,
+  // the throttled benchmarks draw 3D in software: ~200 frames at up to 160 ms each on the CI runner
+  timeout: 120_000,
   // one worker: the throttled benchmark (tests/scene/bench.spec.ts) must not share the CPU
   workers: 1,
   reporter: 'list',

@@ -3,6 +3,31 @@
  */
 import type { PartMesh, Vec3 } from '../core';
 
+/** Unit vertex normals, each the area-weighted mean of the triangles round the vertex. */
+export function vertexNormals(m: PartMesh): Float32Array {
+  const p = m.positions;
+  const ix = m.indices;
+  const n = new Float32Array(p.length);
+  for (let t = 0; t + 2 < ix.length; t += 3) {
+    const a = 3 * ix[t]!, b = 3 * ix[t + 1]!, c = 3 * ix[t + 2]!;
+    const e1x = p[b]! - p[a]!, e1y = p[b + 1]! - p[a + 1]!, e1z = p[b + 2]! - p[a + 2]!;
+    const e2x = p[c]! - p[a]!, e2y = p[c + 1]! - p[a + 1]!, e2z = p[c + 2]! - p[a + 2]!;
+    const x = e1y * e2z - e1z * e2y, y = e1z * e2x - e1x * e2z, z = e1x * e2y - e1y * e2x;
+    for (const i of [a, b, c]) {
+      n[i] = n[i]! + x;
+      n[i + 1] = n[i + 1]! + y;
+      n[i + 2] = n[i + 2]! + z;
+    }
+  }
+  for (let i = 0; i < n.length; i += 3) {
+    const l = Math.hypot(n[i]!, n[i + 1]!, n[i + 2]!) || 1;
+    n[i] = n[i]! / l;
+    n[i + 1] = n[i + 1]! / l;
+    n[i + 2] = n[i + 2]! / l;
+  }
+  return n;
+}
+
 /** Mean of a mesh's vertices (mm). */
 export function vertexCentroid(m: PartMesh): Vec3 {
   const p = m.positions;

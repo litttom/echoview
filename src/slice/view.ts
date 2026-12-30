@@ -1,10 +1,10 @@
-import { buildHeartModel } from '../anatomy';
-import { DEFAULT_SECTOR, planeFromPose, planeToScreen, screenToPlane, type Part, type PlanePoint, type ProbePose, type SectorSettings, type Vec3 } from '../core';
+import { DEFAULT_SECTOR, planeFromPose, planeToScreen, screenToPlane, type HeartState, type PlanePoint, type ProbePose, type SectorSettings, type Vec3 } from '../core';
 import type { Slice } from './geometry';
 import { echoDrawList, echoLayout, pickEcho, type EchoItem, type EchoLayout } from './image';
 import { labelOrder, paintEcho, paintUnavailable, prepareItems, type PaintOptions, type PreparedItem } from './paint';
 import type { Shade } from './shading';
-import { createSlicer } from './slicer';
+import { createSlicer, type LoopRequest } from './slicer';
+import { createHeartSource, type HeartSource } from './source';
 import { createLookLayer } from '../look';
 
 /** What the shell and tests see of the echo image. */
@@ -18,6 +18,22 @@ export interface EchoView {
   renderNow(): void;
   /** Resolves once the newest pose asked for has been sliced. */
   settled(): Promise<void>;
+  /**
+   * K1: play the heart through these states instead of showing it at rest;
+   * `null` returns to the rest heart. Each pose is then sliced in every state,
+   * the one `showFrame` is at first.
+   */
+  setLoop(states: readonly HeartState[] | null): void;
+  /** Show the slice of loop state `i`; until it is there the last one stays. */
+  showFrame(i: number): void;
+  /** Resolves once the newest pose has been sliced in every state of the loop. */
+  looped(): Promise<void>;
+  /**
+   * How much of the loop is there, what the last whole one took, and the
+   * memory it holds (estimate). `buildMs` is the builder's own work;
+   * `wallMs` runs from the pose to the last slice, drawing in between included.
+   */
+  loop(): { frames: number; buildMs: number; wallMs: number; bytes: number };
   /** The topmost part under a point, CSS px relative to the canvas; nothing outside the sector. */
   pick(x: number, y: number): EchoPick | undefined;
   setOptions(o: Partial<PaintOptions>): void;
@@ -76,10 +92,12 @@ export interface EchoState {
   readonly labelIds: string[];
   /** The highlighted part id, if any. */
   readonly highlight: string | null;
+  /** The loop state on screen; `null` for the rest heart. */
+  readonly frame: number | null;
   readonly frames: number;
   /** Slices received so far. */
   readonly slices: number;
-  /** Slicing time of the last slice, ms (worker or main thread). */
+  /** The builder's time for the last slice, ms (worker or main thread). */
   readonly sliceMs: number;
   readonly inWorker: boolean;
   /** Device pixels per CSS pixel of the canvas (capped at 2: real phones rasterise this). */
@@ -90,6 +108,9 @@ export interface EchoState {
 
 /** Canvas resolution cap: 2 device px per CSS px keeps the raster cost small at DPR 3. */
 export const MAX_PIXEL_RATIO = 2;
+
+/** A cut point kept for playing: in the slice, on the screen and in a `Path2D`, about 50 + 50 + 20 bytes. */
+const BYTES_PER_POINT = 120;
 
 const ECHO_LABEL = 'Echo image: the scan plane through the heart';
 /** Shown in place of the image when a slice fails (F3). */
@@ -107,8 +128,8 @@ export const UNAVAILABLE_TEXT: readonly string[] = ['This image could not be dra
  */
 export function mountEcho(
   initialPose: ProbePose,
+  source: HeartSource = createHeartSource(),
   sector: SectorSettings = DEFAULT_SECTOR,
-  parts: () => readonly Part[] = buildHeartModel,
 ): EchoView {
   const canvas = document.createElement('canvas');
   canvas.className = 'view-canvas';
@@ -118,8 +139,21 @@ export function mountEcho(
   canvas.setAttribute('aria-label', ECHO_LABEL);
 
   let options: PaintOptions = { labels: true, colour: true };
-  let shown: { slice: Slice; pose: ProbePose; sector: SectorSettings } | null = null;
-  const requested = new Map<number, { pose: ProbePose; sector: SectorSettings }>();
+  interface Asked {
+    readonly pose: ProbePose;
+    readonly sector: SectorSettings;
+    readonly looping: boolean;
+    readonly since: number;
+    /** Slices so far, by loop state. */
+    readonly slices: Map<number, Slice>;
+    buildMs: number;
+  }
+  let pose = initialPose;
+  let states: readonly HeartState[] | null = null;
+  let at = 0;
+  let whole = { buildMs: 0, wallMs: 0 };
+  let shown: { slice: Slice; frame: number; of: Asked } | null = null;
+  const requested = new Map<number, Asked>();
   let failed = false;
   let slices = 0;
   let sliceMs = 0;
@@ -131,15 +165,21 @@ export function mountEcho(
   const lookLayer = createLookLayer(() => request());
   /** The last frame left the regions to the look under it. */
   let lookUnder = false;
-  // cache: draw list and paths for the slice and layout on screen
-  let cache: { slice: Slice; w: number; h: number; layout: EchoLayout; items: EchoItem[]; prepared: PreparedItem[] } | null =
-    null;
+  // draw list and paths of each slice of the pose on screen, for the layout it was last drawn in
+  interface Drawing {
+    readonly slice: Slice;
+    readonly w: number;
+    readonly h: number;
+    readonly layout: EchoLayout;
+    readonly items: EchoItem[];
+    readonly prepared: PreparedItem[];
+  }
+  const drawings = new WeakMap<Slice, Drawing>();
 
-  /** The request a reply answers; forgets it and every older one. */
-  const take = (seq: number): { pose: ProbePose; sector: SectorSettings } | undefined => {
-    const req = requested.get(seq);
-    for (const k of requested.keys()) if (k <= seq) requested.delete(k);
-    return req;
+  /** The request a reply answers; forgets every older one. */
+  const take = (seq: number): Asked | undefined => {
+    for (const k of requested.keys()) if (k < seq) requested.delete(k);
+    return requested.get(seq);
   };
   const setFailed = (f: boolean): void => {
     if (f === failed) return;
@@ -147,21 +187,26 @@ export function mountEcho(
     canvas.setAttribute('aria-label', f ? UNAVAILABLE_TEXT.join(' ') : ECHO_LABEL);
   };
   const slicer = createSlicer(
-    parts,
+    source,
     (r) => {
       const req = take(r.seq);
       if (!req) return;
-      setFailed(false);
-      shown = { slice: r.slice, pose: req.pose, sector: req.sector };
       slices++;
       sliceMs = r.ms;
+      req.slices.set(r.frame, r.slice);
+      req.buildMs += r.ms;
+      if (states && req.slices.size === states.length) whole = { buildMs: req.buildMs, wallMs: performance.now() - req.since };
+      // a new pose shows its first slice; its later ones wait for their turn
+      if (shown?.of === req && r.frame !== at) return;
+      setFailed(false);
+      shown = { slice: r.slice, frame: r.frame, of: req };
       request();
     },
     (f) => {
       console.error(`EchoView: slicing failed: ${f.error}`);
-      take(f.seq);
-      // a newer pose is on its way: keep the last image until it arrives
-      if (requested.size > 0) return;
+      const req = take(f.seq);
+      // a newer pose is on its way: keep the last image until it arrives; one failed phase leaves the others
+      if ([...requested.keys()].some((k) => k > f.seq) || (shown && shown.of === req)) return;
       // never leave an older slice standing for a pose it does not show
       setFailed(true);
       shown = null;
@@ -169,16 +214,19 @@ export function mountEcho(
     },
   );
 
-  const current = (): typeof cache => {
+  const current = (): Drawing | null => {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     if (!shown || w === 0 || h === 0) return null;
-    if (!cache || cache.slice !== shown.slice || cache.w !== w || cache.h !== h || cache.layout.sector !== shown.sector) {
-      const layout = echoLayout({ width: w, height: h }, shown.sector);
-      const items = echoDrawList(shown.slice, layout);
-      cache = { slice: shown.slice, w, h, layout, items, prepared: prepareItems(items) };
+    const { slice, of } = shown;
+    let c = drawings.get(slice);
+    if (!c || c.w !== w || c.h !== h) {
+      const layout = echoLayout({ width: w, height: h }, of.sector);
+      const items = echoDrawList(slice, layout);
+      c = { slice, w, h, layout, items, prepared: prepareItems(items) };
+      drawings.set(slice, c);
     }
-    return cache;
+    return c;
   };
 
   const draw = (): void => {
@@ -221,10 +269,12 @@ export function mountEcho(
   };
   new ResizeObserver(request).observe(canvas);
 
-  const setPose = (pose: ProbePose, s: SectorSettings = sector): void => {
+  const setPose = (p: ProbePose, s: SectorSettings = sector): void => {
+    pose = p;
     sector = s;
-    const seq = slicer.request(planeFromPose(pose));
-    requested.set(seq, { pose, sector: s });
+    const loop: LoopRequest | undefined = states ? { states, at } : undefined;
+    const seq = slicer.request(planeFromPose(p), loop);
+    requested.set(seq, { pose: p, sector: s, looping: loop !== undefined, since: performance.now(), slices: new Map(), buildMs: 0 });
   };
   setPose(initialPose);
 
@@ -239,6 +289,26 @@ export function mountEcho(
       draw();
     },
     settled: () => slicer.settled(),
+    setLoop(next) {
+      if (next === states) return;
+      states = next && next.length > 0 ? next : null;
+      at = 0;
+      whole = { buildMs: 0, wallMs: 0 };
+      setPose(pose);
+    },
+    showFrame(i) {
+      at = i;
+      const slice = shown?.of.looping ? shown.of.slices.get(i) : undefined;
+      if (!shown || !slice || slice === shown.slice) return;
+      shown = { slice, frame: i, of: shown.of };
+      request();
+    },
+    looped: () => slicer.looped(),
+    loop() {
+      const held = states && shown?.of.looping ? [...shown.of.slices.values()] : [];
+      const points = held.reduce((n, s) => n + s.regions.reduce((k, r) => k + r.polygons.reduce((m, p) => m + p.outer.length + p.holes.reduce((x, h) => x + h.length, 0), 0), 0), 0);
+      return { frames: held.length, ...whole, bytes: points * BYTES_PER_POINT };
+    },
     pick(x, y) {
       const c = current();
       if (!c) return undefined;
@@ -249,7 +319,7 @@ export function mountEcho(
     planeAt(x, y) {
       const c = current();
       if (!c || !shown) return undefined;
-      return { point: screenToPlane({ x, y }, c.layout), slice: c.slice, pose: shown.pose, sector: shown.sector };
+      return { point: screenToPlane({ x, y }, c.layout), slice: c.slice, pose: shown.of.pose, sector: shown.of.sector };
     },
     screenAt(q) {
       const c = current();
@@ -278,16 +348,17 @@ export function mountEcho(
     state() {
       const c = current();
       return {
-        pose: shown?.pose ?? null,
+        pose: shown?.of.pose ?? null,
         failed,
         regions: (c?.items ?? []).map((i) => ({ partId: i.partId, shade: i.shade, anchor: { ...i.anchor }, inSector: i.inSector })),
         labels,
         labelIds: [...labelIds],
         highlight: options.highlight ?? null,
+        frame: shown?.of.looping ? shown.frame : null,
         frames,
         slices,
         sliceMs,
-        inWorker: slicer.inWorker,
+        inWorker: source.inWorker,
         pixelRatio: ratio,
         look: lookUnder && lookLayer.shown(),
       };

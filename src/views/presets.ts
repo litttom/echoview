@@ -315,8 +315,15 @@ const SPECS: readonly Spec[] = [
 
 let cache: { parts: readonly Part[]; presets: readonly ViewPreset[] } | undefined;
 
-/** The presets, built on the given model (default: `buildHeartModel()`), in `VIEW_IDS` order. */
-export function viewPresets(parts: readonly Part[] = buildHeartModel()): readonly ViewPreset[] {
+let standard: readonly ViewPreset[] | undefined;
+
+/**
+ * The presets, in `VIEW_IDS` order, built on the given rest model. They belong
+ * to the normal heart at end-diastole (`REST_STATE`) and never change with the
+ * heart's state. Without a model: the standard ones, built on first use.
+ */
+export function viewPresets(parts?: readonly Part[]): readonly ViewPreset[] {
+  if (!parts) return (standard ??= viewPresets(buildHeartModel()));
   if (cache && cache.parts === parts) return cache.presets;
   const byId = new Map(parts.map((p) => [p.id, p]));
   const part = (id: string): Part => {
