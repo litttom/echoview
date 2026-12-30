@@ -8,6 +8,12 @@ Format: "## <day month year>" headings, "### <topic>" headings and "- " lines
 only. Add to today's date if it is there, else start it at the top.
 -->
 
+## 31 December 2026
+
+### The echo image
+
+- While you move the probe, the names and the highlight now stay exactly on their structures. Before, they ran slightly ahead of the picture.
+
 ## 30 December 2026
 
 ### The echo image

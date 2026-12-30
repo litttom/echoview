@@ -7,13 +7,16 @@
   ],
   "views": {
     "echo-look": {
-      "title": "Does the live echo image look like the mock-up?",
-      "takeaway": "The app now draws mock-up C's look live, on every view and while the probe moves, with milder drop-out so the walls stay visible.",
+      "title": "Does the live echo image look like the mock-up, also while the heart beats?",
+      "takeaway": "The app draws mock-up C's look live on every view, and in the beating heart the grain now travels with the muscle instead of standing still.",
       "section": "findings",
       "status": "current",
-      "caveats": ["Stills of two views, drawn from the app's own model; no patient images."],
+      "caveats": [
+        "Stills of two views, drawn from the app's own model; no patient images.",
+        "The match between phases is measured on the left ventricle's muscle only; the beat itself is not released to users yet."
+      ],
       "source": {"data": "docs/echoview-v2.views/echo-look/data.json", "script": "node docs/look-study/generate.mjs"},
-      "refreshed_by": "R3"
+      "refreshed_by": "R4"
     },
     "motion-budget": {
       "title": "Does the beating heart fit on a phone?",
