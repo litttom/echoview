@@ -7,7 +7,7 @@
     "core": {
       "label": "Coordination and integration",
       "color": 0,
-      "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9"]
+      "sessions": ["local_cf50fa50-3622-4257-a251-e3c367daa9b9", "local_b755e4e6-8192-443d-874c-0fea9409163a"]
     },
     "real": {
       "label": "Realism",
@@ -230,7 +230,8 @@
         "From P1 (docs/fusic-reference.md section 4): the state needs separate LV and RV contraction, each with a lengthwise part; septal shape with timing; IVC size separate from collapse; pleural depth by side.",
         "From F2: src/anatomy/heart.ts builds the walls from functions of t (along the LV axis) and angle, and openLeaflet is hinged, so a beat can drive both. tests/anatomy/joins.test.ts guards the joins."
       ],
-      "status": "open"
+      "status": "active",
+      "sessions": ["local_b755e4e6-8192-443d-874c-0fea9409163a"]
     },
     "R2": {
       "title": "Normal beating heart",
