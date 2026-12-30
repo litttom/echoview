@@ -50,7 +50,18 @@ export interface Slice {
 export interface SliceOptions {
   /** Distance (mm) within which a vertex counts as on the plane. Default 1e-7. */
   readonly epsMm?: number;
+  /** What earlier cuts at this same plane found (`sliceMemo`), so a loop cuts still parts once. */
+  readonly memo?: SliceMemo;
+  /** Leave a label where the memo's last slice had it while that point still shows its structure (a loop's labels must not hop). */
+  readonly steady?: boolean;
 }
+
+/** Results kept between slices at one plane. Never reuse it for another plane. */
+export interface SliceMemo {
+  readonly cuts: WeakMap<PartMesh, MeshSlice>;
+  readonly anchors: Map<string, PlanePoint>;
+}
+export const sliceMemo = (): SliceMemo => ({ cuts: new WeakMap(), anchors: new Map() });
 
 const DEFAULT_EPS_MM = 1e-7;
 /** Points closer than this (mm) are one point; rings smaller than MIN_AREA (mm²) are dropped. */
@@ -262,9 +273,14 @@ export function sliceParts(parts: readonly Part[], plane: ScanPlane, options: Sl
   const warnings: string[] = [];
   const cut = new Map<string, SlicePolygon[]>();
   const order = drawOrder(parts);
+  const { memo, steady } = options;
   for (const id of order) {
     const part = byId.get(id)!;
-    const r = sliceMesh(part.mesh, plane, options);
+    let r = memo?.cuts.get(part.mesh);
+    if (!r) {
+      r = sliceMesh(part.mesh, plane, options);
+      memo?.cuts.set(part.mesh, r);
+    }
     if (r.openChains > 0) warnings.push(`${id}: mesh is open where the plane cuts it (${r.openChains} open chain${r.openChains > 1 ? 's' : ''} left out)`);
     if (r.polygons.length > 0) cut.set(id, r.polygons);
   }
@@ -282,13 +298,17 @@ export function sliceParts(parts: readonly Part[], plane: ScanPlane, options: Sl
     if (!polygons) continue;
     const part = byId.get(id)!;
     const covering = parts.filter((p) => cut.has(p.id) && isInsideOf(p, id)).flatMap((p) => cut.get(p.id)!);
+    const last = steady ? memo?.anchors.get(id) : undefined;
+    const shows = (q: PlanePoint) => polygons.some((p) => pointInPolygon(q, p)) && !covering.some((p) => pointInPolygon(q, p));
+    const anchor = last && shows(last) ? last : labelAnchor(polygons, covering);
+    memo?.anchors.set(id, anchor);
     regions.push({
       partId: id,
       label: part.label,
       colour: part.colour,
       kind: part.kind,
       polygons,
-      anchor: labelAnchor(polygons, covering),
+      anchor,
     });
   }
   return { plane, regions, warnings };

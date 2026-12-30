@@ -1,14 +1,15 @@
-# Anatomy model (v1)
+# Anatomy model
 
 The heart and chest EchoView slices and renders: a **stylised parametric
 model** built in code (`src/anatomy/`), not an imported mesh (plan §5,
-decision A1·anatomy). One static phase, **end-diastole** (`CARDIAC_PHASE`),
-in the shared patient frame of `src/core` (DICOM LPS, mm, origin on the
+decision A1·anatomy). It is built at rest, **normal and at end-diastole**
+(`REST_STATE`), and moved from there (see "The heart's state"), in the shared patient frame of `src/core` (DICOM LPS, mm, origin on the
 anterior skin at the xiphisternal junction, midline).
 
 - **Model:** `buildHeartModel()` from `src/anatomy` returns 37 `Part`s
   (id, label, colour, `tissue`/`blood`, `inside`, closed mesh). Deterministic,
-  built once (~0.5 s, mostly the pericardium envelope) and cached.
+  built afresh on every call (mostly the pericardium envelope): build it once
+  and pass it on. `createHeartModel()` gives the parts in any state.
 - **Test page:** `npx vite`, then open `/src/anatomy/viewer.html` (plain
   WebGL, drag to orbit, pinch or wheel to zoom, parts on and off).
 - **Tests:** `tests/anatomy/` (part schema, closed meshes, nesting, blood
@@ -25,6 +26,32 @@ anterior skin at the xiphisternal junction, midline).
 | Valves | `mitral-anterior-leaflet`, `mitral-posterior-leaflet`, `tricuspid-valve` (open, end-diastole), `aortic-valve`, `pulmonary-valve` (closed) |
 | Septa and papillary muscles | `iv-septum`, `ia-septum`, `papillary-anterolateral`, `papillary-posteromedial` |
 | Pericardium and chest | `pericardium` (a 2 mm hollow sac), `chest` (torso, the root part), `sternum`, `lung-left`, `lung-right`, `liver` |
+
+## The heart's state
+
+Since v2 step K1 the model is a function of a `HeartState` (`src/core`): a
+cardiac clock, a slower breathing clock, and condition parameters as data.
+
+- **One field moves everything** (`src/anatomy/motion.ts`). `tissueMotion(state)`
+  has `toMoved` (rest tissue to where it is now) and `toRest` (back), smooth and
+  reversible. Every moved mesh is the rest mesh with its vertices carried by
+  `toMoved`, so ids, triangles and joins stay as they are.
+- **So far the left ventricle beats:** its radius shortens by 32 % at
+  mid-ventricle and the mitral ring travels 14 mm; the wall keeps its volume
+  and so thickens. The cavity goes from 99 to 41 ml, an ejection fraction of
+  58 %. The right ventricle, atria and vessels only give way to it; valves do
+  not open or close, and the IVC does not breathe yet (step R2).
+- **Conditions:** `lv.inward` and `lv.lengthwise` work. Any other parameter
+  away from normal is refused with an error (`MODELLED_CONDITIONS`), so a
+  normal heart never stands in for a pathology.
+- **Parts of some states only** are declared in `STATE_PARTS`
+  (`src/anatomy/model.ts`): the effusions, whose meshes step P2 adds. A state
+  part with the id of an existing part takes its place, vertex for vertex: the
+  way for a leaflet to hinge or the pericardium to be pushed out.
+- **One builder.** The slice worker holds the only `createHeartModel()` in the
+  app. It keeps the meshes of the phases it built (at most 24 MB), cuts them
+  for the echo image and sends the 3D scene what moved (`src/slice/source.ts`).
+- **To see it:** open the app with `?debug&beat`.
 
 ## How slices are painted
 

@@ -16,6 +16,21 @@
       ],
       "source": {"data": "docs/echoview-v2.views/echo-look/data.json", "script": "node docs/look-study/generate.mjs"},
       "refreshed_by": "E1"
+    },
+    "motion-budget": {
+      "title": "Does the beating heart fit on a phone?",
+      "takeaway": "Yes, with room to spare at simulated phone speed: a frame takes about 4 ms of the 33 allowed, the first loop is ready in 2 s of 3, and memory is half its limit.",
+      "section": "data",
+      "status": "current",
+      "caveats": [
+        "Phone speed is a desktop browser slowed four times; no real phone was measured.",
+        "Memory is an estimate from what the loop holds."
+      ],
+      "source": {
+        "data": "docs/echoview-v2.views/motion-budget/data.json",
+        "script": "gh run view <run> --log | node docs/echoview-v2.views/motion-budget/collect.mjs K1 \"CI run <run>\""
+      },
+      "refreshed_by": "K1"
     }
   }
 }

@@ -22,7 +22,7 @@ import { at, axisFrame, centreline, crescent, ellipsoid, hollowStar, lineFrame, 
 /** Centre of the LV base (the plane of the mitral annulus), patient mm. */
 export const LV_BASE: Vec3 = [20, 88, 62];
 /** Endocardial LV apex is 82 mm from the base, epicardial 91 mm (end-diastole). */
-const LV_LENGTH_ENDO = 82;
+export const LV_LENGTH_ENDO = 82;
 const LV_LENGTH_EPI = 91;
 const LV_R_ENDO = 23; // internal radius at the base: LVIDd 46 mm
 const LV_R_EPI = 31.5; // wall ~ 8.5-9 mm
@@ -42,7 +42,7 @@ export function cardiac(t: number, s: number, w: number): Vec3 {
   return add(LV_BASE, add(scale(LV_AXIS, t), add(scale(SEPTAL, s), scale(CARDIAC_W, w))));
 }
 
-const LV_FRAME: AxisFrame = { origin: LV_BASE, axis: LV_AXIS, u: SEPTAL, v: CARDIAC_W };
+export const LV_FRAME: AxisFrame = { origin: LV_BASE, axis: LV_AXIS, u: SEPTAL, v: CARDIAC_W };
 
 /** Half-prolate radius profile with a cylindrical base segment. */
 function prolate(r0: number, flatTo: number, length: number) {
@@ -91,7 +91,7 @@ const BASE_CENTRE: Plane2 = [
   MV_SW[1] + (BASE_HALF[0] - 15) * Math.sin(AORTIC_ANGLE),
 ];
 const lvRound = (t: number) => smoothstep(LV_T_BASE, LV_ROUND_FROM, t);
-const lvCentre = (t: number): Plane2 => [BASE_CENTRE[0] * (1 - lvRound(t)), BASE_CENTRE[1] * (1 - lvRound(t))];
+export const lvCentre = (t: number): Plane2 => [BASE_CENTRE[0] * (1 - lvRound(t)), BASE_CENTRE[1] * (1 - lvRound(t))];
 const baseOval = (th: number) => {
   const c = Math.abs(Math.cos(th - AORTIC_ANGLE)) / BASE_HALF[0];
   const s = Math.abs(Math.sin(th - AORTIC_ANGLE)) / BASE_HALF[1];
@@ -100,8 +100,8 @@ const baseOval = (th: number) => {
 const endoRound = prolate(LV_R_ENDO, 16, LV_LENGTH_ENDO);
 const epiRound = prolate(LV_R_EPI, 16, LV_LENGTH_EPI);
 /** LV endocardium and epicardium: radius at axial t in direction θ, about `lvCentre(t)`. */
-const lvEndo = (t: number, th: number) => mix(baseOval(th), endoRound(t), lvRound(t));
-const lvEpi = (t: number, th: number) => mix(baseOval(th) + 5.5, epiRound(t), lvRound(t));
+export const lvEndo = (t: number, th: number) => mix(baseOval(th), endoRound(t), lvRound(t));
+export const lvEpi = (t: number, th: number) => mix(baseOval(th) + 5.5, epiRound(t), lvRound(t));
 /** The LV wall's outer surface: the epicardium, rounded in towards the atrial walls at the base. */
 const LV_T_WALL = LV_T_BASE - 2.5;
 const lvWallOuter = (t: number, th: number) => lvEpi(t, th) - 4 * Math.pow(Math.max(0, (4 - t) / (4 - LV_T_WALL)), 2);
@@ -568,15 +568,13 @@ function pericardium(centre: Vec3, chambers: readonly Spec[]): PartMesh {
   return hollowStar(f, smooth, 2, 22, 36);
 }
 
-let cached: Part[] | undefined;
-
 /**
  * Build the model: every part a closed mesh with id, label, colour and
- * kind, in painting order (see the module comment). Deterministic; built
- * once and cached.
+ * kind, in painting order (see the module comment). This is the rest heart:
+ * normal, end-diastole. Deterministic, but built afresh on every call (tens
+ * of ms): build it once and pass it on. `model.ts` moves it.
  */
 export function buildHeartModel(): Part[] {
-  if (cached) return cached;
   const out: Part[] = [];
   for (const s of specs()) {
     const part: Part = s.inside === undefined
@@ -584,7 +582,6 @@ export function buildHeartModel(): Part[] {
       : { id: s.id, label: s.label, colour: s.colour, kind: s.kind, inside: s.inside, mesh: s.mesh() };
     out.push(part);
   }
-  cached = out;
   return out;
 }
 

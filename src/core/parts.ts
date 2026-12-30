@@ -6,7 +6,7 @@
  * polygons; parts nest (`inside`): a cavity sits inside its wall, so a slice
  * draws the wall first and the cavity over it (`drawOrder`).
  */
-export type TissueKind = 'tissue' | 'blood';
+export type TissueKind = 'tissue' | 'blood' | 'fluid';
 
 export interface PartMesh {
   /** Flat x,y,z vertex coordinates, patient frame, mm. */
@@ -22,7 +22,7 @@ export interface Part {
   readonly label: string;
   /** `#rrggbb`, used in 3D and in the 2D slice. */
   readonly colour: string;
-  /** Tissue (myocardium, valve, vessel wall) or blood (a cavity or lumen). */
+  /** Tissue (myocardium, valve, vessel wall), blood (a cavity or lumen) or fluid (an effusion, only in some states). */
   readonly kind: TissueKind;
   /** Id of the part this one lies inside (a cavity inside its wall). */
   readonly inside?: string;
@@ -112,7 +112,7 @@ export function validateParts(parts: readonly Part[]): string[] {
     else byId.set(p.id, p);
     if (!p.label) out.push(`${p.id}: empty label`);
     if (!COLOUR.test(p.colour)) out.push(`${p.id}: colour must be #rrggbb, got "${p.colour}"`);
-    if (p.kind !== 'tissue' && p.kind !== 'blood') out.push(`${p.id}: kind must be tissue or blood, got "${String(p.kind)}"`);
+    if (p.kind !== 'tissue' && p.kind !== 'blood' && p.kind !== 'fluid') out.push(`${p.id}: kind must be tissue, blood or fluid, got "${String(p.kind)}"`);
     for (const issue of checkMesh(p.mesh)) out.push(`${p.id}: mesh ${issue}`);
   }
   for (const p of byId.values()) {

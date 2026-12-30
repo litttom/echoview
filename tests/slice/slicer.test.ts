@@ -5,6 +5,7 @@ import { DEFAULT_VIEW, poseOfView } from '../../debug/view-state';
 import { planeFromPose } from '../../src/core';
 import { answerRequest, type SliceFailure, type SliceReply, type SliceRequest, type SliceResponse } from '../../src/slice/reply';
 import { createSlicer } from '../../src/slice/slicer';
+import { createHeartSource } from '../../src/slice/source';
 
 const good = planeFromPose(poseOfView(DEFAULT_VIEW));
 const bad = null as unknown as ScanPlane; // sliceParts throws on it
@@ -16,7 +17,7 @@ const soon = (p: Promise<void>): Promise<string> =>
 function setup(parts: () => readonly Part[] = demoParts) {
   const slices: SliceResponse[] = [];
   const failures: SliceFailure[] = [];
-  const slicer = createSlicer(parts, (r) => slices.push(r), (f) => failures.push(f));
+  const slicer = createSlicer(createHeartSource({ local: () => parts }), (r) => slices.push(r), (f) => failures.push(f));
   return { slicer, slices, failures };
 }
 

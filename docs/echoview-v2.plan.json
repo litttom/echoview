@@ -230,8 +230,156 @@
         "From P1 (docs/fusic-reference.md section 4): the state needs separate LV and RV contraction, each with a lengthwise part; septal shape with timing; IVC size separate from collapse; pleural depth by side.",
         "From F2: src/anatomy/heart.ts builds the walls from functions of t (along the LV axis) and angle, and openLeaflet is hinged, so a beat can drive both. tests/anatomy/joins.test.ts guards the joins."
       ],
-      "status": "active",
-      "sessions": ["local_b755e4e6-8192-443d-874c-0fea9409163a"]
+      "status": "done",
+      "sessions": ["local_b755e4e6-8192-443d-874c-0fea9409163a"],
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-30 23:34",
+            "head": "f1189161b1c9",
+            "verdict": "not ready",
+            "summary": "The state contract, motion field, shared builder and failure recovery hold up: lint, types and 495 unit tests pass, tests were not weakened after face01a, and toRest undoes toMoved in an independent sweep over seven contraction settings. In CI run 52853196613 for this commit every benchmark meets its budget. That run is red, however: the test that guards 'users see no motion' failed. I found no path in the code that plays the beat for users, so a race in the test is the likely cause, but this has not been shown.",
+            "open_important": 1,
+            "report": "/private/tmp/claude-501/s/745038646800/scratchpad/review/K1/r1.json",
+            "report_sha": "96d7059915622ff0",
+            "agent": "a51d68454373972ff",
+            "in_session": "e5f7f2b1-77b3-4299-b99c-df3e80db226b",
+            "head_time": "2026-12-30T23:28:50+01:00",
+            "branch": "claude/zealous-banach-387d16",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/cool-aryabhata-5be0d9",
+            "tree": "unchanged"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-30 23:39",
+            "head": "f3b99c2345f0",
+            "verdict": "ready",
+            "summary": "Round 1's blocking finding is fixed: CI run 52854130171 on f3b99c2 is green (54 browser tests, 495 unit tests), and lint, types and unit tests also pass locally. Every benchmark meets its budget, and the moving probe now shows 24 different phases against 12 required. The ledger named for this round (findings2.md) does not exist, so earlier findings were taken from r1.json and the author's answers from the commit messages; if that file named a specific risk to focus on, this review did not see it.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/745038646800/scratchpad/review/K1/r2.json",
+            "report_sha": "16aab05fcd315fe7",
+            "agent": "af04ece65d18a95a4",
+            "in_session": "e5f7f2b1-77b3-4299-b99c-df3e80db226b",
+            "head_time": "2026-12-30T23:34:45+01:00",
+            "branch": "claude/zealous-banach-387d16",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/cool-aryabhata-5be0d9"
+          },
+          {
+            "n": 3,
+            "on": "2026-12-30 23:41",
+            "head": "f3b99c2345f0",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "Each file outside the step's area is changed for a reason the step gives, and I found no path by which a visitor without ?debug gets a beating heart: the loop is only created and started in main.ts behind the debug check. No existing test was deleted, skipped or weakened; the one changed assertion follows from removing the model singleton, which the step asks for. Lint, typecheck, a production build and 495 unit tests pass here, CI passed all 54 browser tests, and HEAD merges into origin/main without conflict. Three nits remain.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/745038646800/scratchpad/review/K1/r3.json",
+            "report_sha": "6be5422640effc2b",
+            "agent": "a8d5dad197da9747e",
+            "in_session": "e5f7f2b1-77b3-4299-b99c-df3e80db226b",
+            "head_time": "2026-12-30T23:34:45+01:00",
+            "branch": "claude/zealous-banach-387d16",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/cool-aryabhata-5be0d9",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "K1-1",
+            "severity": "Important",
+            "path": "tests/scene/motion.spec.ts",
+            "line": 47,
+            "defect": "The test that guards 'users see no motion' took its first screenshot after a fixed 500 ms, possibly before the first echo image was drawn.",
+            "failure": "It failed in CI run 52853196613.",
+            "requirement": "Tests pin the contract; users see no motion until R2.",
+            "note": "Looked at again: the test waits for a non-zero canvas pixel, then 500 ms, then compares two screenshots 700 ms apart for exact equality. It opens the page without ?debug and still checks for no play control, no debug hook and no page errors. It passed in CI run 52854130171.",
+            "plain": "The check that visitors see a still heart could fail by chance. It now waits for the picture first, and passes.",
+            "status": "fixed",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "Reproduced: the first image is drawn 300-400 ms after load here, later on a slow runner, and nothing changes after it. The test now waits until the canvas has drawn pixels, then compares as before."
+          },
+          {
+            "id": "K1-2",
+            "severity": "Nit",
+            "path": "src/slice/slicer.ts",
+            "line": 69,
+            "defect": "Four loop phases were asked for ahead even while the probe moved, so a new pose could wait behind them.",
+            "failure": "The moving-probe benchmark had dropped to 13 phases against a budget of at least 12.",
+            "requirement": "Motion budget: at least 12 phases while the probe moves.",
+            "note": "Read-ahead is limited to min(4, answers so far), and at least one request can always follow an answer, so it does not stall. CI log: 24 phases seen; 362-418 ms by the clock for a new pose's loop.",
+            "status": "fixed"
+          },
+          {
+            "id": "K1-3",
+            "severity": "Nit",
+            "path": "tests/scene/motion.spec.ts",
+            "line": 186,
+            "defect": "The first-start check takes the larger of the echo builder's work and the clock time of the 3D meshes, never the clock time of the first echo loop (echoLoopWallMs).",
+            "failure": "If the first echo loop became slow by the clock while the builder's work stayed small, the 3 s first-start budget would still pass. No sign of it now: 809 ms of echo work and 1990 ms by the clock for the meshes in CI.",
+            "requirement": "Motion budget: first start, all phases built and cut for both views, 3 s.",
+            "note": "The plan doc says in general that the loop figures are the builder's own work, but the first-start row does not say so, and the test is unchanged. Add first.echoLoopWallMs to the figure, or say it in that row. Can wait for a later step.",
+            "status": "open",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "The plan doc now tells builder time from clock time and names motion-worker.spec.ts."
+          },
+          {
+            "id": "K1-4",
+            "severity": "Nit",
+            "path": "src/app/beat.ts",
+            "line": 107,
+            "defect": "The builder's memory estimate left out the cut outlines the worker keeps.",
+            "failure": "The reported total was somewhat low.",
+            "requirement": "Memory ceiling meets the stated budget.",
+            "note": "The estimate adds half of the echo figure for the cuts. CI total: 5.3 + 11.0 + 8.1 = 24.4 MB against 48 MB.",
+            "status": "fixed"
+          },
+          {
+            "id": "K1-5",
+            "severity": "Nit",
+            "path": "src/slice/source.ts",
+            "line": 24,
+            "defect": "With the model cache gone, the main-thread fallback builds a second rest model by default, although the shell already holds one (`rest` in src/app/shell.ts:100) and does not pass it on.",
+            "failure": "On a browser where the worker is missing or fails to load, the first echo image waits for a second model build on the main thread; before this change the fallback reused the page's cached model. The image itself is the same. Visitors with a working worker are not affected.",
+            "requirement": "Visitors without ?debug see no change; the model is passed on rather than fetched by each caller.",
+            "note": "In the shell: createHeartSource({ local: () => createHeartModel(rest).parts }). Read from the code; the extra time was not measured.",
+            "status": "new"
+          },
+          {
+            "id": "K1-6",
+            "severity": "Nit",
+            "path": "docs/echoview-v2.views/views.json",
+            "line": 20,
+            "defect": "The motion-budget view is registered as `current` with the takeaway `TBD`, and the data.json it names is not in the repository.",
+            "failure": "Until collect.mjs is run on a CI log and its output committed, the plan page has no figures for this view. Documentation only: nothing on the live site reads it.",
+            "requirement": "Step K1 lists the view motion-budget.",
+            "note": "Run collect.mjs on the log of CI run 52854130171, commit data.json and write the takeaway when the step is closed. I did not check how the page builder treats missing data.",
+            "status": "new"
+          }
+        ],
+        "state": "passed",
+        "head": "f3b99c2345f0",
+        "risk": [
+          {"rule": "diff_size", "text": "2365 lines changed, over the 800 a change may bring in unseen"},
+          {
+            "rule": "outside_area",
+            "text": "changes files outside the step's area: docs/anatomy.md, playwright.config.ts, src/app/beat.ts, src/app/main.ts, src/app/shell.ts, src/views/presets.ts"
+          }
+        ],
+        "risk_reviewed": [
+          "2365 lines changed, over the 800 a change may bring in unseen",
+          "changes files outside the step's area: docs/anatomy.md, playwright.config.ts, src/app/beat.ts, src/app/main.ts, src/app/shell.ts, src/views/presets.ts"
+        ]
+      },
+      "outcome": "LV beats in echo and 3D behind ?debug; heart is a function of state, within all motion budgets",
+      "outcome_detail": "The heart is now a function of a state: a heartbeat clock, a breathing clock and condition settings (src/core/state.ts). One smooth reversible motion (src/anatomy/motion.ts) thickens the LV wall, shrinks the cavity and pulls the mitral ring 14 mm down: EF 58 %, 26 % with impaired settings. The worker builds each phase once and feeds the echo and the 3D view; the global model and the ignored parts argument are gone. The beat shows only with ?debug (?debug&beat starts it). CI run 52854130171: 495 unit and 54 browser tests pass, all budgets met at simulated phone speed (no real phone measured). Merged to main; three review rounds, the last on risk.\nOpen small points: the first echo loop's clock time is not tested on its own (K1-3); without a worker the page builds the rest model twice (K1-5, one line in src/app/shell.ts: pass the model it holds to createHeartSource). For R2: papillary muscles shrink with the cavity, only the LV moves, only lv.inward and lv.lengthwise are modelled, and labels can hop between phases."
     },
     "R2": {
       "title": "Normal beating heart",
@@ -255,7 +403,116 @@
       "area": ["src/look/", "src/slice/", "src/app/", "tests/"],
       "views": ["echo-look"],
       "sessions": ["local_bf8f983f-87e5-495e-8dd7-c7ed8d06660c"],
-      "status": "active"
+      "status": "active",
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-30 23:36",
+            "head": "13459d129749",
+            "verdict": "ready",
+            "summary": "No blocking defect found: the look is a pure layer over the slices, the off-limits folders are untouched, and `npm run check` passes (513 tests). My own sweep of 60 poses (228,240 samples) found 3 samples where the look and a tap disagree, all in one odd valve outline that the plain image's even-odd fill also draws that way. Browser tests (frame budget at 4x throttle, lost context, toggle, alignment on all 12 presets) were read, not run, so those results rest on the author's runs.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/076559588275/scratchpad/review/R3/r1.json",
+            "report_sha": "f64860854d0e1e77",
+            "agent": "a5970abb13d19442d",
+            "in_session": "558f39cb-a8fb-44e5-a71f-0491e15a93a5",
+            "head_time": "2026-12-30T23:31:36+01:00",
+            "branch": "claude/inspiring-jang-9bbaad",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-30 23:40",
+            "head": "177ae861294a",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "The files outside the step's area are each intended, needed and safe: CHANGELOG.md is the plain line decision 6 asks for; docs/echoview-v2.md records the method spike decision 5 asks for; looks.json and render.ts only add the live picture to the offline look study (they import from src, nothing in src imports them); playwright.config.ts only adds tests/look to the browser tests. No protected folder, slicer or slice worker is touched, and the branch merges cleanly with origin/main. Three of four earlier nits are fixed and one stays open; `npm run check` passes (513 tests). The browser tests, i…",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/076559588275/scratchpad/review/R3/r2.json",
+            "report_sha": "77a1ac7b1475dd1c",
+            "agent": "a4e60680d4cb7f92c",
+            "in_session": "558f39cb-a8fb-44e5-a71f-0491e15a93a5",
+            "head_time": "2026-12-30T23:38:48+01:00",
+            "branch": "claude/inspiring-jang-9bbaad",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/hungry-diffie-4a1bb5",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "R3-1",
+            "severity": "Nit",
+            "path": "src/look/layer.ts",
+            "line": 147,
+            "defect": "draw() returned true before any picture existed, so the plain regions were left out over a hidden look canvas.",
+            "failure": "Empty sector with floating labels until the first picture was back.",
+            "requirement": "The plain image is the fallback",
+            "note": "Checked by reading: draw() now returns !element.hidden, and done() unhides the canvas and calls changed(), which repaints without the plain regions. Off to On after a move, and a failed slice, go the same way because hide() hides the element. A new browser test holds the worker script back and expects the plain image.",
+            "status": "fixed",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "Fixed in 8d5b4a5"
+          },
+          {
+            "id": "R3-2",
+            "severity": "Nit",
+            "path": "src/slice/view.ts",
+            "line": 201,
+            "defect": "Labels, highlight and outline are painted from the new slice at once, while the look canvas still shows the previous slice until its worker replies.",
+            "failure": "While the probe moves with a structure highlighted, the outline runs ahead of the image under it by at least one worker picture. It settles when the probe stops.",
+            "requirement": "Works while the probe moves",
+            "note": "No answer from the author and the code is unchanged. Transient, and taps use the newest slice throughout. Worth a line in the notes for R4, where the image never stops moving.",
+            "status": "open"
+          },
+          {
+            "id": "R3-3",
+            "severity": "Nit",
+            "path": "src/look/beam-map.ts",
+            "line": 177,
+            "defect": "Crossings above 32 per beam were dropped silently, though the model reaches 36.",
+            "failure": "A small wrong stretch on a single beam.",
+            "requirement": "Moves no boundary",
+            "note": "MAX_CROSSINGS is now 96 and the comment states the 36 found. The per-beam counter is a byte, which still holds it.",
+            "status": "fixed",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "Fixed in 8d5b4a5"
+          },
+          {
+            "id": "R3-4",
+            "severity": "Nit",
+            "path": "src/look/shaders.ts",
+            "line": 103,
+            "defect": "sampler2D had no highp declaration while reading half-float textures.",
+            "failure": "A GPU may return the echoes at low precision.",
+            "requirement": "Works on phones",
+            "note": "All four fragment shaders now declare `precision highp sampler2D`.",
+            "status": "fixed",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "Fixed in 8d5b4a5"
+          }
+        ],
+        "state": "passed",
+        "head": "177ae861294a",
+        "risk": [
+          {"rule": "diff_size", "text": "1569 lines changed, over the 800 a change may bring in unseen"},
+          {
+            "rule": "outside_area",
+            "text": "changes files outside the step's area: CHANGELOG.md, docs/echoview-v2.md, docs/look-study/looks.json, docs/look-study/render.ts, playwright.config.ts"
+          }
+        ],
+        "risk_reviewed": [
+          "1569 lines changed, over the 800 a change may bring in unseen",
+          "changes files outside the step's area: CHANGELOG.md, docs/echoview-v2.md, docs/look-study/looks.json, docs/look-study/render.ts, playwright.config.ts"
+        ]
+      }
     },
     "H1": {
       "title": "Move the probe by touch",
@@ -267,7 +524,178 @@
       "track": "standard",
       "area": ["src/scene/", "src/controls/", "src/app/", "tests/"],
       "status": "active",
-      "sessions": ["local_02eed630-26a0-4802-9e24-ad1253dcb511"]
+      "sessions": ["local_02eed630-26a0-4802-9e24-ad1253dcb511"],
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-30 23:30",
+            "head": "6e4a923f5706",
+            "verdict": "ready",
+            "summary": "The control model stays the only owner of the pose, gestures only call its setters, and the skin constraint applies to sliders and touch alike. Lint, typecheck and the 73 tests in tests/controls and tests/app pass locally; CI run 52852572644 on 6e4a923, including the 390x844 browser tests with the 4x-throttle frame budget, is green. src/slice, src/core and src/anatomy are untouched. Three Nits, none blocking.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/871717151182/scratchpad/review/H1/r1.json",
+            "report_sha": "738d7af7be169661",
+            "agent": "aee6bce1d9e6d62d1",
+            "in_session": "288a0724-51b1-40df-a4af-c86aaa9ce4bb",
+            "head_time": "2026-12-30T23:24:44+01:00",
+            "branch": "h1-touch-probe",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
+            "tree": "unchanged"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-30 23:35",
+            "head": "aeb652e28586",
+            "verdict": "not ready",
+            "kind": "risk",
+            "summary": "The app change itself is sound: the diff is large but each part serves the step, src/slice, src/core and src/anatomy are untouched, the CHANGELOG line is required, and all 59 browser tests pass in CI with touch frames at 7 to 8 ms median. The last commit, however, turned the CI unit-test job red: a test it made about three times slower now exceeds the 5 s limit on the clean CI machine. All three earlier Nits are fixed.",
+            "open_important": 1,
+            "report": "/private/tmp/claude-501/s/871717151182/scratchpad/review/H1/r2.json",
+            "report_sha": "8ddd0d99ebd6d234",
+            "agent": "acc305d5e5b453781",
+            "in_session": "288a0724-51b1-40df-a4af-c86aaa9ce4bb",
+            "head_time": "2026-12-30T23:31:10+01:00",
+            "branch": "h1-touch-probe",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
+            "tree": "unchanged"
+          },
+          {
+            "n": 3,
+            "on": "2026-12-30 23:41",
+            "head": "ebf58b2de254",
+            "verdict": "ready",
+            "summary": "The slow test is now three seeded tests of 1000 moves with every check kept, and CI run 52854307866 on ebf58b2 passes in full: lint, type check, 474 unit tests, build and 59 browser tests. Touch frames under 4x throttle measure about 7 ms median and at most 12.7 ms at the 90th percentile, against a 33 ms budget. I re-read the whole change and found no new defects; src/slice, src/core and src/anatomy are untouched.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/871717151182/scratchpad/review/H1/r3.json",
+            "report_sha": "fa45e96442e680d4",
+            "agent": "af446a3686f1c2b03",
+            "in_session": "288a0724-51b1-40df-a4af-c86aaa9ce4bb",
+            "head_time": "2026-12-30T23:35:53+01:00",
+            "branch": "h1-touch-probe",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
+            "tree": "unchanged"
+          },
+          {
+            "n": 4,
+            "on": "2026-12-30 23:43",
+            "head": "ebf58b2de254",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "Reviewed the whole diff for the size risk (1523 lines added, 27 removed): about half is tests, and the rest is the touch layer, the skin constraint, the re-homing model and small wiring edits, all needed by the step; src/slice, src/core and src/anatomy are untouched and the src/scene edit only exposes the drawn camera and a frame callback. Gestures only call the controls' setters and the model holds the only pose. Lint, both type checks and all 474 unit tests pass locally; I did not run the browser suite and could not read the CI run from here (certificate error), so its pass is taken from th…",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/871717151182/scratchpad/review/H1/r4.json",
+            "report_sha": "1a8e78812669f5c0",
+            "agent": "ab5eb76429f8d42ca",
+            "in_session": "288a0724-51b1-40df-a4af-c86aaa9ce4bb",
+            "head_time": "2026-12-30T23:35:53+01:00",
+            "branch": "h1-touch-probe",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "H1-1",
+            "severity": "Nit",
+            "path": "src/controls/skin.ts",
+            "line": 20,
+            "defect": "The lean limit covered only the probe's centre line, not the drawn handle.",
+            "failure": "At the old 80 degree limit, long stretches of the handle's edge lay inside the chest.",
+            "requirement": "The probe never enters the skin (spec H1).",
+            "note": "MAX_LEAN_DEG is 70 and expectHandleOutside samples the handle's edges with a 4 mm allowance; passes locally.",
+            "status": "fixed"
+          },
+          {
+            "id": "H1-2",
+            "severity": "Nit",
+            "path": "src/app/shell.ts",
+            "line": 176,
+            "defect": "The highlight caption was missing from the areas the handles avoid.",
+            "failure": "A handle could be drawn behind the caption.",
+            "requirement": "Handles can be seen and reached.",
+            "note": "covers() includes the caption while shown, and draw() updates the caption before it redraws the handles. A browser test covers it.",
+            "status": "fixed"
+          },
+          {
+            "id": "H1-3",
+            "severity": "Nit",
+            "path": "src/controls/skin.ts",
+            "line": 98,
+            "defect": "Points either side of the middle of the back clamped to opposite flanks.",
+            "failure": "Dragging across the spine from behind made the probe jump to the other flank.",
+            "requirement": "The probe slides over the skin without jumping.",
+            "note": "slideTo passes the current position and out-of-region points clamp to that flank; the unit test for both sides passes locally.",
+            "status": "fixed"
+          },
+          {
+            "id": "H1-4",
+            "severity": "Important",
+            "path": "tests/controls/skin.test.ts",
+            "line": 237,
+            "defect": "The 3000-step random-moves test exceeded vitest's default 5000 ms timeout on CI.",
+            "failure": "CI run 52853570480 on aeb652e failed with 'Test timed out in 5000ms'.",
+            "requirement": "All tests pass.",
+            "note": "Split into three seeds of 1000 moves with every check kept; each takes about 0.95 s locally, well under the limit.",
+            "plain": "An automatic check was too slow and failed on the build server; it is now split into three short ones and no longer comes near the time limit.",
+            "status": "fixed",
+            "answer": "fixed",
+            "answered_round": 2,
+            "reply": "Split into three seeded tests of 1000 moves: same 3000 moves and every check, about a third of the time each. H1-5's comment is corrected too."
+          },
+          {
+            "id": "H1-5",
+            "severity": "Nit",
+            "path": "src/controls/skin.ts",
+            "line": 16,
+            "defect": "The comment gave the 4 mm figure as holding at the probe's head, which it does not.",
+            "failure": "A reader would think the wider head was covered by the figure and the test.",
+            "requirement": "Comments match the code.",
+            "note": "The comment gives the figure for the handle only and says the wider head presses in more.",
+            "status": "fixed"
+          },
+          {
+            "id": "H1-6",
+            "severity": "Nit",
+            "path": "src/app/style.css",
+            "line": 576,
+            "defect": "#echo-failed is an opaque black layer over the whole view area with the same z-index as #view-inset and later in the document, so it also paints over the inset 3D view.",
+            "failure": "From reading the code, not seen in a browser: if the image fails in the quiz's last question and the quiz goes to its 'done' screen (phase 'revealed', where the inset is shown again), the small 3D view is hidden behind the notice. While a question is being asked the inset is hidden anyway.",
+            "requirement": "The notice should cover only the echo image.",
+            "note": "Placing the note before the inset in viewArea, or giving it z-index 0, would keep the inset on top.",
+            "status": "new"
+          },
+          {
+            "id": "H1-7",
+            "severity": "Nit",
+            "path": "src/app/shell.ts",
+            "line": 129,
+            "defect": "The 'Tap to move the probe' hint is shown even when WebGL is unavailable.",
+            "failure": "From reading the code: without WebGL, scene.camera() is always null, so no ring or handles appear and the drag does nothing. The user follows the hint to a view that only says '3D view needs WebGL', and the hint never goes away because probeTouched is never set.",
+            "requirement": "The hint tells a first-time user what can be done.",
+            "note": "Hide the hint when scene3d.content is null.",
+            "status": "new"
+          }
+        ],
+        "state": "passed",
+        "head": "ebf58b2de254",
+        "risk": [
+          {"rule": "diff_size", "text": "1550 lines changed, over the 800 a change may bring in unseen"}
+        ],
+        "risk_reviewed": [
+          "1508 lines changed, over the 800 a change may bring in unseen",
+          "1550 lines changed, over the 800 a change may bring in unseen",
+          "changes files outside the step's area: CHANGELOG.md"
+        ]
+      }
     },
     "P1": {
       "title": "FUSIC Heart reference",
@@ -447,7 +875,7 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-30 23:04",
+  "updated": "2026-12-30 23:43",
   "hours": {
     "updated": "2026-12-30 23:16",
     "days": {

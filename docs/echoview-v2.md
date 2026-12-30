@@ -348,7 +348,10 @@ phase and the painting method. From the architect review of this plan:
 Measured by `tests/scene/motion.spec.ts` at 390x844 and phone speed (4x CPU
 throttle); the numbers live in `src/slice/budget.ts`. Chromium throttles the
 page but not its workers, so build times are taken with the worker removed: the
-same builder then runs on the throttled page, which is slower than real use.
+same builder then runs on the throttled page. The loop figures there are the
+builder's own work; `tests/scene/motion-worker.spec.ts` holds the time by the
+clock for a new pose, with the worker and while the heart plays, to the same
+1 s.
 
 | What | Budget | Why |
 |---|---|---|
@@ -356,7 +359,7 @@ same builder then runs on the throttled page, which is slower than real use.
 | One frame, echo image and 3D together | 33 ms main thread (median; 90th percentile half as much again) | v1's frame budget, for each view and for both |
 | 3D scene while it plays | 80,000 triangles, 60 draw calls | v1's budget |
 | First start: all phases built and cut for both views | 3 s | the still image is there meanwhile, and phases show as they arrive |
-| New pose: all phases cut again | 1 s | the phase the beat is at comes first |
+| New pose: all phases cut again | 1 s, as work and by the clock | the phase the beat is at comes first |
 | Memory a loop holds: builder, echo image, 3D scene | 48 MB | safe on an older phone; the builder's own cache is capped at 24 MB |
 | While the probe moves | one phase per pose, the one the beat is at; at least 12 different phases in 2 s | the heart keeps beating under a moving probe |
 

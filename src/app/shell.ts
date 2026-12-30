@@ -1,7 +1,7 @@
 import { viewAction, type Content, type Slot } from './gestures';
 import { bindPointer } from './pointer';
 import { mountScene, type SceneView } from '../scene';
-import { mountEcho, type EchoView } from '../slice';
+import { createHeartSource, mountEcho, type EchoView, type HeartSource } from '../slice';
 import { createProbeControls, createSkin, ProbeControlModel, type ProbeControls } from '../controls';
 import { viewPresets, type ViewId } from '../views';
 import { buildHeartModel } from '../anatomy';
@@ -84,6 +84,8 @@ export interface Shell {
   readonly scene: SceneView;
   /** The 2D echo image (B3). */
   readonly echo: EchoView;
+  /** Slices and moving meshes for both views, from one builder (K1). */
+  readonly source: HeartSource;
   /** The probe controls (B4); their pose drives the scene. */
   readonly controls: ProbeControls;
   /** Moving the probe by touch in the 3D view (H1). */
@@ -97,9 +99,11 @@ export interface Shell {
 
 export function mountShell(root: HTMLElement): Shell {
   const display = createDisplay();
-  const presets = viewPresets();
-  const parts = buildHeartModel();
-  const skin = createSkin(parts.find((p) => p.id === 'chest')!.mesh);
+  // the rest heart: the presets, the skin, the quiz and the still 3D scene belong to it; what moves comes from `source`
+  const rest = buildHeartModel();
+  const source = createHeartSource();
+  const presets = viewPresets(rest);
+  const skin = createSkin(rest.find((p) => p.id === 'chest')!.mesh);
   const controls = createProbeControls(new ProbeControlModel(presets, 'plax', skin), presets);
   const views = viewRow(viewButtons(presets), (id) => controls.setPreset(id));
   const labels = toggleRow('Labels', 'labels', display.setLabels);
@@ -129,10 +133,11 @@ export function mountShell(root: HTMLElement): Shell {
   const insetHint = el('div', { id: 'inset-hint', 'aria-hidden': 'true' }, 'Tap to move the probe');
   // the echo image's own notice advises moving the probe, which a quiz does not offer: this one covers it there
   const failedNote = el('p', { id: 'echo-failed', hidden: '' }, 'This image could not be drawn.');
-  const viewArea = el('div', { id: 'view-area' }, main, inset, insetHint, failedNote, caption, quizOpen, notesOpen);
+  const viewArea = el('div', { id: 'view-area' }, main, failedNote, inset, insetHint, caption, quizOpen, notesOpen);
 
-  const echoView = mountEcho(controls.pose());
-  const scene3d = mountScene(controls.pose());
+  const echoView = mountEcho(controls.pose(), source);
+  const scene3d = mountScene(controls.pose(), rest);
+  insetHint.hidden = scene3d.content === null; // without WebGL there is no probe to move
   const scene: SceneView = {
     ...scene3d,
     setPose(pose, sector) {
@@ -268,7 +273,7 @@ export function mountShell(root: HTMLElement): Shell {
   // Q1 quiz: the deck comes from the presets and part labels only (src/quiz)
   // the pose a tap question was drawn at: a tap on any other image does not answer it
   let quizPose: ReturnType<ProbeControls['pose']> | null = null;
-  const quiz = createQuizPanel(quizData(parts, presets), {
+  const quiz = createQuizPanel(quizData(rest, presets), {
     async showView(id) {
       display.setMain('echo');
       quizPose = null;
@@ -297,6 +302,7 @@ export function mountShell(root: HTMLElement): Shell {
     swap,
     scene,
     echo: echoView,
+    source,
     controls,
     probeTouch,
     highlight: () => namedHighlight(display.state()),
