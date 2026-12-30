@@ -17,7 +17,7 @@
     "probe": {
       "label": "Probe",
       "color": 2,
-      "sessions": ["local_12672e69-d7f6-4f84-b57e-46dbd64ae426"]
+      "sessions": ["local_12672e69-d7f6-4f84-b57e-46dbd64ae426", "local_02eed630-26a0-4802-9e24-ad1253dcb511"]
     },
     "path": {
       "label": "Pathology",
@@ -262,7 +262,9 @@
       "done_when": "Every movement driven by touch in browser tests at 390x844; probe stays on the skin; controls and probe never disagree.",
       "source": "Plan §3 H1",
       "track": "standard",
-      "area": ["src/scene/", "src/controls/", "src/app/", "tests/"]
+      "area": ["src/scene/", "src/controls/", "src/app/", "tests/"],
+      "status": "active",
+      "sessions": ["local_02eed630-26a0-4802-9e24-ad1253dcb511"]
     },
     "P1": {
       "title": "FUSIC Heart reference",
@@ -430,7 +432,7 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-30 22:52",
+  "updated": "2026-12-30 23:03",
   "hours": {
     "updated": "2026-12-30 23:01",
     "days": {
