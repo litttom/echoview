@@ -27,7 +27,7 @@ REVIEW = {
     'psax-pm': (True, 'Agrees.', 'Round LV at mid-ventricle with the anterolateral papillary muscle at about 4 o\'clock and the posteromedial one at about 7-8 o\'clock, the septum, and the RV crescent in front. No mitral leaflets.'),
     'psax-apex': (True, 'Agrees.', 'Small round LV cavity beyond the papillary muscles with the tip of the RV beside the septum.'),
     'a4c': (True, 'Agrees.', 'Apex at the top; LV and LA on the screen right, RV and RA on the left; interventricular and interatrial septa in a line down the middle, meeting at the crux; each atrium opens into its ventricle through the valve, with two mitral and two tricuspid leaflets hanging from the hinges, the tricuspid slightly nearer the apex. No LVOT or aortic valve.'),
-    'a5c': (True, 'Agrees.', 'A4C tilted anteriorly: the LVOT and the aortic valve open in the middle, between the RA and the LA, with the LV, RV and septum above. The SVC shows at the far edge, behind the RA.'),
+    'a5c': (True, 'Agrees.', 'A4C tilted anteriorly: the LVOT and the aortic valve open in the middle, between the RA and the LA, with the LV, RV and septum above. The LA opens through the mitral valve on the right; the SVC shows at the far edge, behind the RA.'),
     'a2c': (True, 'Agrees.', 'LV and LA only, with the mitral valve between them and the posteromedial papillary muscle; the inferior wall on the screen left (the liver lies outside it there), the anterior wall on the right. No RV, RA, septum or aortic valve. Beyond the LA, at the edge of the sector, the model shows a pulmonary artery branch; the guideline does not list far-field structures for this view.'),
     'a3c': (True, 'Agrees.', 'The PLAX seen from the apex: LV, LA, both mitral leaflets, and the LVOT with the aortic valve and root on the screen right; a strip of RV beside the anteroseptum. No RA or tricuspid valve.'),
     'subcostal-4c': (True, 'Agrees.', 'Liver in the near field, then the RV, with the four chambers lying across the screen and the septa across the beam. The atria lie at the far edge of the 160 mm sector; real exams often use more depth for subcostal views.'),
@@ -36,7 +36,7 @@ REVIEW = {
 }
 
 CORRECTIONS = [
-    ('Anterior mitral leaflet faces the aortic valve', 'In A1 it was centred about 89° away from the aortic valve, so PLAX and A3C cut only its edge. Its 125° sector is now centred on the aortic valve (aorto-mitral continuity) and the posterior leaflet takes the opposite 195° (`AML_FROM` in `src/anatomy/heart.ts`).', ['plax', 'a3c']),
+    ('Anterior mitral leaflet faces the aortic valve', 'In A1 it was centred about 89° away from the aortic valve, so PLAX and A3C cut only its edge. A2 centred it on the aortic valve (aorto-mitral continuity), with the posterior leaflet opposite; F2 then widened it towards the septum.', ['plax', 'a3c']),
     ('Liver reaches forward under the xiphisternum', 'Its left lobe now lies between the subcostal window and the heart, so the subcostal views look through it (centre and radii changed; its top stays below the pericardium).', ['subcostal-4c', 'subcostal-ivc']),
 ]
 CORRECTIONS_F2 = [

@@ -224,7 +224,7 @@ const LA: Atrium = {
   orifice: MV_SW, orificeT: 0, outline: mitralOrifice,
   roofT: -34.5, bodyT: -18,
   body: offset(offset(MV_SW, ACROSS, -1), AORTIC_ANGLE, -5), half: [21, 16],
-  limits: [[ACROSS, LA_SEPTAL_SIDE, LA_SEPTAL_SIDE], [AORTIC_ANGLE, MV_AV - 15.8, MV_AV - 12.5]],
+  limits: [[ACROSS, LA_SEPTAL_SIDE, LA_SEPTAL_SIDE], [AORTIC_ANGLE, MV_AV - 15.2, MV_AV - 12.5]],
 };
 const TV_OFFSET = Math.hypot(TV_SW[0] - MV_SW[0], TV_SW[1] - MV_SW[1]);
 const RA: Atrium = {

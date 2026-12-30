@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { dot, planeFromPose, poseFromAngles, validateParts, type PlanePoint, type ProbePose } from '../../src/core';
-import { buildHeartModel, pointInMesh } from '../../src/anatomy';
+import { dot, patientToPlane, planeFromPose, poseFromAngles, validateParts, type PlanePoint, type ProbePose } from '../../src/core';
+import { MITRAL_CENTRE, buildHeartModel, pointInMesh } from '../../src/anatomy';
 import { coverageOfPose, isCut, isShown, VIEW_IDS, viewPreset, viewPresets, type ViewCoverage, type ViewId } from '../../src/views';
 import { debugHash, viewsReport } from '../../src/views/report';
 import { poseOfView, viewFromHash } from '../../debug/view-state';
@@ -173,6 +173,16 @@ describe('view presets: screen layout (marker side on screen right, near field a
     expect(anchor('a4c', 'la-cavity').lateral).toBeGreaterThan(anchor('a4c', 'ra-cavity').lateral);
     expect(anchor('a4c', 'la-cavity').depth).toBeGreaterThan(anchor('a4c', 'lv-cavity').depth);
     expect(anchor('a4c', 'ra-cavity').depth).toBeGreaterThan(anchor('a4c', 'rv-cavity').depth);
+  });
+
+  it('A5C: both atria are chambers in view, not grazed: at least 250 mm² of each, reaching 15 mm behind the mitral hinge', () => {
+    const plane = planeFromPose(viewPreset('a5c', parts).pose);
+    const hinge = patientToPlane(MITRAL_CENTRE, plane).depth;
+    for (const id of ['la-cavity', 'ra-cavity']) {
+      expect(cov('a5c').parts.find((p) => p.partId === id)!.visibleMm2, id).toBeGreaterThanOrEqual(250);
+      const deepest = Math.max(...cov('a5c').slice.regions.find((r) => r.partId === id)!.polygons.flatMap((p) => p.outer.map((q) => q.depth)));
+      expect(deepest, id).toBeGreaterThan(hinge + 15);
+    }
   });
 
   it('A3C: aortic root on the screen right of the left atrium', () => {

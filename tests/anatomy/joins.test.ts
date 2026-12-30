@@ -193,6 +193,12 @@ describe('the right ventricle on the slices: a smooth crescent', () => {
     const rWall = Math.max(...wall.map((q) => Math.hypot(q.lateral - lv.lateral, q.depth - lv.depth)));
     const free = (q: PlanePoint) => Math.hypot(q.lateral - lv.lateral, q.depth - lv.depth) > rWall + 8;
     expect(sharpest(c, free)).toBeLessThan(35);
+    // from the RV blood towards the LV's centre, the next thing is the septum
+    const rv = region(c, 'rv-cavity').anchor;
+    const d = unit(minus(lv, rv));
+    let s = 0;
+    while (s < 60 && RIGHT.has(top(c, go(rv, d, s)))) s += 0.25;
+    expect(top(c, go(rv, d, s + 0.5))).toBe('iv-septum');
   });
 
   it('A4C: the RV narrows to its apex along a smooth free wall, short of the LV apex', () => {
