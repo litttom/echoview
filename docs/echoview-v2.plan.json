@@ -287,6 +287,25 @@
             "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
             "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
             "tree": "unchanged"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-30 23:35",
+            "head": "aeb652e28586",
+            "verdict": "not ready",
+            "kind": "risk",
+            "summary": "The app change itself is sound: the diff is large but each part serves the step, src/slice, src/core and src/anatomy are untouched, the CHANGELOG line is required, and all 59 browser tests pass in CI with touch frames at 7 to 8 ms median. The last commit, however, turned the CI unit-test job red: a test it made about three times slower now exceeds the 5 s limit on the clean CI machine. All three earlier Nits are fixed.",
+            "open_important": 1,
+            "report": "/private/tmp/claude-501/s/871717151182/scratchpad/review/H1/r2.json",
+            "report_sha": "8ddd0d99ebd6d234",
+            "agent": "acc305d5e5b453781",
+            "in_session": "288a0724-51b1-40df-a4af-c86aaa9ce4bb",
+            "head_time": "2026-12-30T23:31:10+01:00",
+            "branch": "h1-touch-probe",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
+            "tree": "unchanged"
           }
         ],
         "findings": [
@@ -294,44 +313,74 @@
             "id": "H1-1",
             "severity": "Nit",
             "path": "src/controls/skin.ts",
-            "line": 18,
-            "defect": "The 80 degree lean limit keeps the probe's centre line out of the chest, but not the drawn body, which is 22 x 12 mm at the head and about 16 x 9 mm along the handle. The model comment ('its handle never enters the chest') and the CHANGELOG line ('stop before the probe would sink into the chest') claim more than that. expectHandleOutside in tests/controls/skin.test.ts samples only the centre line.",
-            "failure": "Computed with the glyph's dimensions against the chest mesh: from subcostal-ivc, Angle to its stop (41, lean 79) leaves an edge of the handle inside the chest up to 44 mm along its 70 mm length; A3C with Angle at 40, up to 38 mm; A5C with Tilt at 41, up to 36 mm. By the geometry the handle edge sinks only a few mm, so it is a small visual overlap at the extremes in a see-through chest. The face c…",
-            "requirement": "Spec section 3 H1: 'the probe never leaves or enters the skin (slider moves included)'",
-            "note": "Rated Nit because the pose is sound, the overlap is a few mm, and some standard views already sink a corner of the probe slightly at zero tilt. Either lower the limit, allowing for the handle's half-width, or say in the comment that the limit is for the centre line.",
-            "status": "new"
+            "line": 19,
+            "defect": "The lean limit covered only the probe's centre line, not the drawn handle.",
+            "failure": "At the old 80 degree limit, long stretches of the handle's edge lay inside the chest.",
+            "requirement": "Step H1: the probe never enters the skin, slider moves included",
+            "note": "The limit is now 70 degrees, the model comment is softened, and expectHandleOutside samples the drawn handle's edges with a 4 mm allowance. It passes locally (74 tests in tests/controls and tests/app). A leftover in the comment is H1-5.",
+            "status": "fixed"
           },
           {
             "id": "H1-2",
             "severity": "Nit",
             "path": "src/app/shell.ts",
             "line": 176,
-            "defect": "covers() lists the inset and the two buttons but not the highlight caption, which lies over the bottom left of the scene (z-index 2, up to 64% wide). A Turn or Tilt handle can be placed under it.",
-            "failure": "With a structure highlighted and the probe at a low position such as subcostal (face about 90 px above the bottom edge in a 390x453 view), a handle below the probe can be drawn behind the caption. It still takes the touch, since the caption has pointer-events none, but its label is hidden.",
-            "requirement": "A first-time user sees what can be grabbed",
-            "note": "From reading the layout code and CSS, not seen in a browser. Adding the caption to covers() and redrawing on a highlight change would avoid it; a hidden element's zero rectangle needs care.",
-            "status": "new"
+            "defect": "The highlight caption was missing from the areas the handles avoid.",
+            "failure": "A handle could be drawn behind the caption.",
+            "requirement": "Handles visible to the user",
+            "note": "covers() includes the caption while it is shown, and the handles are redrawn after the caption is updated. The new browser test for it passes in CI.",
+            "status": "fixed"
           },
           {
             "id": "H1-3",
             "severity": "Nit",
             "path": "src/controls/skin.ts",
-            "line": 93,
-            "defect": "The angle round the chest is clamped to +/-95 degrees after atan2, so points on either side of the middle of the back clamp to opposite flanks.",
-            "failure": "skin.at for a point 5 mm to one side of the back's midline gives x=164, and 5 mm to the other side gives x=-164. If the 3D view is orbited to see the back and the probe on a flank, dragging the probe across the spine makes it jump to the other flank.",
-            "requirement": "The probe slides over the skin under the finger",
-            "note": "Rare: it needs a view from behind and a drag well outside the allowed region. The probe is still on the skin after the jump. The header comment calls the mapping continuous, which does not hold here.",
+            "line": 98,
+            "defect": "Points either side of the middle of the back clamped to opposite flanks.",
+            "failure": "Dragging across the spine from behind made the probe jump to the other flank.",
+            "requirement": "Dragging slides the probe over the skin",
+            "note": "slideTo passes the current position, and points outside the region clamp to the flank the probe is on. A new unit test covers both sides.",
+            "status": "fixed"
+          },
+          {
+            "id": "H1-4",
+            "severity": "Important",
+            "path": "tests/controls/skin.test.ts",
+            "line": 237,
+            "defect": "The last commit added 12 point-in-mesh checks to expectHandleOutside, which the 3000-step test 'any mix of touch, sliders and buttons...' calls at every step. The test has no timeout of its own, so it now exceeds vitest's default 5000 ms on CI.",
+            "failure": "CI run 52853570480 on aeb652e: job 'Lint, typecheck, unit tests, build' failed with 'Test timed out in 5000ms' (5537 ms; 1 failed, 471 passed). The same test took 1660 ms in CI on the previous green run, 52852572644. This is the CI runner, not the loaded local machine, and the slowdown comes from the change. Locally the test takes about 3 s and passes with a 60 s timeout, so no assertion is known…",
+            "requirement": "Step H1: all existing tests pass; plan section 4 decision 6: a step merges when its checks pass",
+            "note": "Check the handle edges on a sample of steps, use fewer steps, or give this test an explicit timeout with margin. The job stops at the unit tests, so confirm the build step in the next run as well.",
+            "plain": "The automatic checks that must pass before this goes on the site are failing, because one test became too slow for its time limit. The app itself shows no fault, but the change cannot be merged with its checks failing, and the fix is small.",
+            "status": "new",
+            "answer": "fixed",
+            "answered_round": 2,
+            "reply": "Split into three seeded tests of 1000 moves: same 3000 moves and every check, about a third of the time each. H1-5's comment is corrected too."
+          },
+          {
+            "id": "H1-5",
+            "severity": "Nit",
+            "path": "src/controls/skin.ts",
+            "line": 16,
+            "defect": "The comment says the lower edge presses in under 4 mm 'at the probe's head'. That holds for the handle, from 14 mm up, but not for the wider 22 mm head below it, which the test does not sample.",
+            "failure": "By geometry, at a 70 degree lean towards the marker side the head's face corner is 11 x sin 70 = about 10 mm inside the skin. This is a small overlap at the extreme lean only.",
+            "requirement": "Accurate comment on the skin constraint",
+            "note": "Calculated for a locally flat skin, not measured on the mesh. Saying the figure is for the handle, and that the head's edge presses in further, is enough.",
             "status": "new"
           }
         ],
-        "state": "risk",
-        "head": "6e4a923f5706",
+        "state": "open",
+        "head": "aeb652e28586",
         "risk": [
           {"rule": "diff_size", "text": "1508 lines changed, over the 800 a change may bring in unseen"},
           {"rule": "outside_area", "text": "changes files outside the step's area: CHANGELOG.md"}
         ],
+        "risk_reviewed": [
+          "1508 lines changed, over the 800 a change may bring in unseen",
+          "changes files outside the step's area: CHANGELOG.md"
+        ],
         "before": {
-          "head": "aeb652e2858647216df079733ec97a1c23d59e3b",
+          "head": "ebf58b2de25461b34ae4a5f84f104255b46b36c6",
           "dirty": [],
           "top": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd"
         }
@@ -515,7 +564,7 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-30 23:30",
+  "updated": "2026-12-30 23:35",
   "hours": {
     "updated": "2026-12-30 23:16",
     "days": {
