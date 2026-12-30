@@ -198,6 +198,7 @@ export function mountScene(initialPose: ProbePose = DEMO_POSE, rest: readonly Pa
   const playback: ScenePlayback = {
     ...phases,
     show(i) {
+      if (phases.shown() === i) return true; // nothing new to draw
       const there = phases.show(i);
       if (there) request();
       return there;

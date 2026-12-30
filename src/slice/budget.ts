@@ -11,7 +11,7 @@ export const MOTION_BUDGET = Object.freeze({
   triangles: 80_000,
   drawCalls: 60,
   /** First start: every phase built and cut for the echo image and the 3D scene, ms. */
-  firstLoopMs: 4000,
+  firstLoopMs: 3000,
   /** A new pose with the phases already built: every phase cut again, ms. */
   nextPoseLoopMs: 1000,
   /** All that a loop holds (builder, echo image, 3D scene), bytes. */

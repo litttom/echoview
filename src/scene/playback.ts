@@ -13,6 +13,8 @@ export interface ScenePlayback {
   set(i: number, frame: MeshFrame): void;
   /** Show frame `i`; `false` (and the view stays as it is) while it is not there yet. */
   show(i: number): boolean;
+  /** The frame on show, or `null` for the rest heart. */
+  shown(): number | null;
   /** Drop every frame and show the rest heart. */
   clear(): void;
   /** Frames held. */
@@ -31,6 +33,7 @@ export function createScenePlayback(content: Pick<SceneContent, 'patient' | 'par
   const frames = new Map<number, { moved: ReadonlyMap<string, Shape>; added: readonly Mesh[]; bytes: number }>();
   const rest = new Map<string, Shape>();
   let shownAdded: readonly Mesh[] = [];
+  let at: number | null = null;
 
   const shapeOf = (g: BufferGeometry): Shape => {
     if (!g.boundingSphere) g.computeBoundingSphere();
@@ -86,15 +89,18 @@ export function createScenePlayback(content: Pick<SceneContent, 'patient' | 'par
       if (!f) return false;
       for (const [id, still] of rest) put(id, f.moved.get(id) ?? still);
       swapAdded(f.added);
+      at = i;
       return true;
     },
     clear() {
       for (const [id, still] of rest) put(id, still);
       swapAdded([]);
+      at = null;
       for (const f of frames.values()) free(f.added);
       frames.clear();
       rest.clear();
     },
+    shown: () => at,
     count: () => frames.size,
     bytes: () => [...frames.values()].reduce((n, f) => n + f.bytes, 0),
   };
