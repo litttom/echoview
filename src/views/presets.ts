@@ -155,8 +155,11 @@ const SPECS: readonly Spec[] = [
     aim: (c) => {
       // the basal short-axis plane through the aortic and tricuspid valves, from one interspace above PLAX
       const p = parasternalSkin(c, PLAX_Z + 20);
-      const n = planeNormal(p, AORTIC_VALVE, TRICUSPID_CENTRE);
-      return aimedPose(p, sub(AORTIC_VALVE, p), inPlane(sub(AORTIC_VALVE, TRICUSPID_CENTRE), n));
+      // (a few mm on the atrial side of the valve planes, clear of the LV base)
+      const av = add(AORTIC_VALVE, scale(LV_AXIS, -3.5));
+      const tv = add(TRICUSPID_CENTRE, scale(LV_AXIS, -6.5));
+      const n = planeNormal(p, av, tv);
+      return aimedPose(p, sub(av, p), inPlane(sub(av, tv), n));
     },
   },
   {
@@ -219,10 +222,10 @@ const SPECS: readonly Spec[] = [
     excluded: ['pulmonary-valve', 'ivc-lumen'],
     guideline: 'A4C tilted anteriorly until the LV outflow tract and aortic valve open in the middle of the image (the "fifth chamber"), with LV, RV and atria still in view.',
     aim: (c) => {
-      // tilted anteriorly 70% of the way from the crux to the aortic valve, turned 10° clockwise to keep the atria
+      // tilted anteriorly 72.5% of the way from the crux to the aortic valve, turned 19.4° clockwise to keep the atria
       const p = apicalSkin(c);
-      const beam = normalize(sub(lerp(mid(MITRAL_CENTRE, TRICUSPID_CENTRE), AORTIC_VALVE, 0.7), p));
-      return aimedPose(p, beam, rotateAboutAxis(a4c(c).pose.marker, beam, 10));
+      const beam = normalize(sub(lerp(mid(MITRAL_CENTRE, TRICUSPID_CENTRE), AORTIC_VALVE, 0.725), p));
+      return aimedPose(p, beam, rotateAboutAxis(a4c(c).pose.marker, beam, 19.4));
     },
   },
   {
@@ -246,7 +249,7 @@ const SPECS: readonly Spec[] = [
     name: 'Apical three-chamber (apical long-axis)',
     short: 'A3C',
     window: 'apical',
-    windowNote: 'Over the LV apex; from A2C rotate a further 60° counterclockwise',
+    windowNote: 'Over the LV apex; from A2C rotate about 60° further counterclockwise',
     markerNote: "Towards the right shoulder (about 11 o'clock)",
     expected: ['lv-cavity', 'la-cavity', 'aortic-valve', 'aorta-lumen', 'mitral-anterior-leaflet', 'mitral-posterior-leaflet'],
     excluded: ['ra-cavity', 'tricuspid-valve', 'pulmonary-valve'],
@@ -278,7 +281,7 @@ const SPECS: readonly Spec[] = [
     name: 'Subcostal inferior vena cava',
     short: 'Subcostal IVC',
     window: 'subcostal',
-    windowNote: 'Below the xiphisternum; from subcostal 4C rotate counterclockwise until the IVC opens along its length (about 90° in the guideline, 131° on this model)',
+    windowNote: 'Below the xiphisternum; from subcostal 4C rotate counterclockwise about 90° until the IVC opens along its length',
     markerNote: "Towards the head (about 12 o'clock)",
     expected: ['liver', 'ivc-lumen', 'ra-cavity'],
     excluded: ['lv-cavity', 'mitral-anterior-leaflet', 'mitral-posterior-leaflet', 'aortic-valve', 'pulmonary-valve'],

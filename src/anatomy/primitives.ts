@@ -190,48 +190,88 @@ export function sheet(surface: (u: number, v: number) => Vec3, nu: number, nv: n
   return finishMesh(loft(rings, { startCap: 'strip', endCap: 'strip' }));
 }
 
+/** Offset of a ring's centre from the frame's axis, in (u, v), mm. */
+export type RingCentre = (t: number) => readonly [number, number];
+
 /**
- * A crescent wrapped round an axis (the right ventricle round the left):
- * at each axial t, the region between the arc of radius `inner(t)` and the
- * bulge `inner(t) + depth(t)·cos(πθ/2φ)^0.6`, for θ ∈ [−φ(t), φ(t)] about
- * the frame's u direction. Tips shared, ends capped by strips.
+ * A closed solid lofted through polar rings: at each axial t of `ts` the ring
+ * `radius(t, θ)` (θ from u towards v) round `centre(t)`. Rings must be
+ * star-shaped about their centre; a ring of near-zero radius becomes a pole,
+ * otherwise the ends are capped flat.
+ */
+export function ringSolid(f: AxisFrame, ts: readonly number[], centre: RingCentre, radius: (t: number, th: number) => number, segments: number): PartMesh {
+  const rings = ts.map((t) => {
+    const [a, b] = centre(t);
+    const c = at(f, t, a, b);
+    const rs = Array.from({ length: segments }, (_, k) => radius(t, (2 * Math.PI * k) / segments));
+    if (Math.max(...rs) < 1e-3) return [c];
+    return rs.map((r, k) => ringPoint(c, f.u, f.v, r, r, (2 * Math.PI * k) / segments));
+  });
+  return finishMesh(loft(rings, { startCap: 'fan', endCap: 'fan' }));
+}
+
+/**
+ * A slab between two surfaces round an axis (the interventricular septum):
+ * at each axial t of `ts`, the region from `inner(t, θ)` to `outer(t, θ)` for
+ * θ in `range(t)`.
+ */
+export function shellSector(
+  f: AxisFrame,
+  ts: readonly number[],
+  centre: RingCentre,
+  inner: (t: number, th: number) => number,
+  outer: (t: number, th: number) => number,
+  range: (t: number) => readonly [number, number],
+  arcPoints: number,
+): PartMesh {
+  const rings = ts.map((t) => {
+    const [a, b] = centre(t);
+    const c = at(f, t, a, b);
+    const [th0, th1] = range(t);
+    const arc = (r: (t: number, th: number) => number) =>
+      Array.from({ length: arcPoints + 1 }, (_, k) => {
+        const th = th0 + ((th1 - th0) * k) / arcPoints;
+        return ringPoint(c, f.u, f.v, r(t, th), r(t, th), th);
+      });
+    return [...arc(outer), ...arc(inner).reverse()];
+  });
+  return finishMesh(loft(rings, { startCap: 'strip', endCap: 'strip' }));
+}
+
+/**
+ * A crescent wrapped round a body (the right ventricle round the left): at
+ * each axial t of `ts`, the region between the body's surface `inner(t, θ)`
+ * and a bulge `depth(t)` deep in the middle that thins smoothly to nothing at
+ * both ends of `range(t)`. The tips are shared; the ends are capped by strips.
  */
 export function crescent(
   f: AxisFrame,
-  t0: number,
-  t1: number,
-  inner: (t: number) => number,
+  ts: readonly number[],
+  centre: RingCentre,
+  inner: (t: number, th: number) => number,
   depth: (t: number) => number,
-  halfAngle: (t: number) => number,
-  /** Extra outward offset of the bulge and inward offset of the inner arc (a wall around a cavity). */
-  pad: number,
-  rings: number,
+  range: (t: number) => readonly [number, number],
   arcPoints: number,
-  /** Rotation of the crescent's centre about the axis, radians from u towards v. */
-  centreAngle = 0,
 ): PartMesh {
-  const out: Vec3[][] = [];
-  for (let i = 0; i <= rings; i++) {
-    const t = t0 + ((t1 - t0) * i) / rings;
-    const ri = inner(t) - pad;
-    const phi = halfAngle(t);
-    const d = depth(t) + 2 * pad;
-    const c = at(f, t);
+  const rings = ts.map((t) => {
+    const [a, b] = centre(t);
+    const c = at(f, t, a, b);
+    const [th0, th1] = range(t);
     const outer: Vec3[] = [];
     const inn: Vec3[] = [];
     for (let k = 0; k <= arcPoints; k++) {
-      const th = -phi + (2 * phi * k) / arcPoints;
-      const bump = Math.pow(Math.max(0, Math.cos((Math.PI / 2) * (th / phi))), 0.6);
-      const ro = k === 0 || k === arcPoints ? ri : ri + d * bump;
-      const a = th + centreAngle;
-      outer.push(ringPoint(c, f.u, f.v, ro, ro, a));
-      inn.push(ringPoint(c, f.u, f.v, ri, ri, a));
+      // points closer together near the tips, where the bulge curves fastest
+      const x = -Math.cos((Math.PI * k) / arcPoints); // −1..1
+      const th = (th0 + th1) / 2 + ((th1 - th0) / 2) * x;
+      const ri = inner(t, th);
+      const ro = k === 0 || k === arcPoints ? ri : ri + depth(t) * Math.pow(Math.cos((Math.PI / 2) * x), 0.7);
+      outer.push(ringPoint(c, f.u, f.v, ro, ro, th));
+      inn.push(ringPoint(c, f.u, f.v, ri, ri, th));
     }
     // ring: outer o0..on, then inner i(n-1)..i1 (tips shared)
-    const ring = [...outer, ...inn.slice(1, arcPoints).reverse()];
-    out.push(ring);
-  }
-  return finishMesh(loft(out, { startCap: 'strip', endCap: 'strip', sharedTips: true }));
+    return [...outer, ...inn.slice(1, arcPoints).reverse()];
+  });
+  return finishMesh(loft(rings, { startCap: 'strip', endCap: 'strip', sharedTips: true }));
 }
 
 /**

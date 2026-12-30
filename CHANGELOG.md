@@ -10,6 +10,13 @@ only. Add to today's date if it is there, else start it at the top.
 
 ## 30 December 2026
 
+### The heart and the views
+
+- The atria now open into the ventricles through the valves, and the walls between the four chambers meet in the middle of the heart. Before, there were gaps.
+- The mitral and tricuspid leaflets now hang from the edges of their valves, and both sides of each valve show in the apical four-chamber view.
+- The right ventricle is now a smooth crescent around the left ventricle, without corners.
+- Going from the subcostal four-chamber view to the inferior vena cava now takes about a quarter turn of the probe, as in a real exam.
+
 ### The quiz
 
 - Questions are now asked in grey, because the colours could give the answer away. The colours come back once you have answered.
