@@ -14,7 +14,8 @@ export const SKIN_REGION = Object.freeze({ aroundDeg: 95, zMin: -100, zMax: 205 
 /**
  * How far the probe may lean from standing upright on the skin, degrees. The
  * handle is about 16 mm wide, so at this lean its lower edge only just presses
- * into the skin (under 4 mm, at the probe's head); further over it would sink in.
+ * into the skin (under 4 mm); further over it would sink in. The wider head at
+ * the face presses in more, as a real probe held at a slant does.
  */
 export const MAX_LEAN_DEG = 70;
 

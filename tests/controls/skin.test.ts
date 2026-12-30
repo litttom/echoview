@@ -234,10 +234,10 @@ describe('moving the probe', () => {
     expectSound(m, 'after the slider');
   });
 
-  it('any mix of touch, sliders and buttons keeps the probe on the skin and the controls true', () => {
-    const r = numbers(2026);
+  it.each([2026, 7, 451])('any mix of touch, sliders and buttons keeps the probe on the skin and the controls true (seed %i)', (seed) => {
+    const r = numbers(seed);
     const m = model('plax');
-    for (let i = 0; i < 3000; i++) {
+    for (let i = 0; i < 1000; i++) {
       const what = Math.floor(r() * 10);
       const touched = what < 6 || what === 9;
       if (what < 3) m.slideTo(add(m.pose().position, [r() * 60 - 30, r() * 60 - 30, r() * 60 - 30]));
