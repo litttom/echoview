@@ -9,7 +9,7 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true
 
 interface Hook {
   beat: { ready(): Promise<void>; show(frame: number): void; figures(): { loopFrames: number; echoFrames: number; sceneFrames: number } };
-  echo: { settled(): Promise<void>; state(): { frame: number | null; labelIds: string[]; regions: { partId: string }[] }; renderNow(): void };
+  echo: { settled(): Promise<void>; state(): { frame: number | null; labelIds: string[]; regions: { partId: string }[] }; renderNow(): void; setOptions(o: { look: boolean }): void };
   scene: { renderNow(): void; shownLabels(): string[] };
   controls: { setPreset(id: string): void };
 }
@@ -124,6 +124,7 @@ test('names keep their places through the beat: none gives way to another and co
   for (const id of ['psax-av', 'a2c', 'a4c', 'plax'] as const) {
     const phases = await page.evaluate(async (id) => {
       const app = (window as unknown as W).__echoview;
+      app.echo.setOptions({ look: false }); // with the scan look, the names of a phase wait for its picture
       app.controls.setPreset(id);
       await app.beat.ready();
       return Array.from({ length: 24 }, (_, i) => {

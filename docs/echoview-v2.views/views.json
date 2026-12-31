@@ -7,17 +7,20 @@
   ],
   "views": {
     "echo-look": {
-      "title": "Does the live echo image look like the mock-up?",
-      "takeaway": "The app now draws mock-up C's look live, on every view and while the probe moves, with milder drop-out so the walls stay visible.",
+      "title": "Does the live echo image look like the mock-up, also while the heart beats?",
+      "takeaway": "The app draws mock-up C's look live on every view, and in the beating heart the grain now travels with the muscle instead of standing still.",
       "section": "findings",
       "status": "current",
-      "caveats": ["Stills of two views, drawn from the app's own model; no patient images."],
+      "caveats": [
+        "Stills of two views, drawn from the app's own model; no patient images.",
+        "The match between phases is measured on the left ventricle's muscle only; the beat itself is not released to users yet."
+      ],
       "source": {"data": "docs/echoview-v2.views/echo-look/data.json", "script": "node docs/look-study/generate.mjs"},
-      "refreshed_by": "R3"
+      "refreshed_by": "R4"
     },
     "motion-budget": {
       "title": "Does the beating heart fit on a phone?",
-      "takeaway": "Yes, with room to spare at simulated phone speed: a frame takes about 4 ms of the 33 allowed, the first loop is ready in 2 s of 3, and memory is half its limit.",
+      "takeaway": "Yes, with room to spare at simulated phone speed: a frame, scan look included, takes about 5 ms of the 33 allowed, the first loop is ready in 2 s of 3, and memory is half its limit.",
       "section": "data",
       "status": "current",
       "caveats": [
@@ -28,7 +31,7 @@
         "data": "docs/echoview-v2.views/motion-budget/data.json",
         "script": "gh run view <run> --log | node docs/echoview-v2.views/motion-budget/collect.mjs K1 \"CI run <run>\""
       },
-      "refreshed_by": "K1"
+      "refreshed_by": "R4"
     }
   }
 }

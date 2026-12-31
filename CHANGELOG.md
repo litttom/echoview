@@ -16,6 +16,10 @@ only. Add to today's date if it is there, else start it at the top.
 - The button under "Quiz" pauses the heart and plays it again. If your phone is set to reduce motion, the heart starts paused. In the quiz it stays still.
 - The app now says so while it is drawing the first echo image.
 
+### The echo image
+
+- While you move the probe, the names and the highlight now stay exactly on their structures. Before, they ran slightly ahead of the picture.
+
 ## 30 December 2026
 
 ### The echo image

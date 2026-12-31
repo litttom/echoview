@@ -64,6 +64,11 @@ export const LOOK = Object.freeze({
   focusMm: 70,
   /** Size of the tissue grains that scatter the beam, mm. */
   grainMm: 0.5,
+  /**
+   * How far tissue slides through the image until its grain is a new one, mm. Longer than the beam is thick, so that
+   * a short axis, which the base of the heart slides through, does not flicker as it beats.
+   */
+  slideMm: 12,
 });
 
 export type LookStrengths = typeof LOOK;

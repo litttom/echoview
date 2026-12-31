@@ -1036,13 +1036,80 @@
       "done_when": "Tests show the grain follows the tissue between phases; the playing loop holds the frame budget.",
       "source": "Plan §3 R4",
       "views": ["echo-look"],
-      "status": "active",
-      "sessions": ["local_1f38cb28-fea8-4ecd-a406-95862882f7ab"]
+      "status": "done",
+      "sessions": ["local_1f38cb28-fea8-4ecd-a406-95862882f7ab"],
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-31 00:56",
+            "head": "65279574629a",
+            "verdict": "ready",
+            "summary": "The grain is looked up at the tissue's rest position through the same motion field that moves the meshes, and the look's picture and its labels now go up in the same task. I read the changed source and tests and found no blocking defect. Lint, typecheck and 593 unit tests pass; the look-motion, look and scene/motion browser specs pass locally (31 of 31), with grain correlation 0.65-0.80 along the tissue against 0.01-0.31 at the same place, and a playback frame median under 3 ms of the 33 ms allowed at 4x throttle. The changed tests/slice/echo.spec.ts was read but not run locally; the prompt r…",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/938406361598/scratchpad/review/R4/r1.json",
+            "report_sha": "e68ec1d576f3bda2",
+            "agent": "a8b459d11d9f852c3",
+            "in_session": "7f786d2d-3497-47e0-8206-86ea9259c08d",
+            "head_time": "2026-12-31T00:52:26+01:00",
+            "branch": "claude/objective-vaughan-43dbbc",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/objective-vaughan-43dbbc",
+            "tree": "unchanged"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-31 01:00",
+            "head": "65279574629a",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "The three files outside the step's area are intended and safe: the release note describes a change users can see and does not announce the unreleased beat, the plan doc records R4's method and makes the frame budget include the scan look, and the picture generator only carries R4's measured grain figures over instead of dropping them. Reading the source and tests in full turned up no blocking defect. Lint, typecheck and 593 unit tests pass, and 38 of 38 browser tests pass locally (look-motion, look, scene/motion, slice/echo): grain correlation 0.65 to 0.80 along the tissue against 0.01 to 0.3…",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/938406361598/scratchpad/review/R4/r2.json",
+            "report_sha": "130cd75c2ae15157",
+            "agent": "a16046e7ab52491d1",
+            "in_session": "7f786d2d-3497-47e0-8206-86ea9259c08d",
+            "head_time": "2026-12-31T00:52:26+01:00",
+            "branch": "claude/objective-vaughan-43dbbc",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/objective-vaughan-43dbbc",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "R4-1",
+            "severity": "Nit",
+            "path": "src/look/layer.ts",
+            "line": 152,
+            "defect": "Where a worker cannot draw, the fallback renderer computes the tissue map (49 x 49 toRest solves) on the main thread for every phase not yet remembered.",
+            "failure": "The plan doc gives 3 to 12 ms per phase on a laptop. On a slow phone using this fallback, the first beat after each probe move, and pictures while the probe moves during playback, could take tens of ms more on the page and pass the 33 ms budget. Inferred from the code and the doc's figure, not measured; the playback benchmark covers only the worker path.",
+            "requirement": "docs/echoview-v2.md §4 frame budget: 33 ms main thread with the scan look",
+            "note": "No answer from the step session and the code is unchanged. Limited to browsers without WebGL 2 in a worker, and the beat is not released to users until R2, so it does not hold the step.",
+            "status": "open"
+          }
+        ],
+        "state": "passed",
+        "head": "65279574629a",
+        "risk": [
+          {"rule": "diff_size", "text": "838 lines changed, over the 800 a change may bring in unseen"},
+          {"rule": "outside_area", "text": "changes files outside the step's area: CHANGELOG.md, docs/echoview-v2.md, docs/look-study/generate.mjs"}
+        ],
+        "risk_reviewed": [
+          "838 lines changed, over the 800 a change may bring in unseen",
+          "changes files outside the step's area: CHANGELOG.md, docs/echoview-v2.md, docs/look-study/generate.mjs"
+        ],
+        "audit": {"on": "2026-12-31 01:03", "ok": true}
+      },
+      "outcome": "The scan look plays with the beat: grain travels with the muscle, labels change with the picture; live, 5 of 33 ms a frame",
+      "outcome_detail": "Merged to main as 5923ac8 and checked on the live site in A4C, PLAX and PSAX. The look worker traces each part of the image back to its rest position with tissueMotion(state).toRest (src/look/tissue-map.ts) and looks the grain up there, so motion R2 adds to that field moves the grain by itself. Between neighbouring phases the muscle's grain matches 0.70 to 0.80 when followed, 0.14 to 0.31 at the same spot. In a short axis, muscle slides through the image; slideMm in src/look/strengths.ts keeps that from flickering. R3-2 is settled: the worker hands back a finished picture and the page puts it up with its labels in one frame. The still image is unchanged, pixel for pixel, in the three views compared. A frame takes the page about 5 ms at 4x throttle (CI run 52864570459), 24 pictures a second. Two review rounds (the second for size), no Important finding. Open Nit R4-1: where a worker cannot draw, the page itself traces the tissue, 3 to 12 ms per new phase on a laptop. The beat still shows only with ?debug until R2. Not checked: Safari and a real phone."
     }
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-31 00:16",
+  "updated": "2026-12-31 01:03",
   "hours": {
     "updated": "2026-12-31 00:17",
     "days": {

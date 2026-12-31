@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { rotatePose, tiltPose, type ProbePose } from '../../src/core';
 import { viewPreset } from '../../src/views';
 import { MOTION_BUDGET as BUDGET } from '../../src/slice/budget';
+import { timeLook } from '../look/page-work';
 
 /**
  * The beating heart against its budgets (plan steps K1 and R2; docs/echoview-v2.md
@@ -80,6 +81,7 @@ test('the heart beats in the echo image and in 3D, and stopping gives the still 
 });
 
 test('playback: each frame of both views fits the budget under 4x CPU throttle', async ({ page }, info) => {
+  await timeLook(page);
   const errors = await open(page);
   await page.evaluate(async () => {
     const app = (window as unknown as W).__echoview;
@@ -93,9 +95,11 @@ test('playback: each frame of both views fits the budget under 4x CPU throttle',
       if (app.mainContent() !== main) app.swap();
       const next = (): Promise<number> => new Promise((r) => requestAnimationFrame(r));
       const { loopFrames } = app.beat.figures();
+      window.__lookWork.length = 0;
       const echo: number[] = [];
       const scene: number[] = [];
       const both: number[] = [];
+      const look: number[] = [];
       let calls = 0;
       let triangles = 0;
       // the first round prepares each phase for this size; it counts too
@@ -109,19 +113,23 @@ test('playback: each frame of both views fits the budget under 4x CPU throttle',
         const t2 = performance.now();
         echo.push(t1 - t0);
         scene.push(t2 - t1);
-        both.push(t2 - t0);
+        // the scan look comes back from its worker: putting it up, and the labels on it, is part of the frame
+        for (let k = 0; k < 60 && window.__lookWork.length === 0; k++) await next();
+        look.push(window.__lookWork.splice(0).reduce((a, b) => a + b, 0));
+        both.push(t2 - t0 + look.at(-1)!);
         const s = app.scene.stats();
         calls = Math.max(calls, s?.drawCalls ?? 0);
         triangles = Math.max(triangles, s?.triangles ?? 0);
       }
-      return { echo, scene, both, calls, triangles };
+      return { echo, scene, look, both, calls, triangles };
     }, main);
   const figures: Record<string, unknown> = {};
   for (const main of ['echo', 'scene'] as const) {
     const r = await run(main);
     const q = (xs: number[]) => ({ median: quantile(xs, 0.5), p90: quantile(xs, 0.9) });
-    figures[`${main}InMain`] = { echoMs: q(r.echo), sceneMs: q(r.scene), frameMs: q(r.both), drawCalls: r.calls, triangles: r.triangles };
+    figures[`${main}InMain`] = { echoMs: q(r.echo), sceneMs: q(r.scene), lookMs: q(r.look), frameMs: q(r.both), drawCalls: r.calls, triangles: r.triangles };
     expect(r.calls).toBeGreaterThan(0);
+    expect(quantile(r.look, 0.5), 'the look was drawn and timed').toBeGreaterThan(0);
     expect(r.calls).toBeLessThanOrEqual(BUDGET.drawCalls);
     expect(r.triangles).toBeLessThanOrEqual(BUDGET.triangles);
     expect(quantile(r.both, 0.5)).toBeLessThanOrEqual(BUDGET.frameMs);

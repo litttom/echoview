@@ -14,7 +14,7 @@ export default (root, data, ui) => {
   const first = Math.max(r.loop.firstLoopMs, r.loop.firstMeshesMs);
   const memory = r.loop.bytes.echo + r.loop.bytes.scene + r.loop.bytes.builder;
   const costs = [
-    ["One frame, both views", frame, b.frameMs, ms, `90th percentile ${ms(p90)}`],
+    ["One frame, both views", frame, b.frameMs, ms, `90th percentile ${ms(p90)}${p.echoInMain.lookMs ? ", with the scan look" : ""}`],
     ["First start, all phases", first, b.firstLoopMs, ms, "built and cut for both views"],
     ["New pose, all phases", r.loop.nextPoseLoopMs, b.nextPoseLoopMs, ms, "phases already built"],
     ["Memory of a loop", memory, b.memoryBytes, mb, `echo ${mb(r.loop.bytes.echo)}, 3D ${mb(r.loop.bytes.scene)}, builder ${mb(r.loop.bytes.builder)}`],

@@ -145,7 +145,8 @@ export function mountEcho(
   interface Asked {
     readonly pose: ProbePose;
     readonly sector: SectorSettings;
-    readonly looping: boolean;
+    /** The heart's state in each slice; `null` for the rest heart. */
+    readonly states: readonly HeartState[] | null;
     readonly since: number;
     /** Slices so far, by loop state. */
     readonly slices: Map<number, Slice>;
@@ -171,9 +172,18 @@ export function mountEcho(
   let labelIds: string[] = [];
   const paintListeners = new Set<() => void>();
   let ratio = 1;
-  const lookLayer = createLookLayer(() => request());
+  const lookLayer = createLookLayer({
+    picture({ slice, layout }) {
+      // the labels of this picture, not of the slice that has arrived meanwhile (R3-2); a new size paints when its own picture is there
+      const c = drawings.get(slice);
+      if (c && c.layout === layout && c.w === canvas.clientWidth && c.h === canvas.clientHeight) paint(c, true);
+    },
+    changed: () => request(),
+  });
   /** The last frame left the regions to the look under it. */
   let lookUnder = false;
+  /** What the last frame showed, and with which options. */
+  let painted: { readonly of: Drawing | null; readonly options: PaintOptions } | undefined;
   // draw list and paths of each slice of the pose on screen, for the layout it was last drawn in
   interface Drawing {
     readonly slice: Slice;
@@ -217,7 +227,7 @@ export function mountEcho(
       sliceMs = r.ms;
       req.slices.set(r.frame, r.slice);
       req.buildMs += r.ms;
-      if (req.looping) {
+      if (req.states) {
         const [diastole, systole] = ends.map((i) => req.slices.get(i));
         if (diastole && systole && ends.includes(r.frame)) {
           req.places = labelPlaces(diastole, systole);
@@ -279,12 +289,35 @@ export function mountEcho(
     return c;
   };
 
+  const pixelRatio = (): number => Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+
   const draw = (): void => {
     const c = current();
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    if (!c && !(failed && w > 0 && h > 0)) return;
-    ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+    if (!c) {
+      if (!failed || canvas.clientWidth === 0 || canvas.clientHeight === 0) return;
+      lookLayer.hide();
+      paint(null, false);
+      return;
+    }
+    if (!options.look) {
+      lookLayer.hide();
+      paint(c, false);
+      return;
+    }
+    const { slice, layout } = c;
+    const look = lookLayer.draw({ slice, state: shown?.of.states?.[shown.frame], layout, scale: pixelRatio(), colour: options.colour });
+    if (look !== 'coming') paint(c, look === 'shown');
+    // while a picture is coming, the labels and highlight of its slice wait for it (`picture` above), but a new size or
+    // a change of what to show does not: a quiz question must lose its labels at once
+    else if (painted?.of?.w !== c.w || painted.of.h !== c.h) paint(c, true);
+    else if (painted.options !== options) paint(painted.of, lookUnder);
+  };
+
+  /** Paint this canvas now: a slice, over its look when `under`, or the notice that there is none. */
+  const paint = (c: Drawing | null, under: boolean): void => {
+    const w = c?.w ?? canvas.clientWidth;
+    const h = c?.h ?? canvas.clientHeight;
+    ratio = pixelRatio();
     const pw = Math.round(w * ratio);
     const ph = Math.round(h * ratio);
     if (canvas.width !== pw || canvas.height !== ph) {
@@ -295,13 +328,11 @@ export function mountEcho(
     if (!g) return;
     g.setTransform(pw / w, 0, 0, ph / h, 0, 0);
     labelIds = [];
+    lookUnder = under;
+    painted = { of: c, options };
     if (c) {
-      lookUnder = options.look === true && lookLayer.draw(c.slice, c.layout, ratio, options.colour);
-      if (!options.look) lookLayer.hide();
-      labels = paintEcho(g, c.layout, c.prepared, options, labelIds, lookUnder, c.names);
+      labels = paintEcho(g, c.layout, c.prepared, options, labelIds, under, c.names);
     } else {
-      lookUnder = false;
-      lookLayer.hide();
       labels = 0;
       paintUnavailable(g, w, h, UNAVAILABLE_TEXT);
     }
@@ -324,7 +355,7 @@ export function mountEcho(
     sector = s;
     const loop: LoopRequest | undefined = states ? { states, at, soon: ends } : undefined;
     const seq = slicer.request(planeFromPose(p), loop);
-    requested.set(seq, { pose: p, sector: s, looping: loop !== undefined, since: performance.now(), slices: new Map(), places: new Map(), ends: null, buildMs: 0 });
+    requested.set(seq, { pose: p, sector: s, states: loop ? loop.states : null, since: performance.now(), slices: new Map(), places: new Map(), ends: null, buildMs: 0 });
   };
   setPose(initialPose);
 
@@ -350,14 +381,14 @@ export function mountEcho(
     },
     showFrame(i) {
       at = i;
-      const slice = shown?.of.looping ? shown.of.slices.get(i) : undefined;
+      const slice = shown?.of.states ? shown.of.slices.get(i) : undefined;
       if (!shown || !slice || slice === shown.slice) return;
       shown = { slice, frame: i, of: shown.of };
       request();
     },
     looped: () => slicer.looped(),
     loop() {
-      const held = states && shown?.of.looping ? [...shown.of.slices.values()] : [];
+      const held = states && shown?.of.states ? [...shown.of.slices.values()] : [];
       const cut = [...new Set(held.flatMap((s) => s.regions))];
       const points = cut.reduce((k, r) => k + r.polygons.reduce((m, p) => m + p.outer.length + p.holes.reduce((x, h) => x + h.length, 0), 0), 0);
       return { frames: held.length, ...whole, bytes: points * BYTES_PER_POINT };
@@ -408,7 +439,7 @@ export function mountEcho(
         labels,
         labelIds: [...labelIds],
         highlight: options.highlight ?? null,
-        frame: shown?.of.looping ? shown.frame : null,
+        frame: shown?.of.states ? shown.frame : null,
         frames,
         slices,
         sliceMs,

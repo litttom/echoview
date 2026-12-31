@@ -1,5 +1,6 @@
 import { BEAMS, DB_MIN, DB_SPAN, SAMPLES, SURFACE_MAX } from './beam-map';
 import { LOOK, type LookStrengths } from './strengths';
+import { SHIFT_BEAMS, SHIFT_SAMPLES } from './tissue-map';
 
 /**
  * The drawing passes of the ultrasound look (plan v2, step R3), WebGL 2. The
@@ -73,6 +74,7 @@ precision highp sampler2D; // the default would let a phone read the echoes coar
 precision highp sampler3D;
 uniform sampler2D uEcho;
 uniform sampler3D uNoise;
+uniform sampler2D uShift; // from each point back to where its tissue is in the rest heart, mm
 uniform vec3 uOrigin; // the scan plane in the patient frame, mm
 uniform vec3 uLateral;
 uniform vec3 uDepth;
@@ -80,9 +82,16 @@ out vec4 field;
 ${lateral(k)}
 // turned away from the patient axes, so no standard plane runs along the noise volume
 const mat3 TURN = mat3(0.62, 0.55, -0.56, -0.77, 0.32, -0.55, -0.12, 0.77, 0.62);
-/** The grain belongs to the tissue: the noise is looked up where the tissue is in the patient, not on the screen. */
+/**
+ * The grain belongs to the tissue: the noise is looked up where the tissue is in the resting patient, not on the
+ * screen. Tissue that slides through the image changes the grain only slowly (slideMm), as the beam is thick.
+ */
 vec4 grain(vec2 plane) {
-  vec3 tissue = uOrigin + plane.x * uLateral + plane.y * uDepth;
+  const vec2 GRID = vec2(${f(SHIFT_SAMPLES)}, ${f(SHIFT_BEAMS)});
+  vec3 shift = texture(uShift, (gl_FragCoord.xy / vec2(SAMPLES, BEAMS) * (GRID - 1.0) + 0.5) / GRID).xyz;
+  vec3 across = cross(uLateral, uDepth);
+  shift -= ${f(1 - k.grainMm / k.slideMm)} * dot(shift, across) * across;
+  vec3 tissue = uOrigin + plane.x * uLateral + plane.y * uDepth + shift;
   return (texture(uNoise, TURN * tissue / (GRAIN * ${f(NOISE_SIDE)})) - 0.5) * ${f(2 * NOISE_RANGE * Math.SQRT1_2)};
 }
 float power(float level) { return exp2(${f(Math.LOG2E * Math.LN10 / 10)} * level); }
