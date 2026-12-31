@@ -179,7 +179,10 @@ test('the probe is moved by touch in the 3D view during a case, and the images s
   // a tap on the image names nothing
   await page.locator('#view-main canvas[data-content="echo"]').tap({ position: { x: 190, y: 120 } });
   await expect(page.locator('#highlight-caption')).toBeHidden();
-  for (const b of await page.locator('#case button:visible').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  // measured in one go: a button may come or go as the slice settles
+  const heights = await page.locator('#case button').evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height).filter((h) => h > 0));
+  expect(heights.length).toBeGreaterThan(0);
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
   expect(errors).toEqual([]);
 });
 
