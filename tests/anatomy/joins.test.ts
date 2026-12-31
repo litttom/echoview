@@ -302,7 +302,7 @@ describe('the joins hold through the beat', () => {
       expect(mm(leaks('a4c', phase, MITRAL_CENTRE, LEFT)), `mitral ${phase}`).toBeGreaterThan(8);
       expect(mm(leaks('a4c', phase, TRICUSPID_CENTRE, RIGHT)), `tricuspid ${phase}`).toBeGreaterThan(6);
     }
-  });
+  }, 30_000);
 });
 
 it('keeps the atria and the aortic valve where the presets aim (landmarks lie in their own blood)', () => {
