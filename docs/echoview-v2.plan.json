@@ -1223,7 +1223,8 @@
       "sessions": ["local_e4734d31-5474-4f54-9e1e-64a7fc9baf32"],
       "notes": [
         "From P2: add conditions in src/pathology/conditions.ts. Pericardial depths under 15 mm, and pleural depths in general, do not read as set; fix that before adding small or graded cases."
-      ]
+      ],
+      "status": "active"
     },
     "P4": {
       "title": "Case quiz: find the views, name the finding",
@@ -1435,7 +1436,7 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-31 02:05",
+  "updated": "2026-12-31 02:09",
   "hours": {
     "updated": "2026-12-31 02:07",
     "days": {
