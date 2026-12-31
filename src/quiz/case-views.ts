@@ -6,7 +6,7 @@
  */
 import type { PlanePoint, SectorSettings } from '../core';
 import { DEFAULT_SECTOR, isInSector } from '../core';
-import { descendingAorta, rvToLv } from '../pathology';
+import { CRITERIA, descendingAorta, ivcDiameter, rvToLv } from '../pathology';
 import type { Slice } from '../slice/geometry';
 import { coverageOf, type ViewId } from '../views';
 
@@ -124,14 +124,35 @@ const NEEDS: Readonly<Record<CaseViewId, readonly Need[]>> = {
     part('liver', 'liver'),
     // a small one counts as seen too: its length is asked for below
     any(['ivc-lumen'], 'inferior vena cava'),
-    { text: 'right atrium, where the vein joins it', parts: ['ra-cavity'], met: (l) => l.shows('ra-cavity') && l.gap('ivc-lumen', 'ra-cavity') <= JOINED_MM },
+    { text: 'right atrium, where the vein joins it', parts: ['ra-cavity'], met: (l) => l.shows('ra-cavity') && l.gap('ivc-lumen', 'ra-cavity') <= JOINED_MM && veinMm(l.slice) !== null },
     LIVER_FIRST,
     lies('vena cava cut along its length', (l) => l.size('ivc-lumen').length >= ALONG_MM),
   ],
 };
 
+/** The width of the vena cava near the right atrium, mm; `null` where its long cut does not pass there. */
+function veinMm(slice: Slice): number | null {
+  try {
+    return ivcDiameter(slice).mm;
+  } catch {
+    return null;
+  }
+}
+
 /** What a normal heart's right ventricle may measure of the left, by area, in an A4C image fit to compare them: it is 0.48. */
 const TRUE_RATIO = [0.4, 0.56] as const;
+/**
+ * Asked of a normal heart at the same pose, so it is the same for every case:
+ * a few degrees further on, a normal right ventricle looks large and a large
+ * one normal, and a normal vena cava cut near its side looks small.
+ */
+const TRUE_TO_SIZE: Partial<Record<CaseViewId, { readonly text: string; met(normal: Slice): boolean }>> = {
+  a4c: {
+    text: 'both ventricles cut through their middle',
+    met: (s) => rvToLv(s) >= TRUE_RATIO[0] && rvToLv(s) <= TRUE_RATIO[1],
+  },
+  'subcostal-ivc': { text: 'vena cava cut through its middle', met: (s) => (veinMm(s) ?? 0) >= CRITERIA.ivcSmall.no },
+};
 
 export interface ViewCheck {
   readonly found: boolean;
@@ -172,18 +193,16 @@ export function checkCaseView(view: CaseViewId, slice: Slice, sector: SectorSett
  * heart, but what it still needs by a normal heart cut at the same pose. A
  * large chamber reaches into images a normal one does not, so her own heart's
  * list would tell the two apart. Its own words are left for the rare image
- * that only a normal heart would pass. An apical image must also cut a normal
- * heart so that the sizes of its ventricles compare as they are: a few degrees
- * further on a normal right ventricle looks large, and a large one normal.
+ * that only a normal heart would pass. Where a size is judged by eye, the image
+ * must also cut a normal heart so that it looks as it is (`TRUE_TO_SIZE`).
  */
 export function adviseCaseView(view: CaseViewId, own: Slice, normal: Slice): ViewCheck {
   const mine = checkCaseView(view, own);
-  const ratio = view === 'a4c' ? rvToLv(normal) : null;
-  const askew = ratio !== null && !(ratio >= TRUE_RATIO[0] && ratio <= TRUE_RATIO[1]);
+  const askew = TRUE_TO_SIZE[view]?.met(normal) === false;
   if (mine.found && !askew) return mine;
   const usual = checkCaseView(view, normal);
   if (!usual.found) return usual;
-  return askew ? { found: false, missing: ['both ventricles cut through their middle'] } : mine;
+  return askew ? { found: false, missing: [TRUE_TO_SIZE[view]!.text] } : mine;
 }
 
 const mean = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;

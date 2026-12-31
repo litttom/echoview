@@ -332,7 +332,8 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
     still needs is worded from a normal heart at the same pose, because a
     large chamber reaches into images a normal one does not. An A4C must
     also cut a normal heart so that RV over LV is 0.40 to 0.56 (it is 0.48):
-    further off, a normal RV looks large and a dilated one normal. The window buttons land the probe off
+    further off, a normal RV looks large and a dilated one normal. The IVC view must
+    show the vein where it is measured, 15 mm or wider in a normal heart. The window buttons land the probe off
     the standard view, and the nearest view is not named.
   - *Scoring.* A question scores one point if the images she found can answer
     it and her answer is right. "Can answer" means, for fluid that is there,

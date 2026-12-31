@@ -94,7 +94,7 @@ describe('a view counts as found when its slice shows what it must', () => {
         const own = sliceParts(partsOf(c), planeFromPose(p));
         for (const v of CASE_VIEWS) {
           const [mine, normals, told] = [checkCaseView(v, own), checkCaseView(v, usual), adviseCaseView(v, own, usual)];
-          if (v !== 'a4c') expect(told.found).toBe(mine.found);
+          if (v !== 'a4c' && v !== 'subcostal-ivc') expect(told.found).toBe(mine.found);
           if (!mine.found) expect(told.found).toBe(false);
           if (!told.found && !normals.found) expect(told.missing, `${v}, ${c.id}`).toEqual(normals.missing);
           if (!mine.found) expect(told.missing.length).toBeGreaterThan(0);
@@ -231,21 +231,22 @@ describe('marking', () => {
   it('wherever an image counts as the IVC view, the vein joins the right atrium and reads true where it is measured', () => {
     let accepted = 0;
     let apart = 0;
-    for (const turn of [-30, -20, -8, 0, 8, 20, 30]) for (const lean of [-12, -6, 0, 6, 12]) for (const rock of [-10, 0, 10]) {
-      const plane = planeFromPose(rockPose(tiltPose(rotatePose(pose('subcostal-ivc'), turn), lean), rock));
+    // every degree of tilt up to where no image is accepted: the vein leaves the plane within a few
+    for (const turn of [-24, -12, -2, 0, 2, 12, 24]) for (const lean of [-8, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 8]) {
+      const plane = planeFromPose(tiltPose(rotatePose(pose('subcostal-ivc'), turn), lean));
       const usual = sliceParts(rest, plane);
       for (const c of [normal, namedCondition('low-preload')]) {
         const own = sliceParts(partsOf(c), plane);
         const told = adviseCaseView('subcostal-ivc', own, usual);
-        if (told.missing.includes('right atrium, where the vein joins it')) apart++;
+        if (told.missing.some((m) => m === 'right atrium, where the vein joins it' || m === 'vena cava cut through its middle')) apart++;
         if (!told.found) continue;
         accepted++;
         const mm = ivcDiameter(own).mm;
-        if (c === normal) expect(mm, `normal at ${turn}/${lean}/${rock}`).toBeGreaterThanOrEqual(CRITERIA.ivcSmall.no);
-        else expect(mm, `low preload at ${turn}/${lean}/${rock}`).toBeLessThanOrEqual(CRITERIA.ivcSmall.yes);
+        if (c === normal) expect(mm, `normal at ${turn}/${lean}`).toBeGreaterThanOrEqual(CRITERIA.ivcSmall.no);
+        else expect(mm, `low preload at ${turn}/${lean}`).toBeLessThanOrEqual(CRITERIA.ivcSmall.yes);
       }
     }
-    expect(accepted).toBeGreaterThan(10);
+    expect(accepted).toBeGreaterThan(20);
     expect(apart).toBeGreaterThan(10);
   }, 90_000);
 
