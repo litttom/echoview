@@ -41,6 +41,9 @@ export interface BeatFigures {
 export const BEAT_MS = 1000;
 export const BEATS_PER_BREATH = 4;
 
+/** What the builder remembers of the rest heart's 24,000 vertices (`RestPoint`), bytes: measured in Node. */
+const REST_POINTS_BYTES = 7_000_000;
+
 const LATER_BEATS_AT_ONCE = 8;
 
 export function createBeat({ echo, scene, source }: { echo: EchoView; scene: SceneView; source: HeartSource }, conditions: Conditions = NORMAL_CONDITIONS): Beat {
@@ -146,8 +149,8 @@ export function createBeat({ echo, scene, source }: { echo: EchoView; scene: Sce
         echoLoopMs: buildMs,
         echoLoopWallMs: wallMs,
         meshLoopMs,
-        // the builder keeps positions where the scene has normals too, and the cuts without their drawings
-        bytes: { echo: bytes, scene: held, builder: held / 2 + bytes / 2 },
+        // the builder keeps positions where the scene has normals too, the cuts without their drawings, and its notes on the rest heart
+        bytes: { echo: bytes, scene: held, builder: held / 2 + bytes / 2 + (held > 0 ? REST_POINTS_BYTES : 0) },
       };
     },
   };
