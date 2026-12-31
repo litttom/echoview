@@ -20,7 +20,7 @@
     },
     "motion-budget": {
       "title": "Does the beating heart fit on a phone?",
-      "takeaway": "Yes, also with the whole heart moving: at simulated phone speed a frame, scan look included, takes about 5 ms of 33, the first loop is ready in 2.2 s of 3, and memory is just over half full.",
+      "takeaway": "Yes, also with the whole heart moving: at simulated phone speed a frame, scan look included, takes about 4 ms of 33, the first loop is ready in 1.8 s of 3, and memory is 34 MB of 48.",
       "section": "data",
       "status": "current",
       "caveats": [
