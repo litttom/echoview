@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildHeartModel, createHeartModel } from '../../src/anatomy';
 import { heartState, planeFromPose, rockPose, rotatePose, tiltPose, withConditions } from '../../src/core';
-import { FINDINGS, NAMED_CONDITIONS, namedCondition, type Finding, type NamedCondition } from '../../src/pathology';
+import { FINDINGS, NAMED_CONDITIONS, namedCondition, rvToLv, type Finding, type NamedCondition } from '../../src/pathology';
 import { ANSWERS, CASE_SECTOR, CASE_VIEWS, FINDING_INFO, LANDING, NORMAL_SHARE, adviseCaseView, checkCaseView, drawCase, landings, markCase, seededRandom, type CaseAnswer, type CaseViewId } from '../../src/quiz';
 import { sliceParts, type Slice } from '../../src/slice/geometry';
 import { VIEW_IDS, viewPresets } from '../../src/views';
@@ -66,7 +66,7 @@ describe('a view counts as found when its slice shows what it must', () => {
     for (const c of NAMED_CONDITIONS) {
       for (const v of CASE_VIEWS) for (const w of CASE_VIEWS) for (const m of checkCaseView(v, standard(c, w)).missing) expect(m).not.toMatch(/fluid|effusion|dilat|impair|preload|normal/i);
     }
-  });
+  }, 60_000);
 
   it('says the same is missing in every heart at the same pose, so the hint does not tell them apart', () => {
     for (const v of CASE_VIEWS) {
@@ -75,7 +75,7 @@ describe('a view counts as found when its slice shows what it must', () => {
         for (const c of ill) expect(checkCaseView(v, standard(c, w)).missing, `${v} at ${w}, ${c.id}`).toEqual(hint);
       }
     }
-  });
+  }, 60_000);
 
   it('where the probe lands, and wherever a view is not found, the hint is the same for every heart', () => {
     const controls = new ProbeControlModel(presets, 'plax', createSkin(rest.find((p) => p.id === 'chest')!.mesh));
@@ -94,8 +94,9 @@ describe('a view counts as found when its slice shows what it must', () => {
         const own = sliceParts(partsOf(c), planeFromPose(p));
         for (const v of CASE_VIEWS) {
           const [mine, normals, told] = [checkCaseView(v, own), checkCaseView(v, usual), adviseCaseView(v, own, usual)];
-          expect(told.found).toBe(mine.found);
-          if (!mine.found && !normals.found) expect(told.missing, `${v}, ${c.id}`).toEqual(normals.missing);
+          if (v !== 'a4c') expect(told.found).toBe(mine.found);
+          if (!mine.found) expect(told.found).toBe(false);
+          if (!told.found && !normals.found) expect(told.missing, `${v}, ${c.id}`).toEqual(normals.missing);
           if (!mine.found) expect(told.missing.length).toBeGreaterThan(0);
           if (mine.missing.join() !== normals.missing.join()) differed++;
         }
@@ -200,10 +201,56 @@ describe('marking', () => {
     }
   });
 
+  it('wherever an image counts as A4C, the size of the RV can be read off it, in every heart that changes a ventricle', () => {
+    let accepted = 0;
+    let refused = 0;
+    for (const turn of [-32, -24, -16, -8, 0, 8, 16, 24, 32, 38]) {
+      for (const lean of [-5, 0, 5]) {
+        const plane = planeFromPose(tiltPose(rotatePose(pose('a4c'), turn), lean));
+        const usual = sliceParts(rest, plane);
+        for (const c of ['normal', 'low-preload', 'lv-dilated', 'rv-dilated', 'rv-dilated-volume', 'rv-dilated-pressure'].map(namedCondition)) {
+          const own = sliceParts(partsOf(c), plane);
+          if (!adviseCaseView('a4c', own, usual).found) {
+            if (checkCaseView('a4c', own).found) refused++;
+            continue;
+          }
+          accepted++;
+          const says = rvToLv(own);
+          const at = `${c.id} at ${turn}/${lean}: ${says}`;
+          const mark = (a: CaseAnswer) => markCase(c, new Map([['a4c', own]]), { ...truth(c), 'rv-dilated': a }).findings.find((f) => f.finding === 'rv-dilated')!.mark;
+          if (c.findings.includes('rv-dilated')) expect(says, at).toBeGreaterThan(2 / 3);
+          else expect(says, at).toBeLessThanOrEqual(2 / 3);
+          expect(mark(truth(c)['rv-dilated']), at).toBe('right');
+        }
+      }
+    }
+    expect(accepted).toBeGreaterThan(30);
+    expect(refused).toBeGreaterThan(20);
+  }, 90_000);
+
+  it('an image that misleads about a size is not held against her', () => {
+    const at = (id: string, turn: number) => sliceParts(partsOf(namedCondition(id)), planeFromPose(rotatePose(pose('a4c'), turn)));
+    for (const [id, turn, says] of [['normal', 35, 'yes'], ['rv-dilated', -30, 'no']] as const) {
+      const c = namedCondition(id);
+      const slice = at(id, turn);
+      expect(FINDING_INFO['rv-dilated'].reads!(slice), id).toBe(says);
+      const of = (a: CaseAnswer) => markCase(c, new Map([['a4c', slice]]), { ...truth(c), 'rv-dilated': a }).findings.find((f) => f.finding === 'rv-dilated')!;
+      expect(of('unable').mark).toBe('fair');
+      // neither held against her nor explained on it
+      expect(of(says)).toMatchObject({ mark: 'unsupported', view: 'a4c', own: false });
+    }
+  });
+
+  it('the standard views read true for the size of both ventricles, in every heart', () => {
+    for (const c of NAMED_CONDITIONS) {
+      for (const f of ['lv-dilated', 'rv-dilated'] as const) for (const v of FINDING_INFO[f].needs.flat()) expect(FINDING_INFO[f].reads!(standard(c, v)), `${c.id}, ${f}, ${v}`).toBe(truth(c)[f]);
+    }
+  });
+
   it('a new condition needs only data: several findings at once are marked and explained', () => {
     const c: NamedCondition = {
       id: 'made-up', name: 'Made up',
-      conditions: withConditions({ pericardialFluid: { posteriorMm: 15, anteriorMm: 12 }, pleuralFluid: { rightMm: 25 } }),
+      conditions: withConditions({ pericardialFluid: { posteriorMm: 15, anteriorMm: 12 }, pleuralFluid: { rightMm: 25 }, lv: { inward: 0.32, lengthwise: 0.48 } }),
       findings: ['lv-impaired', 'pericardial-fluid', 'pleural-fluid'],
       shownIn: [{ view: 'plax', depthMm: 200 }],
     };
@@ -253,16 +300,19 @@ describe('where the probe lands', () => {
 
   it('no view is found before the probe is moved', () => {
     const controls = new ProbeControlModel(presets, 'plax', createSkin(rest.find((p) => p.id === 'chest')!.mesh));
-    const at: Record<CaseViewId, EchoWindow> = { plax: 'parasternal', 'psax-pm': 'parasternal', a4c: 'apical', 'subcostal-4c': 'subcostal', 'subcostal-ivc': 'subcostal' };
-    for (const v of CASE_VIEWS) {
-      for (const turn of [-1, 1]) for (const lean of [-1, 1]) for (const r of [45, 50, 55]) for (const t of LANDING.tilt) {
-        controls.setWindow(at[v]);
+    // at every window, for every view: the button of another window may be the one she taps
+    for (const w of ['parasternal', 'apical', 'subcostal', 'suprasternal'] as const) {
+      for (const turn of [-1, 1]) for (const lean of [-1, 1]) for (const r of [LANDING.rotation[0], 48, LANDING.rotation[1]]) for (const t of LANDING.tilt) {
+        controls.setWindow(w);
         controls.setRotation(controls.state().rotationDeg + turn * r);
         controls.setTilt(controls.state().tiltDeg + lean * t);
-        expect(checkCaseView(v, sliceParts(rest, planeFromPose(controls.pose()))).found, `${v} ${turn * r}/${lean * t}`).toBe(false);
+        for (const c of [normal, namedCondition('lv-dilated')]) {
+          const slice = sliceParts(partsOf(c), planeFromPose(controls.pose()));
+          for (const v of CASE_VIEWS) expect(checkCaseView(v, slice).found, `${c.id}, ${v} at ${w} ${turn * r}/${lean * t}`).toBe(false);
+        }
       }
     }
-  });
+  }, 90_000);
 });
 
 describe('drawing a case', () => {

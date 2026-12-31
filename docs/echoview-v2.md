@@ -330,7 +330,9 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
     the descending aorta, which separates pericardial from pleural fluid.
     The image is judged at end-diastole, on the case's own heart; what it
     still needs is worded from a normal heart at the same pose, because a
-    large chamber reaches into images a normal one does not. The window buttons land the probe off
+    large chamber reaches into images a normal one does not. An A4C must
+    also cut a normal heart so that RV over LV is 0.40 to 0.56 (it is 0.48):
+    further off, a normal RV looks large and a dilated one normal. The window buttons land the probe off
     the standard view, and the nearest view is not named.
   - *Scoring.* A question scores one point if the images she found can answer
     it and her answer is right. "Can answer" means, for fluid that is there,
@@ -339,7 +341,9 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
     corner of it), yes is right and unable is fair. For everything else,
     that she found the views the reference names (no pleural fluid takes both
     sides of the chest, low preload the IVC and the LV, the size of the RV
-    A4C: a normal one looks large in the subcostal view). "Unable to assess" is
+    A4C: a normal one looks large in the subcostal view). An image in which
+    the LV's width or the RV's share of it measures on the wrong side of the
+    criterion cannot answer that question. "Unable to assess" is
     fair, without a point, when her images cannot answer, and wrong when they
     can. Yes or no without such an image does not count, right or wrong. So
     skipping views never raises the score.

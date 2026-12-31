@@ -4,7 +4,7 @@
  * section 2's; "not FUSIC" marks those FUSIC itself does not give. A new
  * condition (src/pathology) needs nothing here: it says which are "yes".
  */
-import { PERICARDIAL_CASE_MM, PLEURAL_CASE_MM, atDescendingAorta, pericardialDepth, pleuralBesideHeart, pleuralPart, type Finding, type PleuralSide, type Span } from '../pathology';
+import { CRITERIA, PERICARDIAL_CASE_MM, PLEURAL_CASE_MM, atDescendingAorta, lvDiameter, pericardialDepth, pleuralBesideHeart, pleuralPart, rvToLv, type Finding, type PleuralSide, type Span } from '../pathology';
 import type { Slice } from '../slice/geometry';
 import type { CaseViewId } from './case-views';
 import { visibleArea } from './visible';
@@ -28,9 +28,20 @@ export interface FindingInfo {
   readonly locate?: (slice: Slice, view: CaseViewId) => Span | null;
   /** How much of the sign can be seen on a slice, mm², wherever it lies: an image may show it plainly where it cannot be measured. */
   readonly inSight?: (slice: Slice) => number;
+  /**
+   * What an image of a needed view says by the criterion, whichever heart it
+   * is of: cut off its middle, a chamber can measure larger or smaller than it
+   * is. Without it, every such image tells the truth.
+   */
+  readonly reads?: (slice: Slice) => 'yes' | 'no' | 'between';
   /** Where the measured sign lies, in words. */
   readonly where?: (slice: Slice, view: CaseViewId) => string;
 }
+
+/** FUSIC's limits: LV wider than this, mm; RV over LV by its two documents, clear only where both agree. */
+const LV_WIDE_MM = 60;
+const RV_LARGE = [0.6, 2 / 3] as const;
+const between = (x: number, no: number, yes: number): 'yes' | 'no' | 'between' => (x > yes ? 'yes' : x <= no ? 'no' : 'between');
 
 const atLeast = (s: Span | null, mm: number): Span | null => (s && s.mm >= mm ? s : null);
 
@@ -54,6 +65,7 @@ export const FINDING_INFO: Readonly<Record<Finding, FindingInfo>> = {
     parts: ['lv-cavity'],
     yes: 'The left ventricle is wider than 6 cm at the end of filling.',
     no: 'The left ventricle is well under 6 cm wide at the end of filling.',
+    reads: (slice) => between(lvDiameter(slice).mm, CRITERIA.lvDilated.no, LV_WIDE_MM),
   },
   'lv-impaired': {
     question: 'LV significantly impaired?',
@@ -73,6 +85,7 @@ export const FINDING_INFO: Readonly<Record<Finding, FindingInfo>> = {
     parts: ['rv-cavity'],
     yes: 'The right ventricle is more than two-thirds the size of the left.',
     no: 'The right ventricle is clearly smaller than the left.',
+    reads: (slice) => between(rvToLv(slice), ...RV_LARGE),
   },
   'rv-impaired': {
     question: 'RV significantly impaired?',

@@ -6,7 +6,7 @@
  */
 import type { PlanePoint, SectorSettings } from '../core';
 import { DEFAULT_SECTOR, isInSector } from '../core';
-import { descendingAorta } from '../pathology';
+import { descendingAorta, rvToLv } from '../pathology';
 import type { Slice } from '../slice/geometry';
 import { coverageOf, type ViewId } from '../views';
 
@@ -126,6 +126,9 @@ const NEEDS: Readonly<Record<CaseViewId, readonly Need[]>> = {
   ],
 };
 
+/** What a normal heart's right ventricle may measure of the left, by area, in an A4C image fit to compare them: it is 0.48. */
+const TRUE_RATIO = [0.4, 0.56] as const;
+
 export interface ViewCheck {
   readonly found: boolean;
   /** What the image still lacks, in the reference's order: structures, or else the first fault in how it lies. Empty when found. */
@@ -161,13 +164,18 @@ export function checkCaseView(view: CaseViewId, slice: Slice, sector: SectorSett
  * heart, but what it still needs by a normal heart cut at the same pose. A
  * large chamber reaches into images a normal one does not, so her own heart's
  * list would tell the two apart. Its own words are left for the rare image
- * that only a normal heart would pass.
+ * that only a normal heart would pass. An apical image must also cut a normal
+ * heart so that the sizes of its ventricles compare as they are: a few degrees
+ * further on a normal right ventricle looks large, and a large one normal.
  */
 export function adviseCaseView(view: CaseViewId, own: Slice, normal: Slice): ViewCheck {
   const mine = checkCaseView(view, own);
-  if (mine.found) return mine;
+  const ratio = view === 'a4c' ? rvToLv(normal) : null;
+  const askew = ratio !== null && !(ratio >= TRUE_RATIO[0] && ratio <= TRUE_RATIO[1]);
+  if (mine.found && !askew) return mine;
   const usual = checkCaseView(view, normal);
-  return usual.found ? mine : usual;
+  if (!usual.found) return usual;
+  return askew ? { found: false, missing: ['both ventricles cut through their middle'] } : mine;
 }
 
 const mean = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
