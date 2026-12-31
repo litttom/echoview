@@ -5,7 +5,7 @@
  * `StatePart` with the id of the rest part it stands in for.
  */
 import { add, dot, scale, sub, type HeartState, type Part, type PartMesh, type Vec3 } from '../core';
-import { LV_FRAME, PAPILLARY_R, PAPILLARY_T, VALVE_IDS, lvEndo, valvePositions, type ValveId } from './heart';
+import { LV_FRAME, PAPILLARY_BETWEEN, PAPILLARY_R, PAPILLARY_T, VALVE_IDS, lvEndo, valvePositions, type ValveId } from './heart';
 import { smoothstep } from './mesh';
 import type { StatePart } from './model';
 import { EJECTION_START, FILLING_START, tissueMotion } from './motion';
@@ -30,6 +30,10 @@ const openingAt = (id: ValveId, cardiac: number): number => (id === 'aortic-valv
 /** Room left between a papillary muscle and the endocardium, mm; it shortens and thickens by these shares when the LV shortens as normal. */
 const PAPILLARY_GAP = 0.4;
 const PAPILLARY_SHORTER = 0.12;
+/** Where they meet they press into each other a little, so that they touch along their length. */
+const PAPILLARY_PRESS = 1.2;
+/** Sine of half the angle between the two muscles: how thick they can be, side by side in a cavity, before one meets the other. */
+const PAPILLARY_APART = Math.sin(PAPILLARY_BETWEEN / 2);
 
 /**
  * A papillary muscle's mesh in rest-tissue coordinates such that `tissueMotion`
@@ -47,11 +51,14 @@ function papillary(state: HeartState, rest: PartMesh): PartMesh {
   const out = add(scale(u, Math.cos(th)), scale(v, Math.sin(th)));
   const wall = add(origin, add(scale(axis, PAPILLARY_T), scale(out, lvEndo(PAPILLARY_T, th))));
   const wallTo = sub(motion.toMoved(wall), origin);
-  const still = lvEndo(PAPILLARY_T, th) - dot(q, out);
+  // a wider cavity curves in more along the muscle, so it keeps a little further off
+  const still = lvEndo(PAPILLARY_T, th) - dot(q, out) + 5.2 * Math.max(0, dot(wallTo, out) / lvEndo(PAPILLARY_T, th) - 1);
   // how far the wall came in decides how much of the muscle's own shortening it shows
   const squeezed = Math.min(1, Math.max(0, (lvEndo(PAPILLARY_T, th) - dot(wallTo, out)) / 7));
   const long = 1 - PAPILLARY_SHORTER * squeezed;
-  const wide = 1 / Math.sqrt(long);
+  // in a cavity that empties they meet in the middle, and give way where they touch
+  const room = (dot(wallTo, out) - PAPILLARY_GAP) * (PAPILLARY_APART / (1 + PAPILLARY_APART)) * PAPILLARY_PRESS;
+  const wide = Math.min(1 / Math.sqrt(long), room / PAPILLARY_R);
   const gap = Math.min(still, wide * PAPILLARY_R + PAPILLARY_GAP + (1 - squeezed) * (still - PAPILLARY_R - PAPILLARY_GAP));
   const centre = add(origin, add(scale(axis, dot(wallTo, axis)), scale(out, Math.max(0, dot(wallTo, out) - gap))));
   const positions = new Float32Array(p.length);

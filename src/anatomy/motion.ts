@@ -50,6 +50,24 @@ const shorteningAt = (t: number): number => smoothstep(0, IN, t) * (1 - smoothst
 const slide = (t: number): number => (t < 0 ? smoothstep(ROOF_T, -6, t) : 1 - shorteningTo(t) / SHORTENING_MM);
 /** Share of the inward contraction at axial t: the fibrous base narrows less than the muscle below it. */
 const squeeze = (t: number): number => smoothstep(-14, 18, t);
+/** A large LV grows away from the breastbone and the RV: this much more behind than in front, as a share of its growth. */
+const LV_FRONT = 0.3;
+const LV_LEAN = 0.45;
+const lvRoom = (th: number): number => 1 - LV_LEAN * Math.cos(th - LV_FRONT);
+/**
+ * A flat septum: a straight line across the section, `FLAT_AT` of the radius
+ * from the middle, facing the RV. How far in it takes the endocardium in
+ * direction θ, as a share of the radius; none at the crux and at the apex.
+ */
+const FLAT_FACING = -0.15;
+const FLAT_AT = 0.52;
+const flatten = (t: number, th: number): number => {
+  const along = smoothstep(4, 26, t) * (1 - smoothstep(60, 78, t));
+  const facing = Math.cos(th - FLAT_FACING);
+  if (along === 0 || facing <= 0) return 0;
+  // the line and the circle, their corner rounded
+  return along * (1 - Math.pow(1 + Math.pow(facing / FLAT_AT, 8), -1 / 8));
+};
 /** 1 on the LV, 0 from `REACH_MM` outside it. */
 const near = (outside: number): number => 1 - smoothstep(0, REACH_MM, outside);
 /** As `near`, for the lengthwise slide in direction θ: the outflow tract and the pulmonary valve, in front of the aortic root, are held by the great vessels. */
@@ -124,27 +142,38 @@ interface ByLeft {
   readonly squeeze: number;
   readonly shortening: number;
   readonly slide: number;
+  readonly flat: number;
+  readonly room: number;
 }
 function byLeft(t: number, r: number, th: number): ByLeft {
   const endo = lvEndo(t, th);
   const epi = Math.max(endo, lvEpi(t, th));
   const outside = Math.max(0, r - epi);
   if (outside >= REACH_MM) return FAR;
-  return { endo, epi, outside, near: near(outside), squeeze: squeeze(t), shortening: shorteningAt(t), slide: slide(t) * nearAlong(outside, th) };
+  return { endo, epi, outside, near: near(outside), squeeze: squeeze(t), shortening: shorteningAt(t), slide: slide(t) * nearAlong(outside, th), flat: flatten(t, th), room: lvRoom(th) };
 }
-const FAR: ByLeft = Object.freeze({ endo: 0, epi: 0, outside: Infinity, near: 0, squeeze: 0, shortening: 0, slide: 0 });
+const FAR: ByLeft = Object.freeze({ endo: 0, epi: 0, outside: Infinity, near: 0, squeeze: 0, shortening: 0, slide: 0, flat: 0, room: 1 });
 
-/** The LV: `inward` = share of its radius lost, `travel` = of the mitral ring, mm. */
-function lvMotion(inward: number, travel: number): Step {
+/**
+ * The LV: `size` = its diameter at rest, 1 = normal, `inward` = share of its
+ * radius lost, `travel` = of the mitral ring, mm, `flat` = of the septum, 0..1.
+ * Its muscle keeps its volume, so a wide LV has a thinner wall; a septum that
+ * is pushed flat keeps its thickness.
+ */
+function lvMotion(size: number, inward: number, travel: number, flat: number): Step {
+  const grown = (room: number): number => (size > 1 ? (size - 1) * room : size - 1);
   /** The section at rest position t, direction θ: endo- and epicardial radius, at rest and moved. */
   const section = (t: number, th: number) => {
     const endo = lvEndo(t, th);
     const epi = Math.max(endo, lvEpi(t, th));
-    const k = 1 - inward * squeeze(t);
+    const share = squeeze(t);
+    const k = (1 + grown(lvRoom(th)) * share) * (1 - inward * share);
     const thin = 1 - travel * shorteningAt(t); // lengthwise stretch of the muscle
-    const endoTo = k * endo;
-    const epiTo = Math.sqrt(endoTo * endoTo + (epi * epi - endo * endo) / thin);
-    return { endo, epi, k, thin, endoTo, epiTo };
+    const round = k * endo;
+    const pushed = flat === 0 ? 0 : flat * flatten(t, th) * round;
+    const endoTo = round - pushed;
+    const epiTo = Math.sqrt(round * round + (epi * epi - endo * endo) / thin) - pushed;
+    return { endo, epi, k: endo > 0 ? endoTo / endo : k, thin, round, pushed, endoTo, epiTo };
   };
 
   return {
@@ -154,13 +183,14 @@ function lvMotion(inward: number, travel: number): Step {
       const l = known ? (known.left ??= byLeft(t, r, th)) : byLeft(t, r, th);
       if (l.outside >= REACH_MM) return;
       const { endo, epi } = l;
-      const k = 1 - inward * l.squeeze;
-      const endoTo = k * endo;
+      const k = (1 + grown(l.room) * l.squeeze) * (1 - inward * l.squeeze);
+      const round = k * endo;
+      const pushed = flat * l.flat * round;
       const thin = 1 - travel * l.shortening;
       at.r =
-        r <= endo ? k * r
-        : r <= epi ? Math.sqrt(endoTo * endoTo + (r * r - endo * endo) / thin)
-        : r + (Math.sqrt(endoTo * endoTo + (epi * epi - endo * endo) / thin) - epi) * l.near;
+        r <= endo ? k * r * (1 - flat * l.flat)
+        : r <= epi ? Math.sqrt(round * round + (r * r - endo * endo) / thin) - pushed
+        : r + (Math.sqrt(round * round + (epi * epi - endo * endo) / thin) - pushed - epi) * l.near;
       at.t = t + travel * l.slide;
     },
     toRest(q) {
@@ -178,7 +208,7 @@ function lvMotion(inward: number, travel: number): Step {
         const s = section(t, th);
         let r: number;
         if (rTo <= s.endoTo) r = rTo / s.k;
-        else if (rTo <= s.epiTo) r = Math.sqrt(s.endo * s.endo + s.thin * (rTo * rTo - s.endoTo * s.endoTo));
+        else if (rTo <= s.epiTo) r = Math.sqrt(s.endo * s.endo + s.thin * ((rTo + s.pushed) ** 2 - s.round * s.round));
         else {
           r = rTo;
           for (let i = 0; i < 12; i++) r = rTo - (s.epiTo - s.epi) * near(Math.max(0, r - s.epi));
@@ -244,6 +274,13 @@ const rvBeside = (th: number): number => {
 /** The RV narrows below its ring; the ring itself a little, the atrium not. */
 const rvSqueeze = (t: number): number => smoothstep(-7, 24, t);
 
+/** Share of an enlargement there is room for in direction θ: the breastbone lies in front of the RV, so a large RV grows downwards and to the right. */
+const RV_ROOM = 0;
+const rvRoom = (th: number): number => {
+  const up = Math.atan2(Math.sin(th - RV_MIDDLE), Math.cos(th - RV_MIDDLE));
+  return up < 0 ? 1 : 1 - (1 - RV_ROOM) * smoothstep(0.25, 0.95, up);
+};
+
 /** What the RV's motion depends on at a place, whatever the state. */
 interface ByRight {
   readonly epi: number;
@@ -252,6 +289,7 @@ interface ByRight {
   readonly squeeze: number;
   readonly narrow: number;
   readonly slide: number;
+  readonly room: number;
 }
 function byRight(t: number, d: number, th: number): ByRight {
   const squeeze = rvSqueeze(t);
@@ -263,6 +301,7 @@ function byRight(t: number, d: number, th: number): ByRight {
     squeeze,
     narrow: squeeze * (1 - smoothstep(66, 80, t)),
     slide: g === 0 ? 0 : rvSlide(t) * g * rvBeside(th),
+    room: rvRoom(th),
   };
 }
 /** Inside the LV, behind the atria, past the apex, or too far out for a wall that has moved. */
@@ -271,15 +310,16 @@ const untouched = (t: number, d: number): boolean => d <= 0 || d >= 140 || t <= 
 /** The RV: `size` = its depth at rest, 1 = normal, `inward` = share of that depth lost, `travel` = of the free-wall ring, mm. */
 function rvMotion(size: number, inward: number, travel: number): Step {
   /** In the direction θ: from rest (t, d) to moved, d = distance outside the LV's outer surface. */
-  const move = (t: number, d: number, th: number, { free, squeeze, narrow, slide }: ByRight = byRight(t, d, th)): readonly [number, number] => {
-    const k = 1 + (size * (1 - inward) - 1) * narrow;
+  const move = (t: number, d: number, th: number, { free, squeeze, narrow, slide, room }: ByRight = byRight(t, d, th)): readonly [number, number] => {
+    const large = size > 1 ? 1 + (size - 1) * room : size;
+    const k = 1 + (large * (1 - inward) - 1) * narrow;
     const thick = 1 + 1.4 * inward * squeeze;
     const wall = Math.min(1, free / 8) * RV_WALL_MM; // thins out where the crescent ends
     const shift = free * (k - 1) + wall * (thick - 1);
     const dTo =
       d <= free ? d * k
       : d <= free + wall ? free * k + (d - free) * thick
-      : d + shift * (1 - smoothstep(0, Math.max(24, 2.2 * shift), d - free - wall));
+      : d + shift * (1 - smoothstep(0, Math.max(24, 2.2 * Math.abs(shift)), d - free - wall));
     return [t + travel * slide, dTo];
   };
   /** Chart coordinates: t, distance outside the LV, direction. */
@@ -426,7 +466,7 @@ function ivcMotion(width: number): Motion {
 
 /** The motion from the rest heart to `state`. */
 export function tissueMotion(state: HeartState): TissueMotion {
-  const { lv, rv, ivc } = state.conditions;
+  const { lv, rv, septum, ivc } = state.conditions;
   const beat = contractionAt(state.cardiac);
   const width = ivc.size * (1 - ivc.collapse * inspirationAt(state.breathing));
   const vein = width === 1 ? undefined : ivcMotion(width);
@@ -436,7 +476,9 @@ export function tissueMotion(state: HeartState): TissueMotion {
   if (rv.size !== 1 || rvInward !== 0 || rvTravel !== 0) right = rvMotion(rv.size, rvInward, rvTravel);
   const lvInward = LV_INWARD * lv.inward * beat;
   const lvTravel = LV_LENGTHWISE_MM * lv.lengthwise * beat;
-  const left = lvInward !== 0 || lvTravel !== 0 ? lvMotion(lvInward, lvTravel) : undefined;
+  // flat in diastole, in systole or in both, and in between on the way
+  const flat = septum.diastole + (septum.systole - septum.diastole) * beat;
+  const left = lv.size !== 1 || lvInward !== 0 || lvTravel !== 0 || flat !== 0 ? lvMotion(lv.size, lvInward, lvTravel, flat) : undefined;
   if (!vein && !right && !left) return STILL;
   /** Both ventricles, for the place `p` takes once the IVC has moved. */
   const placeOf = (p: Vec3): Spot => {

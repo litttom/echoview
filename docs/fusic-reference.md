@@ -162,18 +162,17 @@ the ICS page links V1.3, so this page follows V1.3.
 
 The reviewers can stop above. The target values below are **our design
 proposals**, chosen to sit clear of the thresholds in section 2. They are not
-published criteria and may change with the reviewers' answers. The rest-state
-values are version 1's ([anatomy.md](anatomy.md),
-[views-reference.md](views-reference.md)); except the RV:LV ratio they predate fix step F2, so
-re-measure them.
+published criteria and may change with the reviewers' answers. The normal
+values were measured again on the slices of the beating heart in step P3, the
+way `src/pathology/ventricles.ts` measures them; the targets are its `CRITERIA`.
 
 | State | Parameters that change | Proposed target, measured on the slice | Normal must stay |
 |---|---|---|---|
-| LV dilated | LV size | PLAX LVIDd 65 mm or more | v1 is 46 mm; keep below 50 mm |
-| LV impaired | LV contraction, inward and lengthwise | EF 35% or less, MAPSE 8 mm or less, visibly less wall thickening | EF 55% or more, MAPSE above 12 mm |
-| RV dilated | RV size; septal flattening with its timing | A4C RV:LV area 0.8 or more | about 0.44 since the anatomy fixes (F2); keep below 0.55 |
-| RV impaired | RV contraction, lengthwise and free wall | TAPSE 12 mm or less | TAPSE above 17 mm |
-| Low preload | LV and RV size down, contraction up, IVC size down, IVC collapse up | IVC 10 mm or less at end-expiration with more than 50% collapse; papillary muscles touch at end-systole | v1 IVC lumen is 19 mm; papillary muscles stay apart |
+| LV dilated | LV size | PLAX LVIDd 65 mm or more | 46 mm; keep below 50 mm |
+| LV impaired | LV contraction, inward and lengthwise | EF 35% or less, MAPSE 8 mm or less, visibly less wall thickening | EF 63% in A4C (58% by volume), MAPSE 13 mm; keep at 55% or more and above 12 mm |
+| RV dilated | RV size; septal flattening with its timing | A4C RV:LV area 0.8 or more | 0.48; keep below 0.55 |
+| RV impaired | RV contraction, lengthwise and free wall | TAPSE 12 mm or less | TAPSE 21 mm; keep above 17 mm |
+| Low preload | LV and RV size down, contraction up, IVC size down, IVC collapse up | IVC 10 mm or less at end-expiration with more than 50% collapse; papillary muscles touch at end-systole; LVIDd 40 mm or less with EF 70% or more | IVC 19 mm, losing 32% on breathing in; papillary muscles 4 mm apart at end-systole |
 | Pericardial fluid | Pericardial depth, and where it collects | 10 mm or more at end-diastole, in front of the descending aorta | No visible fluid |
 | Pleural fluid | Pleural depth, by side | Left: behind the descending aorta in PLAX. Right: beside the right heart in SC4C | No visible fluid |
 
@@ -194,8 +193,10 @@ What this asks of the state contract (K1) and the modelling steps:
   effusion in the normal state.
 - **The descending aorta must be in the PLAX slice** in both fluid states; it is
   the landmark that separates them.
-- **The RV:LV ratio also rises when the LV is small.** Test that low preload
-  does not meet the RV-dilated criterion by accident.
+- **The RV:LV ratio also rises when the LV is small.** Tested: low preload
+  reads 0.50.
+- **Compare RV and LV in A4C only.** The model's subcostal four-chamber view
+  cuts the normal heart at a slant, so its RV area is 0.9 of the LV's there.
 - **View checks:** each "must show" structure in section 3 has a part in the v1
   model, except that the inferolateral wall is part of the whole LV wall and
   the RV outflow part has its own id. The hepatic veins are not modelled, so

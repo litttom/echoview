@@ -25,5 +25,15 @@ export default (root, data, ui) => {
     columns: [{ key: "condition", label: "Condition" }, { key: "inFront", label: "In front", align: "right", format: (v) => (v ? mm(v) : "none") }, { key: "behind", label: "Behind", align: "right", format: (v) => (v ? mm(v) : "none") }],
     rows: data.aorta,
   }));
+  // ventricles and IVC: one chart a sign, every heart in it
+  for (const s of data.ventricles) {
+    const show = (v) => `${ui.num(v, s.unit === "" ? 2 : 1)}${s.unit && ` ${s.unit}`}`;
+    const needs = `${s.above ? "at least" : "at most"} ${show(s.criterion)}`;
+    box.append(ui.h("div", { class: "u-h" }, `${s.name}, ${s.view} (line: a case needs ${needs})`));
+    box.append(ui.interval(s.rows.map((r) => ({
+      label: r.condition, key: `${s.name} ${r.condition}`, value: r.value, flag: r.has, note: r.has ? "has the finding" : "",
+      detail: { title: `${s.name}: ${r.condition}`, text: `Measured on the slice of the ${s.view} view.`, facts: [["Measured", show(r.value)], ["A case needs", needs], ["Has the finding", r.has ? "yes" : "no"]] },
+    })), { domain: [0, 1.15 * Math.max(s.criterion, ...s.rows.map((r) => r.value))], line: { at: s.criterion, label: "criterion" }, format: show, ticks: 4, color: "c1" }));
+  }
 };
 </script>
