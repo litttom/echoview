@@ -125,7 +125,7 @@ export function createHeartModel(rest: readonly Part[] = buildHeartModel(), opti
   const key = (id: string, state: HeartState, follows: readonly Clock[]): string =>
     `${id}|${conditionsKey(state.conditions)}|${follows.includes('cardiac') ? state.cardiac : ''}|${follows.includes('breathing') ? state.breathing : ''}`;
 
-  // the parts that breathe are moved for every phase of every beat
+  // the same vertices are moved for every phase
   const known = new Map<string, RestPoint[]>();
   const knownOf = (id: string): RestPoint[] => {
     let k = known.get(id);
@@ -136,7 +136,7 @@ export function createHeartModel(rest: readonly Part[] = buildHeartModel(), opti
 
   const moved = (id: string, mesh: PartMesh, state: HeartState, follows: readonly Clock[], motion: (follows: readonly Clock[]) => TissueMotion): PartMesh =>
     cached(key(id, state, follows), () => {
-      const m = moveMesh(mesh, motion(follows), follows.includes('breathing') && isRestMesh(id, mesh) ? knownOf(id) : undefined);
+      const m = moveMesh(mesh, motion(follows), isRestMesh(id, mesh) ? knownOf(id) : undefined);
       return { mesh: m, bytes: m === mesh ? 0 : size(m.positions) };
     });
 

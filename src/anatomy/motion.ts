@@ -95,7 +95,7 @@ interface Place {
  * A step in the heart's own coordinates: changes `at` and leaves its direction.
  * The two ventricles work on the same place, so a vertex is converted only once.
  */
-type Step = { readonly shift: (at: Place) => void } & Pick<TissueMotion, 'toRest'>;
+type Step = { readonly shift: (at: Place, known?: RestPoint) => void } & Pick<TissueMotion, 'toRest'>;
 
 const STILL: TissueMotion = Object.freeze({ moves: false, toMoved: (p: Vec3) => p, toRest: (q: Vec3) => q });
 
@@ -106,6 +106,33 @@ const point = (t: number, a: number, b: number): Vec3 => [
   origin[1] + axis[1] * t + u[1] * a + v[1] * b,
   origin[2] + axis[2] * t + u[2] * a + v[2] * b,
 ];
+
+/** A place with its offsets from the axis, and the axis there. */
+interface Spot extends Place {
+  readonly a: number;
+  readonly b: number;
+  readonly c: readonly [number, number];
+}
+
+/** What the LV's motion depends on at a place, whatever the state. */
+interface ByLeft {
+  readonly endo: number;
+  readonly epi: number;
+  /** Distance outside the epicardium, and the share of its movement there. */
+  readonly outside: number;
+  readonly near: number;
+  readonly squeeze: number;
+  readonly shortening: number;
+  readonly slide: number;
+}
+function byLeft(t: number, r: number, th: number): ByLeft {
+  const endo = lvEndo(t, th);
+  const epi = Math.max(endo, lvEpi(t, th));
+  const outside = Math.max(0, r - epi);
+  if (outside >= REACH_MM) return FAR;
+  return { endo, epi, outside, near: near(outside), squeeze: squeeze(t), shortening: shorteningAt(t), slide: slide(t) * nearAlong(outside, th) };
+}
+const FAR: ByLeft = Object.freeze({ endo: 0, epi: 0, outside: Infinity, near: 0, squeeze: 0, shortening: 0, slide: 0 });
 
 /** The LV: `inward` = share of its radius lost, `travel` = of the mitral ring, mm. */
 function lvMotion(inward: number, travel: number): Step {
@@ -122,16 +149,19 @@ function lvMotion(inward: number, travel: number): Step {
 
   return {
     // it moves away from the axis at `t`, not from the one where it ends up
-    shift(at) {
+    shift(at, known) {
       const { t, r, th } = at;
-      const s = section(t, th);
-      const outside = Math.max(0, r - s.epi);
-      if (outside >= REACH_MM) return;
+      const l = known ? (known.left ??= byLeft(t, r, th)) : byLeft(t, r, th);
+      if (l.outside >= REACH_MM) return;
+      const { endo, epi } = l;
+      const k = 1 - inward * l.squeeze;
+      const endoTo = k * endo;
+      const thin = 1 - travel * l.shortening;
       at.r =
-        r <= s.endo ? s.k * r
-        : r <= s.epi ? Math.sqrt(s.endoTo * s.endoTo + (r * r - s.endo * s.endo) / s.thin)
-        : r + (s.epiTo - s.epi) * near(outside);
-      at.t = t + travel * slide(t) * nearAlong(outside, th);
+        r <= endo ? k * r
+        : r <= epi ? Math.sqrt(endoTo * endoTo + (r * r - endo * endo) / thin)
+        : r + (Math.sqrt(endoTo * endoTo + (epi * epi - endo * endo) / thin) - epi) * l.near;
+      at.t = t + travel * l.slide;
     },
     toRest(q) {
       const d = sub(q, origin);
@@ -214,23 +244,43 @@ const rvBeside = (th: number): number => {
 /** The RV narrows below its ring; the ring itself a little, the atrium not. */
 const rvSqueeze = (t: number): number => smoothstep(-7, 24, t);
 
+/** What the RV's motion depends on at a place, whatever the state. */
+interface ByRight {
+  readonly epi: number;
+  /** Depth of the cavity here. */
+  readonly free: number;
+  readonly squeeze: number;
+  readonly narrow: number;
+  readonly slide: number;
+}
+function byRight(t: number, d: number, th: number): ByRight {
+  const squeeze = rvSqueeze(t);
+  const end = rvSlideEnd(t);
+  const g = d <= 0 || d >= end ? 0 : smoothstep(0, RV_SLIDE_FULL, d) * (1 - smoothstep(end - RV_SLIDE_OUT, end, d));
+  return {
+    epi: lvEpi(t, th),
+    free: rvFree(Math.min(Math.max(t, 4), 74), th),
+    squeeze,
+    narrow: squeeze * (1 - smoothstep(66, 80, t)),
+    slide: g === 0 ? 0 : rvSlide(t) * g * rvBeside(th),
+  };
+}
+/** Inside the LV, behind the atria, past the apex, or too far out for a wall that has moved. */
+const untouched = (t: number, d: number): boolean => d <= 0 || d >= 140 || t <= ROOF_T || t >= 110;
+
 /** The RV: `size` = its depth at rest, 1 = normal, `inward` = share of that depth lost, `travel` = of the free-wall ring, mm. */
 function rvMotion(size: number, inward: number, travel: number): Step {
   /** In the direction θ: from rest (t, d) to moved, d = distance outside the LV's outer surface. */
-  const move = (t: number, d: number, th: number): readonly [number, number] => {
-    const free = rvFree(Math.min(Math.max(t, 4), 74), th);
-    const k = 1 + (size * (1 - inward) - 1) * rvSqueeze(t) * (1 - smoothstep(66, 80, t));
-    const thick = 1 + 1.4 * inward * rvSqueeze(t);
+  const move = (t: number, d: number, th: number, { free, squeeze, narrow, slide }: ByRight = byRight(t, d, th)): readonly [number, number] => {
+    const k = 1 + (size * (1 - inward) - 1) * narrow;
+    const thick = 1 + 1.4 * inward * squeeze;
     const wall = Math.min(1, free / 8) * RV_WALL_MM; // thins out where the crescent ends
     const shift = free * (k - 1) + wall * (thick - 1);
     const dTo =
       d <= free ? d * k
       : d <= free + wall ? free * k + (d - free) * thick
       : d + shift * (1 - smoothstep(0, Math.max(24, 2.2 * shift), d - free - wall));
-    const end = rvSlideEnd(t);
-    if (d <= 0 || d >= end) return [t, dTo];
-    const g = smoothstep(0, RV_SLIDE_FULL, d) * (1 - smoothstep(end - RV_SLIDE_OUT, end, d));
-    return [t + travel * rvSlide(t) * g * rvBeside(th), dTo];
+    return [t + travel * slide, dTo];
   };
   /** Chart coordinates: t, distance outside the LV, direction. */
   const chart = (p: Vec3): readonly [number, number, number] => {
@@ -247,14 +297,16 @@ function rvMotion(size: number, inward: number, travel: number): Step {
     const r = lvEpi(t, th) + d;
     return point(t, ca + r * Math.cos(th), cb + r * Math.sin(th));
   };
-  // inside the LV, behind the atria, past the apex, or too far out for a wall that has moved
-  const untouched = (t: number, d: number): boolean => d <= 0 || d >= 140 || t <= ROOF_T || t >= 110;
   return {
-    shift(at) {
+    shift(at, known) {
       const { t, r, th } = at;
-      const d = r - lvEpi(t, th);
-      if (untouched(t, d)) return;
-      const [tTo, dTo] = move(t, d, th);
+      if (known?.right === null) return;
+      const d = r - (known?.right?.epi ?? lvEpi(t, th));
+      if (untouched(t, d)) {
+        if (known) known.right = null;
+        return;
+      }
+      const [tTo, dTo] = move(t, d, th, known ? (known.right ??= byRight(t, d, th)) : undefined);
       if (tTo === t && dTo === d) return;
       at.t = tTo;
       at.r = lvEpi(tTo, th) + dTo;
@@ -311,6 +363,10 @@ interface Beside {
  */
 export interface RestPoint {
   beside?: Beside;
+  /** The rest are for points that the IVC leaves where they are: the place, and what each ventricle does with it (null = nothing). */
+  place?: Spot;
+  left?: ByLeft;
+  right?: ByRight | null;
 }
 
 /** The IVC: `width` = its inner diameter, 1 = as at rest. */
@@ -383,17 +439,21 @@ export function tissueMotion(state: HeartState): TissueMotion {
   const left = lvInward !== 0 || lvTravel !== 0 ? lvMotion(lvInward, lvTravel) : undefined;
   if (!vein && !right && !left) return STILL;
   /** Both ventricles, for the place `p` takes once the IVC has moved. */
-  const beatTo = (p: Vec3): Vec3 => {
+  const placeOf = (p: Vec3): Spot => {
     const [x, y, z] = [p[0] - origin[0], p[1] - origin[1], p[2] - origin[2]];
     const t = x * axis[0] + y * axis[1] + z * axis[2];
     const c = lvCentre(t);
     const a = x * u[0] + y * u[1] + z * u[2] - c[0];
     const b = x * v[0] + y * v[1] + z * v[2] - c[1];
-    const r = Math.sqrt(a * a + b * b);
-    const at: Place = { t, r, th: Math.atan2(b, a) };
-    right?.shift(at);
+    return { t, r: Math.sqrt(a * a + b * b), th: Math.atan2(b, a), a, b, c };
+  };
+  const beatTo = (p: Vec3, known?: RestPoint): Vec3 => {
+    const { t, r, th, a, b, c } = known ? (known.place ??= placeOf(p)) : placeOf(p);
+    const at: Place = { t, r, th };
+    right?.shift(at, known);
+    const same = at.t === t && at.r === r;
     const [ca, cb] = at.t === t ? c : lvCentre(at.t);
-    left?.shift(at);
+    left?.shift(at, same ? known : undefined);
     if (at.t === t && at.r === r) return p;
     const k = r > 0 ? at.r / r : 1;
     return point(at.t, ca + a * k, cb + b * k);
@@ -402,7 +462,7 @@ export function tissueMotion(state: HeartState): TissueMotion {
     moves: true,
     toMoved(p, known) {
       const q = vein ? vein.toMoved(p, known) : p;
-      return right || left ? beatTo(q) : q;
+      return right || left ? beatTo(q, q === p ? known : undefined) : q;
     },
     toRest(q) {
       const p = left ? left.toRest(q) : q;
