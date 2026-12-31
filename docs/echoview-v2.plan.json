@@ -1274,7 +1274,10 @@
             "requirement": "P4: she reviews the loops and answers; every case can be played end to end. The beat toggle is meant to be hidden only for held images and the intro (style.css comment).",
             "note": "Clear the attribute when a case's heart is shown. No test starts a second case and checks the toggle; the 'New case' test does not look at it.",
             "plain": "After a case with fluid, the play/pause button is usually missing for the next case. Anyone whose phone reduces motion, or who paused the heart, then gets a frozen heart and cannot judge how well it pumps.",
-            "status": "new"
+            "status": "new",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "The mark is cleared when a case's heart is shown; browser test plays a second case after a held explanation with reduced motion."
           },
           {
             "id": "P4-2",
@@ -1286,7 +1289,10 @@
             "requirement": "docs/echoview-v2.md P4 Scoring: 'can answer' means that one of her own images shows it at case size; 'unable' is fair only when her images cannot answer.",
             "note": "Separate 'visible in this image' (for example unshadowed visible area) from 'can be measured here' (whether to draw the line). At the least, the message must not claim that the views do not show it. The marking tests use only exact preset poses, so they cannot catch this.",
             "plain": "A learner who sees a large pool of fluid in her own image and correctly answers yes can be told that her views do not show it, and gets no point. It happens only when she goes to the questions without finding all five views, mostly in the right-sided chest fluid case, and it teaches her to distrust a correct reading.",
-            "status": "new"
+            "status": "new",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "Marking now asks how much fluid is in sight (unshadowed area) as well as whether it can be measured; 5-15 cm2 earns yes and leaves unable fair. Message no longer claims fluid is not shown for a 'no'. Tested at off-preset poses."
           },
           {
             "id": "P4-3",
