@@ -33,6 +33,8 @@ export const LOOK = Object.freeze({
   surfaceDb: 13,
   /** How fast that line fades as the surface turns away from the beam (power of the cosine). */
   surfaceFalloff: 5,
+  /** The pleura round fluid shows from any side, at least this share of its full line: it is what outlines an effusion beside the lung. */
+  pleuraAtLeast: 0.35,
 
   /** Shadow: dB lost per mm inside bone and lung, and in what lies behind them, up to a limit. */
   shadowBonePerMm: 5,
@@ -49,6 +51,12 @@ export const LOOK = Object.freeze({
   /** Gain falling with depth: dB lost per mm beyond a depth. */
   depthFromMm: 60,
   depthPerMm: 0.13,
+  /**
+   * Images up to this depth (mm) follow the two depth rules here and the noise's as they stand. A deeper one takes
+   * them stretched to its own depth, as a sonographer sets the gain and a lower frequency for it: else noise
+   * would fill everything black down there, and fluid behind the heart could not be told from tissue.
+   */
+  depthSetMm: 160,
   /** Haze: its level at the probe, and dB lost per mm away from it. */
   hazeDb: -7,
   hazePerMm: 0.3,

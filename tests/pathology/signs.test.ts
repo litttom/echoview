@@ -111,6 +111,15 @@ describe('line of sight', () => {
     });
   }
 
+  it('the base of the right lung floats up on right pleural fluid only', () => {
+    const lungOf = (id: string) => model.parts(still(namedCondition(id).conditions)).find((p) => p.id === 'lung-right')!.mesh.positions;
+    const lowest = (m: ArrayLike<number>): number => Math.min(...Array.from(m).filter((_, i) => i % 3 === 2));
+    const dry = lungOf('normal');
+    expect(lowest(lungOf('pleural-effusion-right'))).toBeGreaterThan(lowest(dry) + 30);
+    expect(lungOf('pleural-effusion-left')).toEqual(dry);
+    expect(lungOf('pericardial-effusion-large')).toEqual(dry);
+  });
+
   it('the base of the left lung floats up on left pleural fluid only', () => {
     const lungOf = (id: string) => model.parts(still(namedCondition(id).conditions)).find((p) => p.id === 'lung-left')!.mesh.positions;
     const lowest = (m: ArrayLike<number>): number => Math.min(...Array.from(m).filter((_, i) => i % 3 === 2));

@@ -217,7 +217,7 @@ export const pericardialFluid = (s: HeartState, rest: readonly Part[]): PartMesh
 // of the lung. At each height z it is a band seen from an axis in the lung.
 
 interface Side {
-  readonly lung: string;
+  readonly lung: Lung;
   /** +1 = left, −1 = right: x is mirrored by it, so "medial" is towards smaller x on both sides. */
   readonly sign: 1 | -1;
   /** The axis the band is drawn round, |x| and y, inside the lung at every depth. */
@@ -231,10 +231,10 @@ interface Side {
   /** Lower and upper end. */
   readonly z: readonly [number, number];
 }
-// On the left the layer reaches round the front edge of the lung, and the base of the lung floats up on it:
-// from the apex the fluid would otherwise lie in the lung's shadow.
+// The layer reaches round the front edge of the lung, and the base of the lung floats up on it: from the apex (left)
+// and from below the ribs (right) the fluid would otherwise lie in the lung's shadow.
 const LEFT: Side = { lung: 'lung-left', sign: 1, axis: [98, 140], medial: 8, pastLung: 6, front: [0, 14], z: [2, 130] };
-const RIGHT: Side = { lung: 'lung-right', sign: -1, axis: [96, 140], medial: 24, pastLung: 14, front: [28, 55], z: [-20, 130] };
+const RIGHT: Side = { lung: 'lung-right', sign: -1, axis: [96, 140], medial: 24, pastLung: 14, front: [0, 14], z: [-20, 130] };
 
 /** Tissue between the pleura and the skin at the back, mm. */
 const BACK_WALL_MM = 13;
@@ -244,15 +244,19 @@ const LEVELS = 30;
 /** Points of the band in each of its three stretches: beside the heart, the recess behind it, and the back. */
 const STRETCHES = [19, 8, 12] as const;
 
-/** The base of the left lung: its lowest point at rest, how far up it is lifted, and where the lung keeps its shape (z). */
-const LUNG_BASE = { low: -10, lifted: 40, keeps: 65 } as const;
+/** The base of each lung: its lowest point at rest, how far up it is lifted, and where the lung keeps its shape (z). */
+const LUNG_BASE = {
+  'lung-left': { low: -10, lifted: 40, keeps: 65 },
+  'lung-right': { low: -30, lifted: 40, keeps: 65 },
+} as const;
+type Lung = keyof typeof LUNG_BASE;
 /** How far the base has floated up at this depth of fluid, 0–1. */
 const afloat = (mm: number): number => smoothstep(0, 20, mm);
 
-/** The left lung with its base lifted by fluid; the same vertices in every state. */
-const liftedLung = keep((rest, mm = 0): PartMesh => {
-  const { positions, indices } = partOf(rest, 'lung-left').mesh;
-  const { low, lifted, keeps } = LUNG_BASE;
+/** A lung with its base lifted by fluid; the same vertices in every state. */
+const liftedLung = (id: Lung) => keep((rest, mm = 0): PartMesh => {
+  const { positions, indices } = partOf(rest, id).mesh;
+  const { low, lifted, keeps } = LUNG_BASE[id];
   const out = Float32Array.from(positions);
   for (let i = 2; i < out.length; i += 3) {
     const z = out[i]!;
@@ -332,8 +336,9 @@ const pleural = (side: Side) =>
           const off2 = q.x * q.x + q.y * q.y - along * along;
           if (along > 0 && off2 < q.mm * q.mm) r = Math.min(r, along - Math.sqrt(q.mm * q.mm - off2));
         }
-        // where the base of the left lung was, there is fluid right through
-        const pool = sign > 0 ? afloat(mm) * smoothstep(zLow, zLow + 12, z) * (1 - smoothstep(LUNG_BASE.lifted - 5, LUNG_BASE.keeps - 10, z)) : 0;
+        // where the base of the lung was, there is fluid right through
+        const { lifted, keeps } = LUNG_BASE[side.lung];
+        const pool = afloat(mm) * smoothstep(zLow, zLow + 12, z) * (1 - smoothstep(lifted - 5, keeps - 10, z));
         return Math.min(pleura[k]!, Math.max(3, mix(r, 3, pool)));
       });
       const point = (a: number, r: number): Vec3 => add(from, scale(dir(a), r));
@@ -363,9 +368,15 @@ const pleural = (side: Side) =>
     return { positions: Float32Array.from(positions), indices: Uint32Array.from(indices) };
   });
 
-export const lungWithFluid = (s: HeartState, rest: readonly Part[]): PartMesh => {
+const liftedLeft = liftedLung('lung-left');
+const liftedRight = liftedLung('lung-right');
+export const leftLungWithFluid = (s: HeartState, rest: readonly Part[]): PartMesh => {
   atMost('pleuralFluid.leftMm', s.conditions.pleuralFluid.leftMm, MOST_FLUID_MM.pleural);
-  return liftedLung(rest, s.conditions.pleuralFluid.leftMm);
+  return liftedLeft(rest, s.conditions.pleuralFluid.leftMm);
+};
+export const rightLungWithFluid = (s: HeartState, rest: readonly Part[]): PartMesh => {
+  atMost('pleuralFluid.rightMm', s.conditions.pleuralFluid.rightMm, MOST_FLUID_MM.pleural);
+  return liftedRight(rest, s.conditions.pleuralFluid.rightMm);
 };
 
 const pleuralLeft = pleural(LEFT);
