@@ -78,6 +78,12 @@ setting. Criteria: [fusic-reference.md](fusic-reference.md).
 - **`posteriorMm` is accurate from 15 mm up** (within 0.5 mm in PLAX). Smaller
   settings read up to about 5 mm too deep, because the layer starts from the 3 mm gap of
   the normal heart: put that right before adding a small effusion.
+- **Pleural settings are approximate:** 22 mm on the left reads 25.5 mm behind the
+  aorta, and small settings read several mm too deep; on the right, 25 mm and more
+  all read 20.5 mm in subcostal 4C. Put that right before adding graded pleural cases.
+- **Fluid also shows in views a condition does not list:** left pleural fluid beside
+  the left heart in subcostal 4C, right pleural fluid at the edge of PLAX, far from
+  the descending aorta.
 - **Depth settings are three-dimensional.** A view that cuts the layer at a slant,
   or crosses the groove between two chambers, shows more than the setting.
 - **The image must reach 20 cm** in the parasternal long-axis view to show

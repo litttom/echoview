@@ -32,7 +32,7 @@ export interface NamedCondition {
   readonly conditions: Conditions;
   /** The questions answered yes; every other one is no. */
   readonly findings: readonly Finding[];
-  /** Every view listed meets the finding's criterion, at every phase of the beat. */
+  /** Every view listed meets the finding's criterion, at every phase of the beat. Fluid may show in others too (docs/anatomy.md, "Fluid"). */
   readonly shownIn: readonly ShownIn[];
 }
 
