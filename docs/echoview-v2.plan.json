@@ -1100,7 +1100,8 @@
         "risk_reviewed": [
           "838 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: CHANGELOG.md, docs/echoview-v2.md, docs/look-study/generate.mjs"
-        ]
+        ],
+        "audit": {"on": "2026-12-31 01:03", "ok": true}
       },
       "outcome": "The scan look plays with the beat: grain travels with the muscle, labels change with the picture; live, 5 of 33 ms a frame",
       "outcome_detail": "Merged to main as 5923ac8 and checked on the live site in A4C, PLAX and PSAX. The look worker traces each part of the image back to its rest position with tissueMotion(state).toRest (src/look/tissue-map.ts) and looks the grain up there, so motion R2 adds to that field moves the grain by itself. Between neighbouring phases the muscle's grain matches 0.70 to 0.80 when followed, 0.14 to 0.31 at the same spot. In a short axis, muscle slides through the image; slideMm in src/look/strengths.ts keeps that from flickering. R3-2 is settled: the worker hands back a finished picture and the page puts it up with its labels in one frame. The still image is unchanged, pixel for pixel, in the three views compared. A frame takes the page about 5 ms at 4x throttle (CI run 52864570459), 24 pictures a second. Two review rounds (the second for size), no Important finding. Open Nit R4-1: where a worker cannot draw, the page itself traces the tissue, 3 to 12 ms per new phase on a laptop. The beat still shows only with ?debug until R2. Not checked: Safari and a real phone."
