@@ -1261,6 +1261,24 @@
             "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
             "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/awesome-borg-fb965d",
             "tree": "unchanged"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-31 02:33",
+            "head": "24d1f8dec7c9",
+            "verdict": "ready",
+            "summary": "All three earlier findings are fixed, checked in the code and by running the real model at 525 poses and 600 random landings. Lint, typecheck, 732 unit tests and all 115 browser tests pass, and the 'still missing' hint was the same in every heart at every sampled pose. One new Nit: the case memory test leaves out part of what the budget counts.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/786207427370/scratchpad/review/P4/r2.json",
+            "report_sha": "052973f04e66008f",
+            "agent": "af109225fee567c04",
+            "in_session": "d3374ade-f92f-47ab-810c-7983b06dd7e5",
+            "head_time": "2026-12-31T02:18:43+01:00",
+            "branch": "p4-case-quiz",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/awesome-borg-fb965d",
+            "tree": "unchanged"
           }
         ],
         "findings": [
@@ -1268,40 +1286,64 @@
             "id": "P4-1",
             "severity": "Important",
             "path": "src/app/shell.ts",
-            "line": 356,
-            "defect": "`data-held` is set on the root in `compare` (line 379) when a measured sign is explained, and removed only by a later `compare` without a span or by `close`. Starting a new case (`show`) does not clear it, and style.css hides #beat-toggle under `#app[data-case][data-held]`.",
-            "failure": "Reproduced on port 4391 with reduced motion: begin pericardial-effusion-large, answer, Check answers (the fluid explanation opens first), New case. In both the find and answer steps of case 2, data-held is still true and #beat-toggle has display none. With reduced motion, or if she paused earlier, the second heart stays frozen and cannot be played, so the two 'impaired' questions and preload cann…",
-            "requirement": "P4: she reviews the loops and answers; every case can be played end to end. The beat toggle is meant to be hidden only for held images and the intro (style.css comment).",
-            "note": "Clear the attribute when a case's heart is shown. No test starts a second case and checks the toggle; the 'New case' test does not look at it.",
-            "plain": "After a case with fluid, the play/pause button is usually missing for the next case. Anyone whose phone reduces motion, or who paused the heart, then gets a frozen heart and cannot judge how well it pumps.",
-            "status": "new"
+            "line": 357,
+            "defect": "`data-held` stayed set after a held explanation, which hid the play/pause button in the next case.",
+            "failure": "No longer occurs: `show` removes `data-held` before the new heart is played.",
+            "requirement": "P4: every case can be played end to end.",
+            "note": "The new browser test (held explanation, New case, reduced motion, tap the toggle, the frame advances) passes on port 4391.",
+            "plain": "Fixed: the play/pause button is there again in the case that follows one with fluid.",
+            "status": "fixed",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "The mark is cleared when a case's heart is shown; browser test plays a second case after a held explanation with reduced motion."
           },
           {
             "id": "P4-2",
             "severity": "Important",
             "path": "src/quiz/cases.ts",
-            "line": 56,
-            "defect": "For a finding that is present, 'her images can answer it' is decided only by `locate`, a strict caliper measure (pleural fluid within 4 mm of the pericardium; in PLAX only left fluid behind the descending aorta; pericardial depth only at a ventricle wall). It returns null on accepted views where a large area of the fluid is in plain sight, so a correct 'yes' becomes 'unsupported' and 'unable' bec…",
-            "failure": "Run with the real model through checkCaseView and markCase, one found view at a time, counting only fluid not behind lung; offsets are rotation/tilt/rock in degrees from the preset. Right pleural effusion, SC4C (the view the reference names) at 16/3/0: view found, 22 cm2 of fluid visible, 'yes' marked unsupported. Right pleural effusion, PLAX at -24/-3/0: found, 36 cm2, unsupported. Right pleural…",
-            "requirement": "docs/echoview-v2.md P4 Scoring: 'can answer' means that one of her own images shows it at case size; 'unable' is fair only when her images cannot answer.",
-            "note": "Separate 'visible in this image' (for example unshadowed visible area) from 'can be measured here' (whether to draw the line). At the least, the message must not claim that the views do not show it. The marking tests use only exact preset poses, so they cannot catch this.",
-            "plain": "A learner who sees a large pool of fluid in her own image and correctly answers yes can be told that her views do not show it, and gets no point. It happens only when she goes to the questions without finding all five views, mostly in the right-sided chest fluid case, and it teaches her to distrust a correct reading.",
-            "status": "new"
+            "line": 71,
+            "defect": "A correct 'yes' to a fluid question was marked unsupported when the fluid was in plain sight but could not be measured.",
+            "failure": "No longer occurs. Over 525 poses (rotation to 24, tilt to 6, rock to 8 degrees off the preset), each accepted view marked alone: a 'yes' is unsupported only where at most 4.1 cm2 of fluid is in sight outside lung and bone shadow, below the documented 5 cm2. Before, it happened with 19 to 36 cm2.",
+            "requirement": "docs/echoview-v2.md P4 Scoring.",
+            "note": "The thresholds (15 and 5 cm2) are the author's choice and are written in the plan. Tests now use off-preset poses. An unmeasurable view is explained on her own loop with an outline and no line.",
+            "plain": "Fixed: a learner who sees a clear pool of fluid in her own image and says yes now gets the point.",
+            "status": "fixed",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "Marking now asks how much fluid is in sight (unshadowed area) as well as whether it can be measured; 5-15 cm2 earns yes and leaves unable fair. Message no longer claims fluid is not shown for a 'no'. Tested at off-preset poses."
           },
           {
             "id": "P4-3",
             "severity": "Nit",
-            "path": "src/app/shell.ts",
-            "line": 366,
-            "defect": "The random landing offset is not checked against the views, although CaseHost.placeProbe promises 'off every view'.",
-            "failure": "Of 150 random landings at the parasternal window, 3 already pass as PLAX, so about 2% of cases may start with the first view found without moving the probe. The browser test checks only seed 7.",
-            "requirement": "P4 Views: the window buttons land the probe off the standard view; finding it is the exercise.",
-            "note": "Sampled on the normal heart with the same offset ranges as placeProbe.",
+            "path": "src/quiz/cases.ts",
+            "line": 16,
+            "defect": "A random landing could already pass as the first view.",
+            "failure": "No longer occurs: 200 random landings at each of the parasternal, apical and subcostal windows gave no accepted view of any of the five (normal heart).",
+            "requirement": "P4 Views: the window buttons land the probe off the standard view.",
+            "note": "The ledger had no answer, but the code changed: landings are now 45 to 55 degrees of rotation and 8 to 14 of tilt off, with a unit test.",
+            "status": "fixed"
+          },
+          {
+            "id": "P4-4",
+            "severity": "Nit",
+            "path": "src/app/case-stage.ts",
+            "line": 181,
+            "defect": "`bytes()`, which the case test holds against the 48 MB budget, counts the two echo loops and the builder's cuts but not the builder's mesh cache (capped at 24 MB) or its notes on the rest heart (about 7 MB). The budget is defined as builder, echo image and 3D scene, and `beat.ts` counts them.",
+            "failure": "The test reports 17.9 MB. I ran every condition's loop through one heart model: the cache holds 6.6 MB after normal, 13.8 after two conditions, 20.9 after three and its 24 MB cap after four. The estimate is then about 39 MB in a first case, but 17.9 + 24 + 7 = 48.9 MB after several different cases in one sitting, about 2% over, and the test cannot see it.",
+            "requirement": "P4: budgets hold (48 MB); docs/echoview-v2.md section 4, 'Memory a loop holds: builder, echo image, 3D scene'.",
+            "note": "Calculated from the app's own estimates, not measured on a device. Count the builder's share in `bytes()`, and lower the cache cap a little or drop the finished case's meshes.",
             "status": "new"
           }
         ],
-        "state": "open",
-        "head": "f5190f4c4da0"
+        "state": "risk",
+        "head": "24d1f8dec7c9",
+        "risk": [
+          {"rule": "diff_size", "text": "2074 lines changed, over the 800 a change may bring in unseen"},
+          {
+            "rule": "outside_area",
+            "text": "changes files outside the step's area: CHANGELOG.md, docs/anatomy.md, docs/echoview-v2.md, src/anatomy/effusions.ts, src/anatomy/model.ts, src/controls/panel.ts, src/look/beam-map.ts, src/look/shaders.ts, …"
+          }
+        ]
       }
     },
     "M1": {
@@ -1497,7 +1539,7 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-31 02:09",
+  "updated": "2026-12-31 02:33",
   "hours": {
     "updated": "2026-12-31 02:07",
     "days": {
