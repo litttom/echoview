@@ -1059,7 +1059,7 @@
           "1811 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: docs/anatomy.md, src/app/main.ts, src/app/shell.ts, src/scene/content.ts, src/scene/playback.ts, src/scene/view.ts, src/slice/geometry/slice.ts"
         ],
-        "audit": {"on": "2026-12-31 01:11", "ok": true}
+        "audit": {"on": "2026-12-31 01:14", "ok": true}
       },
       "outcome": "Pericardial and pleural fluid are named states of the heart, measured in each view that shows them; behind ?debug",
       "outcome_detail": "Merged to main as 7fb3db5 (branch p2-effusions). Moderate and large pericardial effusion and left and right pleural effusion are data in src/pathology (id, settings, findings, views with the depth each needs); shapes in src/anatomy/effusions.ts. Every listed view reads at least 15.5 mm against 10 mm, all through the beat; the normal heart reads none. Pericardial fluid lies in front of the descending aorta in PLAX, left pleural fluid behind it, at 20 cm depth. Budgets with fluid on CI: first loop 2.0 s of 3, 34,644 triangles, 32 draw calls. Three review rounds: round 1 found lung hiding the left fluid in A4C, fixed (the base of the left lung floats up on the fluid); rounds 2 and 3 passed. The budget test's set-up was corrected twice, judged a correction by the reviewer; no limit changed. Left open, before P4 shows conditions to users: the 3D highlight and the caption can disagree when fluid appears or goes while highlighted (P2-7). Follow-ups: small pericardial and graded pleural depths do not read as set (docs/anatomy.md); the scan look's grain may slide inside the still lung (P2-8, from R4)."
@@ -1074,7 +1074,10 @@
       "track": "full",
       "area": ["src/pathology/", "src/anatomy/", "tests/"],
       "views": ["pathology-coverage"],
-      "sessions": ["local_e4734d31-5474-4f54-9e1e-64a7fc9baf32"]
+      "sessions": ["local_e4734d31-5474-4f54-9e1e-64a7fc9baf32"],
+      "notes": [
+        "From P2: add conditions in src/pathology/conditions.ts. Pericardial depths under 15 mm, and pleural depths in general, do not read as set; fix that before adding small or graded cases."
+      ]
     },
     "P4": {
       "title": "Case quiz: find the views, name the finding",
@@ -1087,7 +1090,8 @@
       "area": ["src/quiz/", "src/app/", "tests/"],
       "notes": [
         "Until F1 is done the quiz says on screen that its content has not been checked by an accredited trainer yet.",
-        "From H1: the probe is out of reach during any quiz. Change probeInReach in src/app/display.ts and the quiz CSS that hides the controls and inset. Read the pose from controls.pose()."
+        "From H1: the probe is out of reach during any quiz. Change probeInReach in src/app/display.ts and the quiz CSS that hides the controls and inset. Read the pose from controls.pose().",
+        "From P2: 200 mm depth in PLAX for every case; hide fluid labels, captions and tap names while asking; fix the caption and 3D highlight disagreeing when fluid appears or goes (P2-7)."
       ],
       "sessions": ["local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392"]
     },
@@ -1103,7 +1107,8 @@
       "views": ["motion-budget"],
       "sessions": ["local_4912a2f8-5c83-44c9-b609-1bcab43cc483"],
       "notes": [
-        "From R4: where a worker cannot draw, the page traces the tissue itself; measure it at phone speed. Watch the beat play in real time with the look on, in Safari too if possible."
+        "From R4: where a worker cannot draw, the page traces the tissue itself; measure it at phone speed. Watch the beat play in real time with the look on, in Safari too if possible.",
+        "From P2: check on screen whether the scan look's grain slides inside the still lung while the heart beats (P2-8)."
       ]
     },
     "G2": {
@@ -1284,7 +1289,7 @@
   "asana": {"ticket": null, "notified": "2026-12-30"},
   "updated": "2026-12-31 01:11",
   "hours": {
-    "updated": "2026-12-31 01:08",
+    "updated": "2026-12-31 01:15",
     "days": {
       "2026-12-30": {
         "core": {"active": 0.86, "background": 0.46},
@@ -1293,9 +1298,9 @@
         "path": {"active": 0.11, "background": 0.0}
       },
       "2026-12-31": {
-        "core": {"active": 0.11, "background": 0.0},
-        "real": {"active": 1.15, "background": 1.07},
-        "path": {"active": 0.56, "background": 0.52}
+        "core": {"active": 0.13, "background": 0.0},
+        "real": {"active": 1.2, "background": 1.12},
+        "path": {"active": 0.6, "background": 0.57}
       }
     }
   },
