@@ -436,7 +436,8 @@
       "area": ["src/anatomy/", "src/scene/", "src/slice/", "src/app/", "tests/"],
       "views": ["motion-budget"],
       "notes": [
-        "Found on the live site (30 Dec, busy computer): the first echo image takes 1 to 2 s and the screen is black until then. Make it quicker if cheap, and say that it is drawing."
+        "Found on the live site (30 Dec, busy computer): the first echo image takes 1 to 2 s and the screen is black until then. Make it quicker if cheap, and say that it is drawing.",
+        "Audit INCOMPLETE for a tool reason, accepted by the coordinator: reviewers of rounds 2 and 4 wrote only a test log to the temp folder, outside every repository."
       ],
       "status": "done",
       "sessions": ["local_ea32647c-f256-4d0c-882e-b74faa561b1b"],
@@ -575,7 +576,7 @@
           "removes more test lines than it adds in: tests/scene/motion.spec.ts"
         ],
         "audit": {
-          "on": "2026-12-31 02:05",
+          "on": "2026-12-31 02:06",
           "ok": false,
           "gaps": [
             "round 2: reviewer ab6a5da1: cannot tell where `> $TMPDIR/check.log` wrote; cannot tell where `> $TMPDIR/check.log` wrote",
@@ -1254,7 +1255,8 @@
       "sessions": ["local_4912a2f8-5c83-44c9-b609-1bcab43cc483"],
       "notes": [
         "From R4: where a worker cannot draw, the page traces the tissue itself; measure it at phone speed. Watch the beat play in real time with the look on, in Safari too if possible.",
-        "From P2: check on screen whether the scan look's grain slides inside the still lung while the heart beats (P2-8)."
+        "From P2: check on screen whether the scan look's grain slides inside the still lung while the heart beats (P2-8).",
+        "From R2: the first loop takes 1.8 to 2.8 s of the 3 s budget on CI; re-measure with every condition."
       ]
     },
     "G2": {
@@ -1435,7 +1437,7 @@
   "asana": {"ticket": null, "notified": "2026-12-30"},
   "updated": "2026-12-31 02:05",
   "hours": {
-    "updated": "2026-12-31 01:15",
+    "updated": "2026-12-31 02:07",
     "days": {
       "2026-12-30": {
         "core": {"active": 0.86, "background": 0.46},
@@ -1444,9 +1446,9 @@
         "path": {"active": 0.11, "background": 0.0}
       },
       "2026-12-31": {
-        "core": {"active": 0.13, "background": 0.0},
-        "real": {"active": 1.2, "background": 1.12},
-        "path": {"active": 0.6, "background": 0.57}
+        "core": {"active": 0.16, "background": 0.0},
+        "real": {"active": 1.34, "background": 1.83},
+        "path": {"active": 1.04, "background": 1.01}
       }
     }
   },
