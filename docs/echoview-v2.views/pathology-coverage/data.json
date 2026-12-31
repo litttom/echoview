@@ -97,8 +97,8 @@
    "criterion": 10,
    "shows": true,
    "endDiastole": 21.3,
-   "lo": 20,
-   "hi": 21.5
+   "lo": 20.7,
+   "hi": 21.4
   },
   {
    "condition": "Moderate pericardial effusion",
@@ -108,8 +108,8 @@
    "criterion": 10,
    "shows": true,
    "endDiastole": 17,
-   "lo": 17,
-   "hi": 17.1
+   "lo": 15.8,
+   "hi": 17
   },
   {
    "condition": "Moderate pericardial effusion",
@@ -141,8 +141,8 @@
    "criterion": 10,
    "shows": true,
    "endDiastole": 30.5,
-   "lo": 29.6,
-   "hi": 30.9
+   "lo": 29.8,
+   "hi": 30.7
   },
   {
    "condition": "Large pericardial effusion",
@@ -153,7 +153,7 @@
    "shows": true,
    "endDiastole": 24.2,
    "lo": 24.2,
-   "hi": 26.1
+   "hi": 26.2
   },
   {
    "condition": "Large pericardial effusion",
@@ -225,6 +225,351 @@
    "condition": "Right pleural effusion",
    "inFront": 0,
    "behind": 0
+  }
+ ],
+ "ventricles": [
+  {
+   "name": "LV diameter at end-diastole",
+   "view": "PLAX",
+   "unit": "mm",
+   "criterion": 65,
+   "above": true,
+   "rows": [
+    {
+     "condition": "Normal heart",
+     "value": 45.63,
+     "has": false
+    },
+    {
+     "condition": "Dilated left ventricle",
+     "value": 66.13,
+     "has": true
+    },
+    {
+     "condition": "Significantly impaired left ventricle",
+     "value": 45.63,
+     "has": false
+    },
+    {
+     "condition": "Dilated right ventricle",
+     "value": 41.98,
+     "has": false
+    },
+    {
+     "condition": "Dilated right ventricle, septum flat in diastole",
+     "value": 39.88,
+     "has": false
+    },
+    {
+     "condition": "Dilated right ventricle, septum flat throughout",
+     "value": 39.88,
+     "has": false
+    },
+    {
+     "condition": "Significantly impaired right ventricle",
+     "value": 45.63,
+     "has": false
+    },
+    {
+     "condition": "Low preload",
+     "value": 39.24,
+     "has": false
+    }
+   ]
+  },
+  {
+   "name": "LV ejection fraction",
+   "view": "A4C",
+   "unit": "%",
+   "criterion": 35,
+   "above": false,
+   "rows": [
+    {
+     "condition": "Normal heart",
+     "value": 62.56,
+     "has": false
+    },
+    {
+     "condition": "Dilated left ventricle",
+     "value": 60.71,
+     "has": false
+    },
+    {
+     "condition": "Significantly impaired left ventricle",
+     "value": 26.11,
+     "has": true
+    },
+    {
+     "condition": "Dilated right ventricle",
+     "value": 62.95,
+     "has": false
+    },
+    {
+     "condition": "Dilated right ventricle, septum flat in diastole",
+     "value": 56.69,
+     "has": false
+    },
+    {
+     "condition": "Dilated right ventricle, septum flat throughout",
+     "value": 60.14,
+     "has": false
+    },
+    {
+     "condition": "Significantly impaired right ventricle",
+     "value": 62.56,
+     "has": false
+    },
+    {
+     "condition": "Low preload",
+     "value": 75.4,
+     "has": false
+    }
+   ]
+  },
+  {
+   "name": "MAPSE",
+   "view": "A4C",
+   "unit": "mm",
+   "criterion": 8,
+   "above": false,
+   "rows": [
+    {
+     "condition": "Normal heart",
+     "value": 13.06,
+     "has": false
+    },
+    {
+     "condition": "Dilated left ventricle",
+     "value": 14.97,
+     "has": false
+    },
+    {
+     "condition": "Significantly impaired left ventricle",
+     "value": 7.74,
+     "has": true
+    },
+    {
+     "condition": "Dilated right ventricle",
+     "value": 13.06,
+     "has": false
+    },
+    {
+     "condition": "Dilated right ventricle, septum flat in diastole",
+     "value": 12.99,
+     "has": false
+    },
+    {
+     "condition": "Dilated right ventricle, septum flat throughout",
+     "value": 12.99,
+     "has": false
+    },
+    {
+     "condition": "Significantly impaired right ventricle",
+     "value": 13.06,
+     "has": false
+    },
+    {
+     "condition": "Low preload",
+     "value": 13.05,
+     "has": false
+    }
+   ]
+  },
+  {
+   "name": "RV area over LV area",
+   "view": "A4C",
+   "unit": "",
+   "criterion": 0.8,
+   "above": true,
+   "rows": [
+    {
+     "condition": "Normal heart",
+     "value": 0.48,
+     "has": false
+    },
+    {
+     "condition": "Dilated left ventricle",
+     "value": 0.26,
+     "has": false
+    },
+    {
+     "condition": "Significantly impaired left ventricle",
+     "value": 0.48,
+     "has": false
+    },
+    {
+     "condition": "Dilated right ventricle",
+     "value": 0.85,
+     "has": true
+    },
+    {
+     "condition": "Dilated right ventricle, septum flat in diastole",
+     "value": 0.91,
+     "has": true
+    },
+    {
+     "condition": "Dilated right ventricle, septum flat throughout",
+     "value": 0.91,
+     "has": true
+    },
+    {
+     "condition": "Significantly impaired right ventricle",
+     "value": 0.48,
+     "has": false
+    },
+    {
+     "condition": "Low preload",
+     "value": 0.5,
+     "has": false
+    }
+   ]
+  },
+  {
+   "name": "TAPSE",
+   "view": "A4C",
+   "unit": "mm",
+   "criterion": 12,
+   "above": false,
+   "rows": [
+    {
+     "condition": "Normal heart",
+     "value": 20.85,
+     "has": false
+    },
+    {
+     "condition": "Dilated left ventricle",
+     "value": 20.99,
+     "has": false
+    },
+    {
+     "condition": "Significantly impaired left ventricle",
+     "value": 18.01,
+     "has": false
+    },
+    {
+     "condition": "Dilated right ventricle",
+     "value": 21.14,
+     "has": false
+    },
+    {
+     "condition": "Dilated right ventricle, septum flat in diastole",
+     "value": 20.64,
+     "has": false
+    },
+    {
+     "condition": "Dilated right ventricle, septum flat throughout",
+     "value": 20.66,
+     "has": false
+    },
+    {
+     "condition": "Significantly impaired right ventricle",
+     "value": 8.81,
+     "has": true
+    },
+    {
+     "condition": "Low preload",
+     "value": 19.79,
+     "has": false
+    }
+   ]
+  },
+  {
+   "name": "IVC diameter at end-expiration",
+   "view": "SC IVC",
+   "unit": "mm",
+   "criterion": 10,
+   "above": false,
+   "rows": [
+    {
+     "condition": "Normal heart",
+     "value": 18.71,
+     "has": false
+    },
+    {
+     "condition": "Dilated left ventricle",
+     "value": 18.72,
+     "has": false
+    },
+    {
+     "condition": "Significantly impaired left ventricle",
+     "value": 18.71,
+     "has": false
+    },
+    {
+     "condition": "Dilated right ventricle",
+     "value": 18.85,
+     "has": false
+    },
+    {
+     "condition": "Dilated right ventricle, septum flat in diastole",
+     "value": 18.83,
+     "has": false
+    },
+    {
+     "condition": "Dilated right ventricle, septum flat throughout",
+     "value": 18.83,
+     "has": false
+    },
+    {
+     "condition": "Significantly impaired right ventricle",
+     "value": 18.71,
+     "has": false
+    },
+    {
+     "condition": "Low preload",
+     "value": 9.4,
+     "has": true
+    }
+   ]
+  },
+  {
+   "name": "Gap between the papillary muscles at end-systole",
+   "view": "PSAX",
+   "unit": "mm",
+   "criterion": 1,
+   "above": false,
+   "rows": [
+    {
+     "condition": "Normal heart",
+     "value": 3.84,
+     "has": false
+    },
+    {
+     "condition": "Dilated left ventricle",
+     "value": 16.78,
+     "has": false
+    },
+    {
+     "condition": "Significantly impaired left ventricle",
+     "value": 9.71,
+     "has": false
+    },
+    {
+     "condition": "Dilated right ventricle",
+     "value": 1.84,
+     "has": false
+    },
+    {
+     "condition": "Dilated right ventricle, septum flat in diastole",
+     "value": 2.7,
+     "has": false
+    },
+    {
+     "condition": "Dilated right ventricle, septum flat throughout",
+     "value": 3.84,
+     "has": false
+    },
+    {
+     "condition": "Significantly impaired right ventricle",
+     "value": 3.84,
+     "has": false
+    },
+    {
+     "condition": "Low preload",
+     "value": 0,
+     "has": true
+    }
+   ]
   }
  ]
 }

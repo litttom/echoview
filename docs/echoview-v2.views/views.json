@@ -35,18 +35,19 @@
     },
     "pathology-coverage": {
       "title": "Does each condition show in the views that should show it?",
-      "takeaway": "Yes: each effusion measures at least 15.5 mm in every view meant to show it, against a 10 mm criterion, all through the beat; the normal heart shows none.",
+      "takeaway": "Yes: all 11 conditions reach the criterion of their own finding in the views meant to show it, none reaches another's, and the normal heart meets none.",
       "section": "findings",
       "status": "current",
       "caveats": [
         "Pleural fluid has no published size; 10 mm is our own choice, used for both kinds.",
+        "Low preload needs both of its signs together, with a small vigorous LV; a sign alone is not the finding.",
         "The largest depth in each view: where the plane cuts the layer at a slant it reads deeper than the setting."
       ],
       "source": {
         "data": "docs/echoview-v2.views/pathology-coverage/data.json",
         "script": "npx vite-node docs/echoview-v2.views/pathology-coverage/collect.ts > docs/echoview-v2.views/pathology-coverage/data.json"
       },
-      "refreshed_by": "P2"
+      "refreshed_by": "P3"
     }
   }
 }

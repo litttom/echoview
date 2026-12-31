@@ -6,8 +6,9 @@
  * crescent round the left.
  */
 import { describe, expect, it } from 'vitest';
-import { END_SYSTOLE, heartState, patientToPlane, planeFromPose, type PlanePoint } from '../../src/core';
+import { END_SYSTOLE, NORMAL_CONDITIONS, conditionsKey, heartState, patientToPlane, planeFromPose, type PlanePoint } from '../../src/core';
 import { createHeartModel, AORTIC_VALVE, LA_CENTRE, LV_AXIS, MITRAL_CENTRE, RA_CENTRE, TRICUSPID_CENTRE, buildHeartModel, cardiac } from '../../src/anatomy';
+import { NAMED_CONDITIONS } from '../../src/pathology';
 import { pickRegion, pointInPolygon, sliceParts, type Slice } from '../../src/slice/geometry';
 import { viewPreset, type ViewId } from '../../src/views';
 
@@ -19,14 +20,15 @@ interface Cut {
 }
 const cuts = new Map<string, Cut>();
 /** The slice of a view at a cardiac phase; `to` finds tissue of the rest heart in it, where it is at that phase. */
-const cut = (id: ViewId, cardiac = 0): Cut => {
-  let c = cuts.get(`${id} ${cardiac}`);
+const cut = (id: ViewId, cardiac = 0, conditions = NORMAL_CONDITIONS): Cut => {
+  const key = `${id} ${cardiac} ${conditionsKey(conditions)}`;
+  let c = cuts.get(key);
   if (!c) {
     const plane = planeFromPose(viewPreset(id, parts).pose);
-    const state = heartState({ cardiac });
+    const state = heartState({ cardiac, conditions });
     const { toMoved } = model.motion(state);
     c = { slice: sliceParts(model.parts(state), plane), to: (p) => patientToPlane(toMoved(p), plane) };
-    cuts.set(`${id} ${cardiac}`, c);
+    cuts.set(key, c);
   }
   return c;
 };
@@ -240,7 +242,13 @@ describe('the right ventricle on the slices: a smooth crescent', () => {
   };
 });
 
-describe('the joins hold through the beat', () => {
+/** The heart in every state a case shows; fluid leaves the heart as it is (tests/pathology/layers.test.ts). */
+const HEARTS = NAMED_CONDITIONS.filter((c) => !c.findings.some((f) => f.endsWith('-fluid')));
+
+describe.each(HEARTS)('the joins hold through the beat: $id', ({ id: heart, conditions }) => {
+  // a small LV has a narrower orifice, and its papillary muscles fill it, which leaves less room for a straight line;
+  // every other heart lets the blood through as the normal one does: a narrow gap would read as mitral stenosis
+  const [orifice, passage, right] = heart === 'normal' ? [19, 8, 6] : heart === 'low-preload' ? [17, 3.5, 5] : [17, 7.5, 5];
   // tension, ejection, end-systole, relaxation, early filling, mid-diastole, atrial kick
   const phases = [0.05, 0.17, END_SYSTOLE, 0.43, 0.55, 0.75, 0.95];
   // from 6 mm on the atrial side of the hinge to 4 mm on the ventricular side: below that the moving leaflets and walls take over
@@ -251,14 +259,14 @@ describe('the joins hold through the beat', () => {
       ['a4c', MITRAL_CENTRE, LEFT], ['a2c', MITRAL_CENTRE, LEFT], ['a3c', MITRAL_CENTRE, LEFT], ['plax', MITRAL_CENTRE, LEFT],
       ['a4c', TRICUSPID_CENTRE, RIGHT],
     ] as const) {
-      const c = cut(id, phase);
+      const c = cut(id, phase, conditions);
       const { along, across } = axes(c);
-      for (const t of levels) expect(openWidth(c, go(c.to(centre), along, t), across, open), `${id} ${t} mm`).toBeGreaterThanOrEqual(19);
+      for (const t of levels) expect(openWidth(c, go(c.to(centre), along, t), across, open), `${id} ${t} mm`).toBeGreaterThanOrEqual(orifice);
     }
   });
 
   it.each(phases)('phase %s: the septa meet at the crux, and only septum lies between the atria', (phase) => {
-    const c = cut('a4c', phase);
+    const c = cut('a4c', phase, conditions);
     const iv = region(c, 'iv-septum');
     expect(region(c, 'ia-septum').polygons.some((p) => p.outer.some((q) => iv.polygons.some((r) => pointInPolygon(q, r))))).toBe(true);
     for (const t of [-5, -10, -15]) {
@@ -276,7 +284,7 @@ describe('the joins hold through the beat', () => {
 
   /** Lines along the heart from atrium to ventricle, across the orifice: where those run that meet no leaflet, mm from the middle. */
   const leaks = (id: ViewId, phase: number, centre: readonly [number, number, number], open: ReadonlySet<string>): number[] => {
-    const c = cut(id, phase);
+    const c = cut(id, phase, conditions);
     const { along, across } = axes(c);
     const through: number[] = [];
     for (let x = -30; x <= 30; x += 0.5) {
@@ -298,9 +306,9 @@ describe('the joins hold through the beat', () => {
       for (const id of ['a4c', 'a2c', 'a3c', 'plax'] as const) shut(leaks(id, phase, MITRAL_CENTRE, LEFT), `${id} ${phase}`);
       shut(leaks('a4c', phase, TRICUSPID_CENTRE, RIGHT), `tricuspid ${phase}`);
     }
-    for (const phase of [0.52, 0.93]) {
-      expect(mm(leaks('a4c', phase, MITRAL_CENTRE, LEFT)), `mitral ${phase}`).toBeGreaterThan(8);
-      expect(mm(leaks('a4c', phase, TRICUSPID_CENTRE, RIGHT)), `tricuspid ${phase}`).toBeGreaterThan(6);
+    for (const phase of [0.52, 0.6, 0.93]) {
+      expect(mm(leaks('a4c', phase, MITRAL_CENTRE, LEFT)), `mitral ${phase}`).toBeGreaterThan(passage);
+      expect(mm(leaks('a4c', phase, TRICUSPID_CENTRE, RIGHT)), `tricuspid ${phase}`).toBeGreaterThan(right);
     }
   }, 30_000);
 });

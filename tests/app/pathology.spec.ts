@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { NAMED_CONDITIONS } from '../../src/pathology/conditions';
 import { MOTION_BUDGET as BUDGET } from '../../src/slice/budget';
 
 /**
- * Fluid in the app (plan step P2): reachable with ?debug&condition=<id> only,
+ * The named conditions in the app (plan steps P2 and P3): reachable with ?debug&condition=<id> only,
  * beating, named and tappable in both views, and within the motion budgets
  * (docs/echoview-v2.md) at 390x844 and 4x CPU throttle.
  */
@@ -94,7 +95,10 @@ for (const [id, part, name, view] of [
   });
 }
 
-test('fluid keeps the motion, triangle and draw-call budgets under 4x CPU throttle', async ({ page }, info) => {
+// the largest effusion stands for the others; every heart that moves differently is measured
+const BENCH = NAMED_CONDITIONS.map((c) => c.id).filter((id) => id !== 'normal' && (id === 'pericardial-effusion-large' || !id.includes('effusion')));
+
+for (const id of BENCH) test(`${id} keeps the motion, triangle and draw-call budgets under 4x CPU throttle`, async ({ page }, info) => {
   await page.addInitScript(() => {
     // only the builder's worker: the scan look keeps its own, as on a phone (and in tests/scene/motion.spec.ts)
     const Real = window.Worker;
@@ -110,9 +114,9 @@ test('fluid keeps the motion, triangle and draw-call budgets under 4x CPU thrott
   await page.evaluate(() => (window as unknown as W).__echoview.echo.settled());
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-  const figures = await page.evaluate(async () => {
+  const figures = await page.evaluate(async (id) => {
     const hook = (window as unknown as W).__echoview;
-    const app = { ...hook, beat: hook.beatWith('pericardial-effusion-large') };
+    const app = { ...hook, beat: hook.beatWith(id) };
     app.beat.start();
     await app.beat.ready();
     const next = (): Promise<number> => new Promise((r) => requestAnimationFrame(r));
@@ -133,11 +137,11 @@ test('fluid keeps the motion, triangle and draw-call budgets under 4x CPU thrott
     app.controls.setPreset('a4c');
     await app.beat.ready();
     return { ...f, frame, calls, triangles, nextPoseMs: app.beat.figures().echoLoopMs, inWorker: app.echo.state().inWorker };
-  });
+  }, id);
   const { frame, ...rest } = figures;
   const shown = { ...rest, frameMs: { median: quantile(frame, 0.5), p90: quantile(frame, 0.9) } };
-  console.log('fluid bench', JSON.stringify(shown));
-  await info.attach('fluid-bench.json', { body: JSON.stringify(shown, null, 2), contentType: 'application/json' });
+  console.log('condition bench', id, JSON.stringify(shown));
+  await info.attach(`${id}-bench.json`, { body: JSON.stringify(shown, null, 2), contentType: 'application/json' });
   expect(figures.inWorker).toBe(false);
   expect(figures.phases).toBe(BUDGET.phases);
   expect(figures.echoFrames).toBe(figures.loopFrames);

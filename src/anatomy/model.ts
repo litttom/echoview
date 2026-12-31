@@ -56,8 +56,9 @@ export const STATE_PARTS: readonly StatePart[] = Object.freeze([
  * is refused: a normal heart must never stand in for a pathology.
  */
 export const MODELLED_CONDITIONS: readonly ConditionPath[] = Object.freeze([
-  'lv.inward', 'lv.lengthwise',
+  'lv.size', 'lv.inward', 'lv.lengthwise',
   'rv.size', 'rv.inward', 'rv.lengthwise',
+  'septum.diastole', 'septum.systole',
   'ivc.size', 'ivc.collapse',
   'pericardialFluid.posteriorMm', 'pericardialFluid.anteriorMm',
   'pleuralFluid.leftMm', 'pleuralFluid.rightMm',

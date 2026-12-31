@@ -1,8 +1,8 @@
 // Measures each named condition on the slices of the views that show it, over all 24 phases of a beat:
 //   npx vite-node docs/echoview-v2.views/pathology-coverage/collect.ts > docs/echoview-v2.views/pathology-coverage/data.json
-import { loopStates, planeFromPose } from '../../../src/core';
+import { heartState, loopStates, planeFromPose } from '../../../src/core';
 import { buildHeartModel, createHeartModel } from '../../../src/anatomy';
-import { NAMED_CONDITIONS, PERICARDIAL_CASE_MM, PLEURAL_CASE_MM, atDescendingAorta, pericardialDepth, pleuralBesideHeart, type Span } from '../../../src/pathology';
+import { CRITERIA, NAMED_CONDITIONS, PERICARDIAL_CASE_MM, PLEURAL_CASE_MM, atDescendingAorta, measureVentricles, pericardialDepth, pleuralBesideHeart, type Finding, type Span, type VentricleSigns } from '../../../src/pathology';
 import { MOTION_BUDGET } from '../../../src/slice';
 import { sliceParts, type Slice } from '../../../src/slice/geometry';
 import { viewPreset, type ViewId } from '../../../src/views';
@@ -31,7 +31,8 @@ const signs = (view: ViewId): Sign[] => {
 
 const rows = [];
 const aorta = [];
-for (const c of NAMED_CONDITIONS) {
+const isFluid = (c: (typeof NAMED_CONDITIONS)[number]): boolean => c.id === 'normal' || c.findings.some((f) => f.endsWith('-fluid'));
+for (const c of NAMED_CONDITIONS.filter(isFluid)) {
   const states = loopStates(c.conditions, { phases: MOTION_BUDGET.phases, beatsPerBreath: 1 });
   for (const view of FLUID_VIEWS) {
     const preset = viewPreset(view, rest);
@@ -48,4 +49,23 @@ for (const c of NAMED_CONDITIONS) {
     }
   }
 }
-console.log(JSON.stringify({ phases: MOTION_BUDGET.phases, rows, aorta }, null, 1));
+
+// the ventricles and the IVC: each sign in every heart, with the criterion a case must reach
+const hearts = NAMED_CONDITIONS.filter((c) => c.id === 'normal' || !isFluid(c)).map((c) => ({
+  c,
+  m: measureVentricles((view, cardiac, breathing) => sliceParts(model.parts(heartState({ cardiac, breathing, conditions: c.conditions })), planeFromPose(viewPreset(view, rest).pose)), MOTION_BUDGET.phases),
+}));
+const sign = (name: string, view: string, unit: 'mm' | '%' | '', key: keyof VentricleSigns, finding: Finding, criterion: number, above: boolean) => ({
+  name, view, unit, criterion: unit === '%' ? 100 * criterion : criterion, above,
+  rows: hearts.map(({ c, m }) => ({ condition: c.name, value: Math.round((unit === '%' ? 100 : 1) * m[key] * 100) / 100, has: c.findings.includes(finding) })),
+});
+const ventricles = [
+  sign('LV diameter at end-diastole', 'PLAX', 'mm', 'lvDiameter', 'lv-dilated', CRITERIA.lvDilated.yes, true),
+  sign('LV ejection fraction', 'A4C', '%', 'ejectionFraction', 'lv-impaired', CRITERIA.lvEjection.yes, false),
+  sign('MAPSE', 'A4C', 'mm', 'mapse', 'lv-impaired', CRITERIA.mapse.yes, false),
+  sign('RV area over LV area', 'A4C', '', 'rvToLv', 'rv-dilated', CRITERIA.rvToLv.yes, true),
+  sign('TAPSE', 'A4C', 'mm', 'tapse', 'rv-impaired', CRITERIA.tapse.yes, false),
+  sign('IVC diameter at end-expiration', 'SC IVC', 'mm', 'ivcDiameter', 'low-preload', CRITERIA.ivcSmall.yes, false),
+  sign('Gap between the papillary muscles at end-systole', 'PSAX', 'mm', 'papillaryGap', 'low-preload', CRITERIA.papillaryGap.yes, false),
+];
+console.log(JSON.stringify({ phases: MOTION_BUDGET.phases, rows, aorta, ventricles }, null, 1));
