@@ -1363,7 +1363,10 @@
             "requirement": "The existing app outside the case quiz behaves as before (this round's focus); the 200 mm depth is for cases only (docs/echoview-v2.md section 3, P4 'Views').",
             "note": "Remember the sector in use when a case starts and pass it back in `close()`. Passing DEFAULT_SECTOR on every `follow` would instead break the ?debug&condition= preview, which sets its own depth in src/app/main.ts. Add a browser check that the depth of both views after Exit equals the depth before the case; the present end-to-end test only checks that panels come and go.",
             "plain": "After anyone plays a case and leaves it, every ultrasound image in the rest of the app, including the old quiz, stays zoomed out and about a fifth smaller until the page is reloaded. It happens every time, and nothing tells the user why.",
-            "status": "new"
+            "status": "new",
+            "answer": "fixed",
+            "answered_round": 3,
+            "reply": "The sector in use when a case starts is remembered and given back on exit; browser test checks both views' depth before, during and after, for the default and for another depth."
           }
         ],
         "state": "open",
