@@ -57,8 +57,10 @@ export function createBeat({ echo, scene, source }: { echo: EchoView; scene: Pic
   let played = 0; // ms into the loop at the last pause
   let meshes: Promise<void> = Promise.resolve();
   let meshLoopMs = 0;
+  let wanted = 0; // the frame last asked for
 
   const show = (frame: number): void => {
+    wanted = frame;
     echo.showFrame(frame);
     scene.playback?.show(frame);
   };
@@ -93,6 +95,8 @@ export function createBeat({ echo, scene, source }: { echo: EchoView; scene: Pic
               if ('meshes' in r) {
                 scene.playback?.set(i, r.meshes, like);
                 there.add(i);
+                // the clock may have been paused on it before it was there
+                if (i === wanted && !playing) scene.playback?.show(i);
               } else console.error(`EchoView: no 3D meshes for phase ${i}: ${r.error}`);
             }
             next();
