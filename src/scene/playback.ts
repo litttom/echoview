@@ -10,8 +10,8 @@ import type { SceneContent } from './content';
  * and each buffer goes to the GPU once.
  */
 export interface ScenePlayback {
-  /** Keep the meshes of loop frame `i`. */
-  set(i: number, frame: MeshFrame): void;
+  /** Keep the meshes of loop frame `i`; with `like`, parts it leaves out are as in that frame, which must be there. */
+  set(i: number, frame: MeshFrame, like?: number): void;
   /** Show frame `i`; `false` (and the view stays as it is) while it is not there yet. */
   show(i: number): boolean;
   /** The frame on show, or `null` for the rest heart. */
@@ -56,8 +56,9 @@ export function createScenePlayback(content: Pick<SceneContent, 'parts' | 'addPa
   };
 
   return {
-    set(i, frame) {
-      const moved = new Map<string, Shape>();
+    set(i, frame, like) {
+      const base = like === undefined ? undefined : frames.get(like);
+      const moved = new Map<string, Shape>(base?.moved);
       let bytes = 0;
       for (const m of frame.moved) {
         const part = content.parts.get(m.id);
@@ -66,7 +67,7 @@ export function createScenePlayback(content: Pick<SceneContent, 'parts' | 'addPa
         moved.set(m.id, shape(m.positions, m.normals));
         bytes += m.positions.byteLength + m.normals.byteLength;
       }
-      const own = new Map<string, Shape>();
+      const own = new Map<string, Shape>(base?.added);
       for (const p of frame.added) {
         const there = added.has(p.id);
         const { geometry } = content.addPart(p);

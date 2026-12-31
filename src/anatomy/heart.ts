@@ -12,7 +12,7 @@
  * is left across an open orifice.
  */
 import { add, cross, dot, normalize, scale, sub, type Part, type PartMesh, type TissueKind, type Vec3 } from '../core';
-import { mergeParts, smoothstep } from './mesh';
+import { finishMesh, mergeParts, smoothstep, toPartMesh } from './mesh';
 import { at, axisFrame, centreline, crescent, ellipsoid, hollowStar, lineFrame, revolve, ringSolid, sheet, shellSector, tube, type AxisFrame, type Centreline } from './primitives';
 
 // ---------------------------------------------------------------------------
@@ -92,16 +92,21 @@ const BASE_CENTRE: Plane2 = [
 ];
 const lvRound = (t: number) => smoothstep(LV_T_BASE, LV_ROUND_FROM, t);
 export const lvCentre = (t: number): Plane2 => [BASE_CENTRE[0] * (1 - lvRound(t)), BASE_CENTRE[1] * (1 - lvRound(t))];
+// the last direction is remembered: a moving vertex asks for the same one several times (`motion.ts`)
+let ovalAt = NaN;
+let oval = 0;
 const baseOval = (th: number) => {
+  if (th === ovalAt) return oval;
   const c = Math.abs(Math.cos(th - AORTIC_ANGLE)) / BASE_HALF[0];
   const s = Math.abs(Math.sin(th - AORTIC_ANGLE)) / BASE_HALF[1];
-  return Math.pow(Math.pow(c, 2.5) + Math.pow(s, 2.5), -1 / 2.5);
+  ovalAt = th;
+  return (oval = Math.pow(c * c * Math.sqrt(c) + s * s * Math.sqrt(s), -1 / 2.5));
 };
 const endoRound = prolate(LV_R_ENDO, 16, LV_LENGTH_ENDO);
 const epiRound = prolate(LV_R_EPI, 16, LV_LENGTH_EPI);
 /** LV endocardium and epicardium: radius at axial t in direction θ, about `lvCentre(t)`. */
-export const lvEndo = (t: number, th: number) => mix(baseOval(th), endoRound(t), lvRound(t));
-export const lvEpi = (t: number, th: number) => mix(baseOval(th) + 5.5, epiRound(t), lvRound(t));
+export const lvEndo = (t: number, th: number) => (t >= LV_ROUND_FROM ? endoRound(t) : mix(baseOval(th), endoRound(t), lvRound(t)));
+export const lvEpi = (t: number, th: number) => (t >= LV_ROUND_FROM ? epiRound(t) : mix(baseOval(th) + 5.5, epiRound(t), lvRound(t)));
 /** The LV wall's outer surface: the epicardium, rounded in towards the atrial walls at the base. */
 const LV_T_WALL = LV_T_BASE - 2.5;
 const lvWallOuter = (t: number, th: number) => lvEpi(t, th) - 4 * Math.pow(Math.max(0, (4 - t) / (4 - LV_T_WALL)), 2);
@@ -168,12 +173,19 @@ const rvBase = (t: number) => {
 /** Ring positions for the RV: close together at the rounded base. */
 const RV_RINGS = [RV_T0, RV_T0 + 0.4, RV_T0 + 1.5, RV_T0 + 3.5, ...steps(RV_T0 + 6, RV_T1, 20)];
 /** Depth of the crescent: the tricuspid orifice at the base, full at the inflow, thinning to the RV apex. */
-const rvDepth = (t: number) => (t < RV_FULL ? mix(30, 31, rvBase(t)) : 0.4 + 30.6 * Math.pow(1 - Math.pow(rvAlong(t), 1.5), 0.9));
+export const rvDepth = (t: number) => (t < RV_FULL ? mix(30, 31, rvBase(t)) : 0.4 + 30.6 * Math.pow(1 - Math.pow(rvAlong(t), 1.5), 0.9));
 /** Directions the crescent spans at t: round the tricuspid orifice at the base, ±80° round the septum, narrowing to the apex. */
-const rvRange = (t: number, extra = 0): Plane2 => {
+export const rvRange = (t: number, extra = 0): Plane2 => {
   const mid = mix(TV_ANGLE, RV_CENTRE_ANGLE, rvBase(t));
   const half = mix(mix(0.68, 1.4, rvBase(t)), 0.35, Math.pow(rvAlong(t), 2)) + extra;
   return [mid - half, mid + half];
+};
+
+/** How far the RV's free wall lies outside the septum at t in direction θ, mm: the cavity `crescent` builds. 0 beside the crescent. */
+export const rvFree = (t: number, th: number): number => {
+  const [a, b] = rvRange(t);
+  const x = Math.abs((2 * th - a - b) / (b - a));
+  return x >= 1 ? 0 : rvDepth(t) * Math.pow(Math.cos((Math.PI / 2) * x), 0.7);
 };
 
 /** Pulmonary valve: anterior, left and superior of the aortic valve. */
@@ -260,6 +272,9 @@ export const RA_CENTRE: Vec3 = cardiac(RA.bodyT, ...RA.body);
 export const AORTA_CENTRELINE: readonly Vec3[] = AORTA_CTRL;
 /** IVC centreline control points, from the right atrium down through the liver. */
 export const IVC_CENTRELINE: readonly Vec3[] = [add(RA_CENTRE, [5, 6, -12]), add(RA_CENTRE, [1, 14, -34]), [-35, 114, -34], [-38, 128, -110]];
+/** Its outer radius and wall, mm. */
+export const IVC_RADIUS = 11;
+export const IVC_WALL_MM = 1.5;
 
 // ---------------------------------------------------------------------------
 
@@ -309,43 +324,6 @@ function vessel(
   };
 }
 
-/**
- * An open AV-valve leaflet: hinged on the arc `fromDeg`..`toDeg` of the
- * orifice `outline` at axial `hingeT`, reaching `length` mm into the
- * ventricle and leaning in to `tip` of the orifice's width at its free edge.
- * It is drawn in wherever it would leave the region `within`.
- */
-function openLeaflet(orifice: Plane2, outline: (th: number) => number, hingeT: number, fromDeg: number, toDeg: number, length: number, tip: number, within: (t: number, p: Plane2) => boolean = () => true): PartMesh {
-  return sheet(
-    (a, b) => {
-      const th = ((fromDeg + (toDeg - fromDeg) * a) * Math.PI) / 180;
-      const t = hingeT + length * b;
-      let r = (outline(th) - 1.3) * (1 - (1 - tip) * Math.pow(b, 0.85));
-      while (r > 0 && !within(t, offset(orifice, th, r))) r -= 0.1;
-      return cardiac(t, orifice[0] + r * Math.cos(th), orifice[1] + r * Math.sin(th));
-    },
-    10,
-    6,
-    2,
-  );
-}
-
-/** Closed semilunar valve (aortic, pulmonary): a shallow dome across the root, bulging towards the ventricle. */
-function closedSemilunar(line: Centreline, p: number, radius: number): PartMesh {
-  const { c, t, n, b } = lineFrame(line, p);
-  return sheet(
-    (a, r) => {
-      const th = 2 * Math.PI * a;
-      const rr = Math.max(0.4, radius * r);
-      const sag = 3 * (1 - r * r); // the closed cusps sag towards the ventricle
-      return add(add(c, scale(t, -sag)), add(scale(n, rr * Math.cos(th)), scale(b, rr * Math.sin(th))));
-    },
-    24,
-    5,
-    1.9,
-  );
-}
-
 const C = {
   chest: '#c9b8a6',
   sternum: '#ece4d2',
@@ -365,31 +343,161 @@ const C = {
   papillary: '#7a2427',
 };
 
+/**
+ * How a point of a leaflet swings on its hinge: `open` and `closed` are its
+ * offsets from the hinge as (inward, along the flow), and `k` how open it is.
+ * It turns about the hinge, so the leaflet keeps its length on the way.
+ */
+function swing(open: Plane2, closed: Plane2, k: number): Plane2 {
+  if (k >= 1) return open;
+  if (k <= 0) return closed;
+  const angle = mix(polar(...closed), polar(...open), k);
+  const length = mix(Math.hypot(...closed), Math.hypot(...open), k);
+  return [length * Math.cos(angle), length * Math.sin(angle)];
+}
+
+/** Makes the finished mesh of what was lofted. */
+type Finish = typeof finishMesh;
+
+interface AvLeaflet {
+  readonly orifice: Plane2;
+  readonly outline: (th: number) => number;
+  readonly hingeT: number;
+  /** The arc of the orifice it hinges on, degrees. */
+  readonly arc: Plane2;
+  /** How far it reaches into the ventricle when open, mm, and its free edge then, as a share of the orifice's width. */
+  readonly length: number;
+  readonly tip: number;
+  /** Where its free edge meets the others when closed, for a hinge point (s, w). */
+  readonly meets: (hinge: Plane2) => Plane2;
+  /** Drawn in wherever it would leave this region. */
+  readonly within?: (t: number, p: Plane2) => boolean;
+}
+
+/** Depth below the ring at which closed AV leaflets meet, mm, and how much wider their arcs get, degrees (no gap at the commissures). */
+const TENT_MM = 6;
+const COMMISSURE_DEG = 5;
+
+/** An AV-valve leaflet, from closed (`k` = 0, meeting the others across the orifice) to open (1, hanging into the ventricle). */
+function avLeaflet(l: AvLeaflet, k: number, finish: Finish): PartMesh {
+  const [from, to] = [l.arc[0] - COMMISSURE_DEG * (1 - k), l.arc[1] + COMMISSURE_DEG * (1 - k)];
+  const outlines = new Map<number, number>(); // the same few directions over and over
+  const outline = (th: number): number => {
+    let r = outlines.get(th);
+    if (r === undefined) outlines.set(th, (r = l.outline(th)));
+    return r;
+  };
+  return sheet(
+    (a, b) => {
+      const th = ((from + (to - from) * a) * Math.PI) / 180;
+      const hinge = outline(th) - 1.3 - 0.6 * Math.min(1, 6 * (1 - k)); // clear of the wall as it turns
+      const h = offset(l.orifice, th, hinge);
+      const m = l.meets(h);
+      const across = Math.hypot(m[0] - h[0], m[1] - h[1]);
+      const [inward, down] = swing([hinge * (1 - l.tip) * Math.pow(b, 0.85), l.length * b], [across * b, TENT_MM * Math.pow(b, 1.5)], k);
+      const t = l.hingeT + 0.8 * (1 - k) + down; // lying flat, its thickness stays below the ring
+      // open it leans to the orifice's centre, closed to where the leaflets meet
+      const lean = (r: number): Plane2 => {
+        const c = offset(l.orifice, th, hinge - r);
+        return across < 1e-6 ? c : [mix(h[0] + ((m[0] - h[0]) * r) / across, c[0], k), mix(h[1] + ((m[1] - h[1]) * r) / across, c[1], k)];
+      };
+      let r = inward;
+      if (l.within) while (r < hinge && !l.within(t, lean(r))) r += 0.1;
+      return cardiac(t, ...lean(r));
+    },
+    10,
+    6,
+    2,
+    finish,
+  );
+}
+
+/** A semilunar valve, from closed (`k` = 0, a shallow dome bulging towards the ventricle) to open (1, folded up along the root). */
+function semilunar(line: Centreline, p: number, radius: number, k: number, finish: Finish): PartMesh {
+  const { c, t, n, b } = lineFrame(line, p);
+  return sheet(
+    (a, r) => {
+      const th = 2 * Math.PI * a;
+      const rr = Math.max(0.4, radius * r);
+      const back = radius - rr; // from the hinge
+      const [inward, along] = swing([0.2 * back, 0.9 * back], [back, -3 * (1 - r * r)], k);
+      return add(add(c, scale(t, along)), add(scale(n, (radius - inward) * Math.cos(th)), scale(b, (radius - inward) * Math.sin(th))));
+    },
+    24,
+    5,
+    1.9,
+    finish,
+  );
+}
+
+const DEG = 180 / Math.PI;
+const AORTIC_DEG = AORTIC_ANGLE * DEG;
+const ACROSS_DEG = ACROSS * DEG;
+/** The mitral leaflets meet on a line across the orifice, behind its middle: the anterior leaflet closes most of it. */
+const mitralMeets = (side: number) => (h: Plane2): Plane2 => {
+  const along = AORTIC_ANGLE + Math.PI / 2;
+  const x = (h[0] - MV_SW[0]) * Math.cos(along) + (h[1] - MV_SW[1]) * Math.sin(along);
+  return offset(offset(MV_SW, AORTIC_ANGLE, -4 + side), along, 0.75 * x);
+};
+const MITRAL = { orifice: MV_SW, outline: mitralOrifice, hingeT: 0.6 };
+/** The tricuspid leaflets meet at the middle, each stopping just short of it. */
+const TRICUSPID = {
+  orifice: TV_SW,
+  outline: tricuspidOrifice,
+  hingeT: TV_T,
+  meets: (h: Plane2): Plane2 => offset(TV_SW, polar(h[0] - TV_SW[0], h[1] - TV_SW[1]), 0.9),
+  within: offSeptum,
+};
+
+const aortaVessel = () => vessel('aorta', 'Aorta', AORTA_CTRL, AORTA_RADII, 2.2, [C.aorta, C.bloodL], 20, 90);
+const paDir = normalize([12, 26, 24]);
+const PA_BIF = add(PULMONARY_VALVE, scale(paDir, 40));
+const pulmonaryTrunk = () => vessel('pa', 'Pulmonary artery', [add(PULMONARY_VALVE, scale(paDir, -5.5)), PULMONARY_VALVE, add(PULMONARY_VALVE, scale(paDir, 20)), PA_BIF], [12.5, 12.5, 13, 13], 1.8, [C.pa, C.bloodR], 18, 30);
+
+/** The mesh of each valve part by how open it is, 0..1: the same vertices, swung on their hinges. */
+const VALVES = {
+  'mitral-anterior-leaflet': (k: number, finish: Finish) => avLeaflet({ ...MITRAL, arc: [AORTIC_DEG - 95, AORTIC_DEG + 50], length: 22, tip: 0.5, meets: mitralMeets(0.8) }, k, finish),
+  'mitral-posterior-leaflet': (k: number, finish: Finish) => avLeaflet({ ...MITRAL, arc: [AORTIC_DEG + 58, AORTIC_DEG + 257], length: 14, tip: 0.62, meets: mitralMeets(-0.8) }, k, finish),
+  // three leaflets in one part: septal (against the septum), anterior (free wall and front), posterior (inferior)
+  'tricuspid-valve': (k: number, finish: Finish) =>
+    mergeParts(
+      avLeaflet({ ...TRICUSPID, arc: [ACROSS_DEG + 130, ACROSS_DEG + 230], length: 14, tip: 0.6 }, k, finish),
+      avLeaflet({ ...TRICUSPID, arc: [ACROSS_DEG - 25, ACROSS_DEG + 120], length: 18, tip: 0.55 }, k, finish),
+      avLeaflet({ ...TRICUSPID, arc: [ACROSS_DEG + 240, ACROSS_DEG + 325], length: 14, tip: 0.6 }, k, finish),
+    ),
+  'aortic-valve': (k: number, finish: Finish) => {
+    const { line, radius } = aortaVessel();
+    const p = 1 / (AORTA_CTRL.length - 1);
+    return semilunar(line, p, radius(p) - 2.2 - 1.3, k, finish);
+  },
+  'pulmonary-valve': (k: number, finish: Finish) => {
+    const { line, radius } = pulmonaryTrunk();
+    return semilunar(line, 1 / 3, radius(1 / 3) - 1.8 - 1.3, k, finish);
+  },
+} as const;
+export type ValveId = keyof typeof VALVES;
+export const VALVE_IDS = Object.freeze(Object.keys(VALVES)) as readonly ValveId[];
+/** A valve part in rest-tissue coordinates, `opening` 0 = closed, 1 = wide open. The rest heart has the AV valves open and the semilunar ones closed. */
+export const valveMesh = (id: ValveId, opening: number): PartMesh => VALVES[id](opening, finishMesh);
+/** Only its vertices, the same as `valveMesh` has: facing its triangles outward takes longer than swinging it. */
+export const valvePositions = (id: ValveId, opening: number): PartMesh['positions'] => VALVES[id](opening, toPartMesh).positions;
+
 function specs(): Spec[] {
-  const aorta = vessel('aorta', 'Aorta', AORTA_CTRL, AORTA_RADII, 2.2, [C.aorta, C.bloodL], 20, 90);
+  const aorta = aortaVessel();
 
   // RV outflow tract: from the anterior-superior RV body up to the pulmonary valve
   const rvotStart = at(LV_FRAME, 11, (LV_R_EPI + 12.5) * Math.cos(0.52), (LV_R_EPI + 12.5) * Math.sin(0.52));
   const rvot = vessel('rvot', 'Right ventricular outflow tract', [at(LV_FRAME, 13, 44 * Math.cos(0.05), 44 * Math.sin(0.05)), rvotStart, add(add(rvotStart, scale(sub(PULMONARY_VALVE, rvotStart), 0.55)), [0, -3, 0]), add(PULMONARY_VALVE, [0, 1, -2])], [13, 13, 13, 12.5], 3.5, [C.myoR, C.bloodR], 18, 20);
-  const paDir = normalize([12, 26, 24]);
-  const PA_BIF = add(PULMONARY_VALVE, scale(paDir, 40));
-  const pa = vessel('pa', 'Pulmonary artery', [add(PULMONARY_VALVE, scale(paDir, -5.5)), PULMONARY_VALVE, add(PULMONARY_VALVE, scale(paDir, 20)), PA_BIF], [12.5, 12.5, 13, 13], 1.8, [C.pa, C.bloodR], 18, 30);
+  const pa = pulmonaryTrunk();
   const rpa = vessel('rpa', 'Right pulmonary artery', [add(PA_BIF, [3, -2, -2]), add(PA_BIF, [-15, 14, -6]), add(PA_BIF, [-42, 24, -10]), add(PA_BIF, [-62, 26, -14])], [9.5, 9.5, 9, 8.5], 1.5, [C.pa, C.bloodR], 14, 26);
   const lpa = vessel('lpa', 'Left pulmonary artery', [add(PA_BIF, [-3, -2, -1]), add(PA_BIF, [14, 12, 2]), add(PA_BIF, [32, 26, -2]), add(PA_BIF, [44, 34, -8])], [9.5, 9.5, 9, 8.5], 1.5, [C.pa, C.bloodR], 14, 22);
 
   const raCentre = RA_CENTRE;
   const svc = vessel('svc', 'Superior vena cava', [add(raCentre, [-4, 4, 14]), add(raCentre, [-6, 2, 40]), [-42, 80, 150], [-40, 84, 185]], [10, 10, 10, 10], 1.5, [C.vein, C.bloodR], 16, 24);
-  const ivc = vessel('ivc', 'Inferior vena cava', [...IVC_CENTRELINE], [11, 11, 11, 11], 1.5, [C.vein, C.bloodR], 16, 24);
+  const ivc = vessel('ivc', 'Inferior vena cava', [...IVC_CENTRELINE], IVC_CENTRELINE.map(() => IVC_RADIUS), IVC_WALL_MM, [C.vein, C.bloodR], 16, 24);
 
   const vessels = [aorta, rvot, pa, rpa, lpa, svc, ivc];
-  const aoValveP = 1 / (AORTA_CTRL.length - 1);
-  const paValveP = 1 / 3;
-
   const chestFrame = axisFrame([0, 115, 5], [0, 0, 1], [1, 0, 0]);
-
-  const deg = 180 / Math.PI;
-  const aortic = AORTIC_ANGLE * deg;
-  const across = ACROSS * deg;
 
   const parts: Spec[] = [
     {
@@ -484,7 +592,7 @@ function specs(): Spec[] {
       colour: C.valve,
       kind: 'tissue',
       inside: 'lv-cavity',
-      mesh: () => openLeaflet(MV_SW, mitralOrifice, 0.6, aortic - 95, aortic + 50, 22, 0.5),
+      mesh: () => valveMesh('mitral-anterior-leaflet', 1),
     },
     {
       id: 'mitral-posterior-leaflet',
@@ -492,7 +600,7 @@ function specs(): Spec[] {
       colour: C.valve,
       kind: 'tissue',
       inside: 'lv-cavity',
-      mesh: () => openLeaflet(MV_SW, mitralOrifice, 0.6, aortic + 58, aortic + 257, 14, 0.62),
+      mesh: () => valveMesh('mitral-posterior-leaflet', 1),
     },
     {
       id: 'tricuspid-valve',
@@ -501,27 +609,26 @@ function specs(): Spec[] {
       kind: 'tissue',
       inside: 'rv-cavity',
       // three leaflets in one part: septal (against the septum), anterior (free wall and front), posterior (inferior)
-      mesh: () =>
-        mergeParts(
-          openLeaflet(TV_SW, tricuspidOrifice, TV_T, across + 130, across + 230, 14, 0.6, offSeptum),
-          openLeaflet(TV_SW, tricuspidOrifice, TV_T, across - 25, across + 120, 18, 0.55, offSeptum),
-          openLeaflet(TV_SW, tricuspidOrifice, TV_T, across + 240, across + 325, 14, 0.6, offSeptum),
-        ),
+      mesh: () => valveMesh('tricuspid-valve', 1),
     },
-    { id: 'aortic-valve', label: 'Aortic valve', colour: C.valve, kind: 'tissue', inside: 'aorta-lumen', mesh: () => closedSemilunar(aorta.line, aoValveP, aorta.radius(aoValveP) - 2.2 - 1.3) },
-    { id: 'pulmonary-valve', label: 'Pulmonary valve', colour: C.valve, kind: 'tissue', inside: 'pa-lumen', mesh: () => closedSemilunar(pa.line, paValveP, pa.radius(paValveP) - 1.8 - 1.3) },
+    { id: 'aortic-valve', label: 'Aortic valve', colour: C.valve, kind: 'tissue', inside: 'aorta-lumen', mesh: () => valveMesh('aortic-valve', 0) },
+    { id: 'pulmonary-valve', label: 'Pulmonary valve', colour: C.valve, kind: 'tissue', inside: 'pa-lumen', mesh: () => valveMesh('pulmonary-valve', 0) },
     ...papillary(),
   ];
   return parts;
 }
 
+/** Middle of the LV papillary muscles along the axis, and their radius, mm. */
+export const PAPILLARY_T = 47;
+export const PAPILLARY_R = 5.5;
+
 /** Two LV papillary muscles at mid-ventricle: anterolateral and posteromedial. */
 function papillary(): Spec[] {
-  const t = 47;
+  const t = PAPILLARY_T;
   const mk = (id: string, label: string, angle: number): Spec => {
     const r = endoRound(t) - 6.5;
     const c = at(LV_FRAME, t, r * Math.cos(angle), r * Math.sin(angle));
-    return { id, label, colour: C.papillary, kind: 'tissue', inside: 'lv-cavity', mesh: () => ellipsoid(axisFrame(c, LV_AXIS, SEPTAL), [13, 5.5, 5.5], 10, 14) };
+    return { id, label, colour: C.papillary, kind: 'tissue', inside: 'lv-cavity', mesh: () => ellipsoid(axisFrame(c, LV_AXIS, SEPTAL), [13, PAPILLARY_R, PAPILLARY_R], 10, 14) };
   };
   return [
     // lateral is −s; anterior-superior side is +w
@@ -532,19 +639,24 @@ function papillary(): Spec[] {
 
 /** A thin sac hugging the four chambers: star-shaped envelope + 3 mm, 2 mm thick. */
 function pericardium(centre: Vec3, chambers: readonly Spec[]): PartMesh {
-  const verts: Vec3[] = [];
+  // each vertex as its direction from the centre and its distance: tens of thousands of comparisons follow
+  const verts: number[] = [];
   for (const c of chambers) {
     const p = c.mesh().positions;
-    for (let i = 0; i < p.length; i += 3) verts.push(sub([p[i]!, p[i + 1]!, p[i + 2]!], centre));
+    for (let i = 0; i < p.length; i += 3) {
+      const v = sub([p[i]!, p[i + 1]!, p[i + 2]!], centre);
+      const len = Math.hypot(...v);
+      verts.push(v[0], v[1], v[2], len);
+    }
   }
+  const around = Float64Array.from(verts);
   const f = axisFrame(centre, LV_AXIS, SEPTAL);
   const cosCone = Math.cos((22 * Math.PI) / 180);
   const support = (d: Vec3): number => {
     let best = 20;
-    for (const v of verts) {
-      const len = Math.hypot(v[0], v[1], v[2]);
-      const c = dot(v, d) / len;
-      if (c > cosCone && len * c > best) best = len * c;
+    for (let i = 0; i < around.length; i += 4) {
+      const along = around[i]! * d[0] + around[i + 1]! * d[1] + around[i + 2]! * d[2];
+      if (along > best && along > cosCone * around[i + 3]!) best = along;
     }
     return best;
   };

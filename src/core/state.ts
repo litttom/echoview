@@ -44,7 +44,7 @@ export const NORMAL_CONDITIONS: Conditions = freeze({
   lv: { size: 1, inward: 1, lengthwise: 1 },
   rv: { size: 1, inward: 1, lengthwise: 1 },
   septum: { diastole: 0, systole: 0 },
-  // a normal IVC narrows on breathing in as well; the share is a design value for R2 to settle
+  // a normal IVC narrows in quiet breathing as well, clearly but by less than the half or more of a sniff (docs/fusic-reference.md)
   ivc: { size: 1, collapse: 0.35 },
   pericardialFluid: { posteriorMm: 0, anteriorMm: 0 },
   pleuralFluid: { leftMm: 0, rightMm: 0 },

@@ -1,10 +1,10 @@
 /**
- * What the moving heart may cost (plan step K1; reasons in
+ * What the moving heart may cost (plan steps K1 and R2; reasons in
  * docs/echoview-v2.md, "Motion budget"). Times are at phone speed: 4x CPU
  * throttle, 390x844. `tests/scene/motion.spec.ts` measures against them.
  */
 export const MOTION_BUDGET = Object.freeze({
-  /** Phases of one beat: 24 a second at 60 beats a minute. */
+  /** Phases of one beat: 24 a second at 60 beats a minute. The loop holds four beats, one breath. */
   phases: 24,
   /** Main-thread time of one frame, echo image and 3D scene together, ms. */
   frameMs: 33,

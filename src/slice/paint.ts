@@ -1,5 +1,5 @@
 import type { ScreenPoint } from '../core';
-import type { EchoItem, EchoLayout, ScreenPolygon } from './image';
+import type { EchoItem, EchoLayout, EchoName, ScreenPolygon } from './image';
 import { sectorPath } from './image';
 import { fillColour, SPECKLE_MIN, type Shade } from './shading';
 
@@ -93,7 +93,7 @@ function ringTo(path: Path2D, ring: readonly ScreenPoint[]): void {
   path.closePath();
 }
 
-/** One path per region: every polygon's outer ring and holes (filled even-odd). */
+/** One path per region: every polygon's outer ring and holes (wound the other way, so filled by winding). */
 export function regionPath(polygons: readonly ScreenPolygon[]): Path2D {
   const path = new Path2D();
   for (const p of polygons) {
@@ -117,6 +117,7 @@ export function prepareItems(items: readonly EchoItem[]): PreparedItem[] {
  * Paint one frame into `g` (its transform already maps CSS px to device px).
  * Returns the number of labels drawn; their part ids are appended to `drawn`.
  * `under`: the ultrasound look lies under this canvas, so the regions are left clear.
+ * `names`: what to name in a loop, instead of just `items`.
  */
 export function paintEcho(
   g: CanvasRenderingContext2D,
@@ -125,6 +126,7 @@ export function paintEcho(
   o: PaintOptions,
   drawn: string[] = [],
   under = false,
+  names?: readonly EchoName[],
 ): number {
   const { width: w, height: h } = layout.viewport;
   g.clearRect(0, 0, w, h);
@@ -140,7 +142,7 @@ export function paintEcho(
   if (!under) {
     for (const { item, path } of items) {
       g.fillStyle = fillColour(item.shade, item.colour, o.colour);
-      g.fill(path, 'evenodd');
+      g.fill(path, 'nonzero');
     }
     g.globalCompositeOperation = 'multiply';
     g.fillStyle = g.createPattern(speckleTile(), 'repeat') ?? '#bfbfbf';
@@ -151,7 +153,7 @@ export function paintEcho(
   if (hi) {
     g.globalAlpha = HIGHLIGHT_ALPHA;
     g.fillStyle = o.highlightColour ?? hi.item.colour;
-    g.fill(hi.path, 'evenodd');
+    g.fill(hi.path, 'nonzero');
     g.globalAlpha = 1;
     g.strokeStyle = '#fff';
     g.lineWidth = 2;
@@ -172,8 +174,8 @@ export function paintEcho(
   g.arc(layout.apex.x + 18, layout.apex.y + 6, 3, 0, 2 * Math.PI);
   g.fill();
 
-  if (o.labels) return paintLabels(g, layout, items, drawn, hi?.item.partId);
-  return hi && o.highlightLabel !== false ? paintLabels(g, layout, [hi], drawn, hi.item.partId) : 0;
+  if (o.labels) return paintLabels(g, layout, names ?? items.map((p) => p.item), drawn, hi?.item.partId);
+  return hi && o.highlightLabel !== false ? paintLabels(g, layout, [hi.item], drawn, hi.item.partId) : 0;
 }
 
 /** A plain notice in place of the image, for a pose that could not be sliced; one line per text, shrunk to fit the inset. */
@@ -195,10 +197,11 @@ const LABEL_PRIORITY: Readonly<Record<Shade, number>> = { blood: 0, bright: 1, t
 /**
  * The order labels are tried in, shared by the echo image and the 3D scene
  * (M1) so both name the same structures: the highlighted part first, then
+ * those that stay on the image all through the beat, and among them
  * chambers and vessels, valves, walls, lung; only regions whose anchor lies
  * in the sector.
  */
-export function labelOrder<T extends { readonly partId: string; readonly shade: Shade; readonly inSector: boolean }>(
+export function labelOrder<T extends { readonly partId: string; readonly shade: Shade; readonly inSector: boolean; readonly passing?: boolean }>(
   items: readonly T[],
   first?: string | null,
 ): T[] {
@@ -208,6 +211,7 @@ export function labelOrder<T extends { readonly partId: string; readonly shade: 
     .sort(
       (a, b) =>
         Number(b.item.partId === first) - Number(a.item.partId === first) ||
+        Number(a.item.passing ?? false) - Number(b.item.passing ?? false) ||
         LABEL_PRIORITY[a.item.shade] - LABEL_PRIORITY[b.item.shade] ||
         a.i - b.i,
     )
@@ -222,10 +226,11 @@ export function labelOrder<T extends { readonly partId: string; readonly shade: 
 function paintLabels(
   g: CanvasRenderingContext2D,
   layout: EchoLayout,
-  items: readonly PreparedItem[],
+  items: readonly (EchoItem & Partial<EchoName>)[],
   drawn: string[],
   first?: string,
 ): number {
+  const before = drawn.length;
   const { width: w, height: h } = layout.viewport;
   g.font = '600 11px system-ui, -apple-system, sans-serif';
   g.textAlign = 'center';
@@ -235,17 +240,17 @@ function paintLabels(
   g.strokeStyle = 'rgba(0,0,0,0.85)';
   g.fillStyle = '#fff';
   const placed: { x0: number; y0: number; x1: number; y1: number }[] = [];
-  const order = labelOrder(items.map((p) => p.item), first).map((item) => ({ item }));
-  for (const { item } of order) {
+  for (const item of labelOrder(items, first)) {
     const half = g.measureText(item.label).width / 2 + 2;
     const x = Math.min(w - half, Math.max(half, item.anchor.x));
     const box = { x0: x - half, y0: item.anchor.y - 8, x1: x + half, y1: item.anchor.y + 8 };
     if (box.y0 < 0 || box.y1 > h) continue;
     if (placed.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1)) continue;
     placed.push(box);
+    if (item.absent) continue;
     drawn.push(item.partId);
     g.strokeText(item.label, x, item.anchor.y);
     g.fillText(item.label, x, item.anchor.y);
   }
-  return placed.length;
+  return drawn.length - before;
 }

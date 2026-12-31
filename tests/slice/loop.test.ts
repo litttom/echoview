@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { END_SYSTOLE, NORMAL_CONDITIONS, REST_STATE, heartState, loopStates, planeFromPose, type HeartState, type Part } from '../../src/core';
 import { buildHeartModel, createHeartModel } from '../../src/anatomy';
 import { viewPreset } from '../../src/views';
-import { sliceParts, pointInPolygon } from '../../src/slice/geometry';
+import { pickRegion, sliceParts, pointInPolygon } from '../../src/slice/geometry';
+import { labelPlaces } from '../../src/slice/labels';
 import { answerer, type MeshReply, type SliceFailure, type WorkerRequest } from '../../src/slice/reply';
 import { createHeartSource } from '../../src/slice/source';
 import { createSlicer, type LoopSlice } from '../../src/slice/slicer';
@@ -73,7 +74,12 @@ describe('loop at a settled pose', () => {
   });
 
   it('drops the rest of a loop when the probe moves on', async () => {
-    const { slicer, slices } = setup();
+    // phases that take a phone's time: without a worker several quick ones are answered before the page gets its turn
+    const { slicer, slices } = setup((s) => {
+      const until = performance.now() + 8;
+      while (performance.now() < until);
+      return model.parts(s);
+    });
     slicer.request(plax, { states, at: 0 });
     await soon(slicer.settled());
     const next = slicer.request(a4c, { states, at: 2 });
@@ -105,6 +111,66 @@ describe('loop at a settled pose', () => {
     slicer.request(a4c, { states, at: 0 });
     expect(await soon(slicer.settled())).not.toBe('stalled');
     expect(slices.at(-1)!.slice.plane).toEqual(a4c);
+  });
+});
+
+describe('a loop of several beats', () => {
+  const beats = loopStates(NORMAL_CONDITIONS, { phases: 3, beatsPerBreath: 4 });
+  // the IVC, which breathing moves, is cut here
+  const ivcView = planeFromPose(viewPreset('subcostal-ivc', rest).pose);
+
+  it('gives every phase the same slice as cutting its meshes whole', async () => {
+    const { slicer, slices, failures } = setup();
+    slicer.request(ivcView, { states: beats, at: 7, soon: [10, 1] });
+    expect(await soon(slicer.looped())).not.toBe('stalled');
+    expect(failures).toEqual([]);
+    expect(slices.slice(0, 3).map((s) => s.frame)).toEqual([7, 10, 1]);
+    expect(slices.map((s) => s.frame).sort((a, b) => a - b)).toEqual(beats.map((_, i) => i));
+    for (const { frame, slice } of slices) {
+      const whole = sliceParts(model.parts(beats[frame]!), ivcView);
+      const shape = (s: typeof whole) => s.regions.map((r) => [r.partId, r.polygons]);
+      expect(shape(slice), `frame ${frame}`).toEqual(shape(whole));
+    }
+  });
+
+  it('sends only what breathing moves for the later beats, and shares the rest', async () => {
+    const r = answerer(model.parts)({ seq: 1, plane: ivcView, state: beats[7]!, like: beats[1]! });
+    if (!('slice' in r)) throw new Error(r.error);
+    expect(r.slice.regions.map((x) => x.partId).sort()).toEqual(['ivc-lumen', 'ivc-wall']);
+    expect(r.order).toEqual(sliceParts(model.parts(beats[7]!), ivcView).regions.map((x) => x.partId));
+    const { slicer, slices } = setup();
+    slicer.request(ivcView, { states: beats, at: 0 });
+    await soon(slicer.looped());
+    const region = (frame: number, id: string) => slices.find((s) => s.frame === frame)!.slice.regions.find((x) => x.partId === id);
+    expect(region(7, 'ra-cavity')).toBe(region(1, 'ra-cavity'));
+    expect(region(7, 'ivc-lumen')).not.toEqual(region(1, 'ivc-lumen'));
+  });
+
+  it('still gets its later beats when the first one failed', async () => {
+    const { slicer, slices, failures } = setup((s) => {
+      if (s === beats[1]) throw new Error('broke');
+      return model.parts(s);
+    });
+    slicer.request(ivcView, { states: beats, at: 0 });
+    expect(await soon(slicer.looped())).not.toBe('stalled');
+    expect(failures.map((f) => f.frame)).toEqual([1]);
+    expect(slices.find((s) => s.frame === 4)!.slice.regions.map((r) => r.partId)).toEqual(sliceParts(model.parts(beats[4]!), ivcView).regions.map((r) => r.partId));
+  });
+});
+
+describe('label places', () => {
+  it.each(['plax', 'a4c', 'psax-pm', 'subcostal-ivc'] as const)('%s: one place per structure, on it at end-diastole and, where it can be, at end-systole', (id) => {
+    const plane = planeFromPose(viewPreset(id, rest).pose);
+    const [d, s] = [REST_STATE, heartState({ cardiac: END_SYSTOLE })].map((x) => sliceParts(model.parts(x), plane));
+    const places = labelPlaces(d!, s!);
+    const on = (slice: typeof d, part: string) => pickRegion(slice!, places.get(part)!)?.partId === part;
+    let both = 0;
+    for (const { partId } of d!.regions) {
+      expect(places.has(partId), partId).toBe(true);
+      if (on(d, partId) && on(s, partId)) both++;
+    }
+    for (const part of ['lv-cavity', 'rv-cavity', 'la-cavity', 'ra-cavity']) if (places.has(part) && s!.regions.some((r) => r.partId === part)) expect(on(d, part) && on(s, part), part).toBe(true);
+    expect(both / d!.regions.length).toBeGreaterThan(0.6);
   });
 });
 
@@ -162,7 +228,9 @@ describe('one builder for both views', () => {
     expect(await soon(slicer.settled())).not.toBe('stalled');
     expect(slices).toHaveLength(1);
     expect(made).toBe(1);
-    expect(seen).toHaveLength(2);
+    // first the rest heart, so the worker does not build it again, then the two requests
+    expect(seen).toHaveLength(3);
+    expect(Object.keys(seen[0]!)).toEqual(['rest']);
     expect(source.inWorker).toBe(false);
   });
 });

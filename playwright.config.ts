@@ -10,7 +10,8 @@ export default defineConfig({
   // one worker: the throttled benchmark (tests/scene/bench.spec.ts) must not share the CPU
   workers: 1,
   reporter: 'list',
-  use: { baseURL: 'http://localhost:4173/' },
+  // the heart lies still unless a test plays it (tests/app/beat.spec.ts opens the page as users do)
+  use: { baseURL: 'http://localhost:4173/', contextOptions: { reducedMotion: 'reduce' } },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     command: 'npm run build && npm run preview',

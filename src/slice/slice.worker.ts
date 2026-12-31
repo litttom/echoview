@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 import { createHeartModel } from '../anatomy';
-import { answerer, type WorkerRequest } from './reply';
+import { answerer, type Answer, type WorkerRequest, type WorkerStart } from './reply';
 
 /**
  * The one builder of moving meshes (v2 §4 decision 2), off the main thread:
@@ -8,8 +8,9 @@ import { answerer, type WorkerRequest } from './reply';
  * scene the meshes of each phase. Full slices take ~12 ms per pose on a
  * laptop, ~50 ms on a phone; the later phases of a loop a fraction of that.
  */
-const answer = answerer(createHeartModel().parts);
+let answer: Answer | undefined;
 
-self.onmessage = (e: MessageEvent<WorkerRequest>) => {
-  (self as unknown as DedicatedWorkerGlobalScope).postMessage(answer(e.data));
+self.onmessage = (e: MessageEvent<WorkerRequest | WorkerStart>) => {
+  if ('rest' in e.data) answer = answerer(createHeartModel(e.data.rest).parts);
+  else (self as unknown as DedicatedWorkerGlobalScope).postMessage(answer!(e.data));
 };

@@ -131,6 +131,71 @@
     "poseMs": 0.29999999998835847,
     "settledFrames": 24
    }
+  },
+  {
+   "step": "R2",
+   "source": "CI run 52873139837",
+   "date": "2026-12-31",
+   "playback": {
+    "echoInMain": {
+     "echoMs": {
+      "median": 0.1000000000349246,
+      "p90": 0.8999999999650754
+     },
+     "sceneMs": {
+      "median": 1.3999999999650754,
+      "p90": 3.400000000023283
+     },
+     "lookMs": {
+      "median": 2.7999999999883585,
+      "p90": 4.2000000000116415
+     },
+     "frameMs": {
+      "median": 4.399999999965075,
+      "p90": 7.399999999965075
+     },
+     "drawCalls": 31,
+     "triangles": 31620
+    },
+    "sceneInMain": {
+     "echoMs": {
+      "median": 0,
+      "p90": 1.2999999999883585
+     },
+     "sceneMs": {
+      "median": 2.2000000000116415,
+      "p90": 6
+     },
+     "lookMs": {
+      "median": 2.8999999999650754,
+      "p90": 3.900000000023283
+     },
+     "frameMs": {
+      "median": 5.000000000058208,
+      "p90": 9.200000000011642
+     },
+     "drawCalls": 31,
+     "triangles": 31620
+    }
+   },
+   "loop": {
+    "throttle": 4,
+    "phases": 24,
+    "firstLoopMs": 1286.000000000291,
+    "firstMeshesMs": 2369.2000000000116,
+    "nextPoseLoopMs": 380.20000000006985,
+    "bytes": {
+     "echo": 5510760,
+     "scene": 12466896,
+     "builder": 15988828
+    },
+    "jsHeap": 10439068
+   },
+   "moving": {
+    "phasesSeen": 17,
+    "poseMs": 0.40000000002328306,
+    "settledFrames": 96
+   }
   }
  ]
 }

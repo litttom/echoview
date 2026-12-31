@@ -375,7 +375,7 @@ phase and the painting method. From the architect review of this plan:
    (user, 2026-12-30). The anatomy fixes first planned here as R1 are now
    step F2 of v1, so the moving heart starts from the corrected model.
 
-### Motion budget (K1)
+### Motion budget (K1, R2)
 
 Measured by `tests/scene/motion.spec.ts` at 390x844 and phone speed (4x CPU
 throttle); the numbers live in `src/slice/budget.ts`. Chromium throttles the
@@ -383,7 +383,9 @@ page but not its workers, so build times are taken with the worker removed: the
 same builder then runs on the throttled page. The loop figures there are the
 builder's own work; `tests/scene/motion-worker.spec.ts` holds the time by the
 clock for a new pose, with the worker and while the heart plays, to the same
-1 s.
+1 s, and for the first loop to the same 3 s. The loop is one breath of four beats
+(96 pictures); the later beats hold only what breathing moves, so they cost
+little time and memory.
 
 | What | Budget | Why |
 |---|---|---|
