@@ -1,4 +1,4 @@
-import type { Conditions } from '../core';
+import { DEFAULT_SECTOR, type Conditions, type SectorSettings } from '../core';
 import { viewAction, type Content, type Slot } from './gestures';
 import { bindPointer } from './pointer';
 import { mountScene, type SceneView } from '../scene';
@@ -167,9 +167,12 @@ export function mountShell(root: HTMLElement, options: ShellOptions = {}): Shell
   const scene3d = mountScene(controls.pose(), rest);
   insetHint.hidden = scene3d.content === null; // without WebGL there is no probe to move
   void echoView.settled().then(() => drawingNote.remove());
+  /** How deep and wide the images are; a pose without a sector keeps it. */
+  let sectorNow = DEFAULT_SECTOR;
   const scene: SceneView = {
     ...scene3d,
     setPose(pose, sector) {
+      sectorNow = sector ?? sectorNow;
       scene3d.setPose(pose, sector);
       echoView.setPose(pose, sector);
     },
@@ -347,6 +350,7 @@ export function mountShell(root: HTMLElement, options: ShellOptions = {}): Shell
 
   // P4 case quiz: the hidden heart is on the echo image only
   let posed = (): void => {};
+  let sectorBefore: SectorSettings | null = null; // the app's own, while a case is on
   const cases = createCasePanel({
     setPhase(phase) {
       root.dataset['case'] = '';
@@ -354,6 +358,7 @@ export function mountShell(root: HTMLElement, options: ShellOptions = {}): Shell
       display.setQuiz(phase);
     },
     show(condition) {
+      sectorBefore ??= sectorNow;
       root.removeAttribute('data-held');
       display.setHighlight(null);
       display.setMain('echo');
@@ -384,6 +389,8 @@ export function mountShell(root: HTMLElement, options: ShellOptions = {}): Shell
       root.removeAttribute('data-held');
       display.setQuiz('off');
       echoView.setOptions(echoOptions(display.state()));
+      scene.setPose(controls.pose(), sectorBefore ?? undefined);
+      sectorBefore = null;
       follow(controls.pose());
     },
   });

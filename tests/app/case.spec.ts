@@ -17,13 +17,14 @@ interface Echo {
   renderNow(): void;
   showFrame(i: number): void;
   loop(): { frames: number; buildMs: number };
+  planeAt(x: number, y: number): { sector: { depthMm: number } } | undefined;
   state(): { labels: number; highlight: string | null; frame: number | null; failed: boolean };
 }
 interface Hook {
   mainContent(): string;
-  controls: { state(): { rotationDeg: number; tiltDeg: number } };
+  controls: { pose(): unknown; state(): { rotationDeg: number; tiltDeg: number } };
   echo: Echo;
-  scene: { content: { parts: ReadonlyMap<string, unknown> } | null; playback: { count(): number } | null; shownLabels(): string[] };
+  scene: { setPose(pose: unknown, sector: unknown): void; content: { parts: ReadonlyMap<string, unknown>; sector(): { depthMm: number; angleDeg: number } } | null; playback: { count(): number } | null; shownLabels(): string[] };
   cases: { begin(o: { seed?: number; condition?: string }): void; state(): { step: string; found: string[]; missing: string[]; checked: boolean; result: { right: number } | null } };
   caseStage: { ready(): Promise<void>; normal(): Echo | null; bytes(): number };
 }
@@ -201,6 +202,36 @@ test('the probe is moved by touch in the 3D view during a case, and the images s
   expect(heights.length).toBeGreaterThan(0);
   expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
   expect(errors).toEqual([]);
+});
+
+test('a case leaves the depth of the images as it found it', async ({ page }) => {
+  await open(page);
+  const depths = () =>
+    page.evaluate(async () => {
+      const { echo, scene } = (window as unknown as W).__echoview;
+      await echo.settled();
+      echo.renderNow();
+      return [echo.planeAt(195, 150)?.sector.depthMm, scene.content!.sector().depthMm];
+    });
+  const oneCase = async (): Promise<void> => {
+    await page.locator('#case-open').tap();
+    await page.locator('#case-start').tap();
+    await expect.poll(depths).toEqual([200, 200]);
+    await begin(page, 'normal'); // another one straight after
+    await expect.poll(depths).toEqual([200, 200]);
+    await page.locator('#case-exit').tap();
+  };
+  expect(await depths()).toEqual([160, 160]);
+  await oneCase();
+  await expect.poll(depths).toEqual([160, 160]);
+  await page.locator('[data-preset="a4c"]').tap();
+  await expect.poll(depths).toEqual([160, 160]);
+  await page.evaluate(() => {
+    const { scene, controls } = (window as unknown as W).__echoview;
+    scene.setPose(controls.pose(), { angleDeg: 90, depthMm: 180 });
+  });
+  await oneCase();
+  await expect.poll(depths).toEqual([180, 180]);
 });
 
 test('without the views, "unable to assess" is fair, a guess does not count, and the standard view explains it', async ({ page }) => {
