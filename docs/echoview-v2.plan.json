@@ -573,7 +573,15 @@
           "2234 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: CHANGELOG.md, docs/anatomy.md, docs/echoview-v2.md, playwright.config.ts, src/core/state.ts",
           "removes more test lines than it adds in: tests/scene/motion.spec.ts"
-        ]
+        ],
+        "audit": {
+          "on": "2026-12-31 02:05",
+          "ok": false,
+          "gaps": [
+            "round 2: reviewer ab6a5da1: cannot tell where `> $TMPDIR/check.log` wrote; cannot tell where `> $TMPDIR/check.log` wrote",
+            "round 4: reviewer a285840e: cannot tell where `> $TMPDIR/check.log` wrote; cannot tell where `> $TMPDIR/check.log` wrote"
+          ]
+        }
       },
       "outcome": "The whole normal heart beats in the echo image and in 3D, with play and pause; live on the site",
       "outcome_detail": "Merged to main as 43c6055 and checked on the live site. Measured from the model: EF 58 %, MAPSE 14 mm, TAPSE 22 mm, IVC 19 mm narrowing by 35 % on breathing in; valves open and close at the right times, and the joins hold through the beat. The heart starts paused for reduced motion and is still during quizzes. The loop is one breath of four beats (96 frames). CI, at simulated phone speed: first loop 1.8 to 2.8 s of 3 depending on the runner, about 5 ms a frame of 33, 34 MB of 48. With pericardial fluid the first loop took up to 2.8 s, so new conditions have little room. No real phone was measured. lv.size and septum.* are still refused."
