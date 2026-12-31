@@ -58,11 +58,9 @@ cardiac clock, a slower breathing clock, and condition parameters as data.
   eject; in between all four are shut for a moment. A closed mitral or
   tricuspid leaflet keeps 2 mm clear of the wall at its hinge. The papillary
   muscles keep their bulk.
-- **Conditions:** `lv.inward`, `lv.lengthwise`, `rv.size`, `rv.inward`,
-  `rv.lengthwise`, `ivc.size`, `ivc.collapse` and the depths of pericardial and
-  pleural fluid (see "Fluid") work as data. Any other parameter away from
-  normal is refused with an error (`MODELLED_CONDITIONS`), so a normal heart
-  never stands in for a pathology. A TAPSE of 12 mm or less
+- **Conditions:** every parameter works as data (`MODELLED_CONDITIONS`; one
+  added later is refused with an error until it is modelled, so a normal heart
+  never stands in for a pathology). See "Ventricles" and "Fluid". A TAPSE of 12 mm or less
   takes `rv.lengthwise` below about 0.3.
 - **Parts of some states only** are declared in `STATE_PARTS`
   (`src/anatomy/model.ts`): the effusions. A state part with the id of an
@@ -78,6 +76,29 @@ cardiac clock, a slower breathing clock, and condition parameters as data.
   motion, and lies still at end-diastole during a quiz.
 - **To see it:** open the app with `?debug&condition=<id>` for a named condition
   (`src/pathology`).
+
+## Ventricles
+
+Settings of the same motion (v2 step P3), measured on the slices by
+`src/pathology/ventricles.ts` and tested against the criteria of
+[fusic-reference.md](fusic-reference.md), section 4.
+
+- **`lv.size`** scales the LV's diameter at rest. The muscle keeps its volume,
+  so a wide LV has a thinner wall (about 6 mm at 1.45). A large LV grows more
+  to the back and the left than towards the breastbone and the RV; its length
+  stays.
+- **`rv.size`** scales the RV's depth. A large RV grows to the right and
+  downwards; it cannot grow forwards, where the breastbone is.
+- **`septum.diastole` and `septum.systole`** flatten the septum, 0 to 1, and it
+  goes from one to the other with the contraction: diastole only for volume
+  overload, both for pressure overload. The septum keeps its thickness, and the
+  RV takes the room.
+- **Papillary muscles** keep their bulk until they meet in an LV that empties
+  (low preload); there they give way to each other.
+- **The heart paints over the left lung**, which it reaches further into when
+  the LV is dilated. The lung's own mesh does not move.
+- **The RV:LV ratio is for A4C.** Subcostal 4C cuts even the normal heart at a
+  slant (ratio 0.9), so no RV condition of size lists it.
 
 ## Fluid
 

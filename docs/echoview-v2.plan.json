@@ -1222,9 +1222,182 @@
       "views": ["pathology-coverage"],
       "sessions": ["local_e4734d31-5474-4f54-9e1e-64a7fc9baf32"],
       "notes": [
-        "From P2: add conditions in src/pathology/conditions.ts. Pericardial depths under 15 mm, and pleural depths in general, do not read as set; fix that before adding small or graded cases."
+        "From P2: add conditions in src/pathology/conditions.ts. Pericardial depths under 15 mm, and pleural depths in general, do not read as set; fix that before adding small or graded cases.",
+        "Audit INCOMPLETE for a tool reason, accepted by the coordinator: the round 2 reviewer wrote only a command's output to the temp folder, outside every repository."
       ],
-      "status": "active"
+      "status": "done",
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-31 02:41",
+            "head": "669b715c1c14",
+            "verdict": "not ready",
+            "summary": "Each condition meets its own finding and no other over the 24-phase beat, the normal heart meets none, and lint, typecheck and all 852 unit tests pass; the criteria tests are unchanged since the failing-tests commit. But in the dilated LV the mitral leaflets are stretched with the cavity: in A4C, a view the condition lists, the anterior leaflet is about twice its normal bulk, half as long again and bent across the orifice, so the open valve looks stenosed. The joins test had its limit lowered for every condition and does not sample the phase where this is worst. Browser budget tests were not …",
+            "open_important": 1,
+            "report": "/private/tmp/claude-501/s/185200687638/scratchpad/review/P3/r1.json",
+            "report_sha": "37ac3a0276cc8c77",
+            "agent": "a2e10b60e2de995d3",
+            "in_session": "21af1b5c-086d-4bc1-a7f1-472828b13e17",
+            "head_time": "2026-12-31T02:34:48+01:00",
+            "branch": "claude/elastic-chaplygin-91d7ae",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/magical-burnell-d6bd6c"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-31 03:00",
+            "head": "671995c3ed0d",
+            "verdict": "ready",
+            "summary": "The mitral valve of the dilated left ventricle now opens at least as wide as the normal one in A4C, PLAX, A2C and A3C, with leaflets of normal length and thickness and no leaflet leaving its cavity at 48 phases of the beat; the four earlier nits are fixed too. Every condition meets its own criterion and no other when measured over 24 phases. Lint, typecheck, 854 unit tests and the 12 browser tests of the conditions (motion, triangle and draw-call budgets) pass, and the published figures match a fresh run of the collector.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/185200687638/scratchpad/review/P3/r2.json",
+            "report_sha": "fc3e862c724a0c0e",
+            "agent": "a980d74a356f35a27",
+            "in_session": "21af1b5c-086d-4bc1-a7f1-472828b13e17",
+            "head_time": "2026-12-31T02:54:42+01:00",
+            "branch": "claude/elastic-chaplygin-91d7ae",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/magical-burnell-d6bd6c",
+            "tree": "unchanged"
+          },
+          {
+            "n": 3,
+            "on": "2026-12-31 03:04",
+            "head": "671995c3ed0d",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "The size of the change and the two documents outside the step's area are justified: docs/anatomy.md records the new motion parameters, docs/fusic-reference.md replaces its developer targets with the values now measured and leaves FUSIC's own criteria (sections 1-3) untouched, and the figures I measured again agree with both. Every condition meets its own criterion and no other, and the pictures of A4C, PLAX and PSAX look right for each. Lint, typecheck, 854 unit tests and the 12 browser tests of the conditions pass, the published data matches a fresh run, and the branch merges cleanly with ma…",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/185200687638/scratchpad/review/P3/r3.json",
+            "report_sha": "633488a245743b7c",
+            "agent": "a87b86c01f0995014",
+            "in_session": "21af1b5c-086d-4bc1-a7f1-472828b13e17",
+            "head_time": "2026-12-31T02:54:42+01:00",
+            "branch": "claude/elastic-chaplygin-91d7ae",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/magical-burnell-d6bd6c",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "P3-1",
+            "severity": "Important",
+            "path": "src/anatomy/beating-parts.ts",
+            "line": 84,
+            "defect": "Open mitral and tricuspid leaflets were stretched with an enlarged ventricle.",
+            "failure": "In the dilated left ventricle the anterior mitral leaflet reached across the orifice in A4C, which reads as a narrowed valve.",
+            "requirement": "A wrong or misleading shape is a teaching mistake; the joins hold in every state.",
+            "note": "unstretched() keeps an open leaflet's own length and thickness from its hinge. The joins test samples phase 0.6 with a 7.5 mm passage, and the leaflet size test passes. In the A4C slice at end-diastole the leaflets hang down with a wide orifice between them. No source file has changed since round 2.",
+            "plain": "Fixed: the valve in the enlarged heart no longer looks narrowed, so a learner will not mistake it for a different disease.",
+            "status": "fixed",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "Open AV leaflets keep their own length and thickness from the hinge on in a larger ventricle (unstretched() in beating-parts.ts); joins test samples 0.6 too and asks 7.5 mm of every heart but low preload (red before: 5 mm); a new test compares leaflet length and thickness with normal."
+          },
+          {
+            "id": "P3-2",
+            "severity": "Nit",
+            "path": "src/pathology/ventricles.ts",
+            "line": 132,
+            "defect": "ringTravel took the outermost leaflet point as the hinge.",
+            "failure": "TAPSE and MAPSE were read off a bulging leaflet instead of the ring.",
+            "requirement": "Tests measure each criterion on the slices.",
+            "note": "It uses the corner furthest out and towards the atrium; a test holds it within 1.5 mm of the hinge tissue in every P3 condition.",
+            "status": "fixed",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "ringTravel takes the corner furthest out and towards the atrium; new test compares it with the motion of the hinge tissue in every condition (red before: 3.2 mm off)."
+          },
+          {
+            "id": "P3-3",
+            "severity": "Nit",
+            "path": "tests/pathology/ventricles-chest.test.ts",
+            "line": 65,
+            "defect": "The test did not look at which part is on top inside the pericardium.",
+            "failure": "Lung or chest wall showing inside the sac would have passed.",
+            "requirement": "Nothing cuts through chest, lungs or fluid layers.",
+            "note": "It checks the top part and allows lung, liver and bone only within 10 mm of the sac's outline.",
+            "status": "fixed",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "The test now checks what is on top: lung, liver and bone show only in the gap along the sac, which the normal heart has too, at most 10 mm deep."
+          },
+          {
+            "id": "P3-4",
+            "severity": "Nit",
+            "path": "src/pathology/ventricles.ts",
+            "line": 24,
+            "defect": "The 'no' limits for TAPSE and MAPSE were FUSIC's own thresholds.",
+            "failure": "A heart without the finding could sit just above the threshold and pass as well clear.",
+            "requirement": "Criteria sit clear of the thresholds on both sides.",
+            "note": "Limits are 18 and 12.5 mm against thresholds of 17 and 12. The remaining margin to our own limit is P3-6.",
+            "status": "fixed",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "Limits raised to MAPSE 12.5 and TAPSE 18; lv-impaired set so that it clears them."
+          },
+          {
+            "id": "P3-5",
+            "severity": "Nit",
+            "path": "docs/fusic-reference.md",
+            "line": 197,
+            "defect": "The low-preload RV:LV ratio was given without its view.",
+            "failure": "Whoever adds the condition to the quiz would not know that subcostal 4C reads differently.",
+            "requirement": "Reference states what was measured.",
+            "note": "Measured again: 0.50 in A4C and 1.16 in SC4C (normal 0.90), as written.",
+            "status": "fixed",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "Reference names the view and gives the SC4C figure."
+          },
+          {
+            "id": "P3-6",
+            "severity": "Nit",
+            "path": "src/pathology/conditions.ts",
+            "line": 99,
+            "defect": "lv-impaired is tuned to clear the raised TAPSE limit by a hair: rv.lengthwise 1.01 gives 18.01 mm against a limit of 18.",
+            "failure": "Any small change to the shared motion or mesh turns the 'well clear' test red without a real fault. The learner is not affected: the value is 1 mm above FUSIC's threshold.",
+            "requirement": "Hearts without a finding are well clear of it.",
+            "note": "Raised in round 2 and missing from this round's ledger, so it has no answer yet. A slightly higher rv.lengthwise (about 1.05) should give real room.",
+            "status": "open"
+          },
+          {
+            "id": "P3-7",
+            "severity": "Nit",
+            "path": "docs/anatomy.md",
+            "line": 96,
+            "defect": "The new 'Ventricles' section says how the papillary muscles behave in a changed ventricle but not that open mitral and tricuspid leaflets keep their own length and thickness in a larger one.",
+            "failure": "Someone changing the valves later finds this rule only in a code comment, although it was the one Important fault of this step.",
+            "requirement": "docs/anatomy.md describes how the model behaves.",
+            "note": "One sentence beside the papillary muscles would do.",
+            "status": "new"
+          }
+        ],
+        "state": "passed",
+        "head": "671995c3ed0d",
+        "risk": [
+          {"rule": "diff_size", "text": "1404 lines changed, over the 800 a change may bring in unseen"},
+          {"rule": "outside_area", "text": "changes files outside the step's area: docs/anatomy.md, docs/fusic-reference.md"}
+        ],
+        "risk_reviewed": [
+          "1404 lines changed, over the 800 a change may bring in unseen",
+          "changes files outside the step's area: docs/anatomy.md, docs/fusic-reference.md"
+        ],
+        "audit": {
+          "on": "2026-12-31 03:07",
+          "ok": false,
+          "gaps": [
+            "round 2: reviewer a980d74a: cannot tell where `> $TMPDIR/out.txt` wrote; cannot tell where `> $TMPDIR/out.txt` wrote"
+          ]
+        }
+      },
+      "outcome": "Seven new conditions: dilated and impaired LV, three dilated RVs, impaired RV, low preload; each measured on its slices",
+      "outcome_detail": "Merged to main (branch p3-ventricles, reviewed at 671995c). In src/pathology/conditions.ts with P2's data shape unchanged; still hidden from users. src/pathology/ventricles.ts measures the signs over the beat (measureVentricles, ventricleFindings, CRITERIA); the motion now also models LV size and a flat septum with its own timing. Normal values re-measured in the reference, section 4. Budgets on a throttled phone: 31 to 32 draw calls, under 35k triangles, first loop under 2 s. Three review rounds: round 1 found one Important fault (the dilated LV stretched the mitral valve, so it looked stenosed in A4C), fixed; round 2 and the risk round passed. Open Nits: the impaired LV clears the TAPSE limit by a hair (18.01 against 18 mm), and docs/anatomy.md does not say that leaflets keep their size in a larger ventricle. Compare RV and LV in A4C only: the subcostal view cuts the model at a slant (normal reads 0.9, low preload 1.16)."
     },
     "P4": {
       "title": "Case quiz: find the views, name the finding",
@@ -1238,7 +1411,9 @@
       "notes": [
         "Until F1 is done the quiz says on screen that its content has not been checked by an accredited trainer yet.",
         "From H1: the probe is out of reach during any quiz. Change probeInReach in src/app/display.ts and the quiz CSS that hides the controls and inset. Read the pose from controls.pose().",
-        "From P2: 200 mm depth in PLAX for every case; hide fluid labels, captions and tap names while asking; fix the caption and 3D highlight disagreeing when fluid appears or goes (P2-7)."
+        "From P2: 200 mm depth in PLAX for every case; hide fluid labels, captions and tap names while asking; fix the caption and 3D highlight disagreeing when fluid appears or goes (P2-7).",
+        "From P3 (e208ebb): seven more conditions are on main, data shape unchanged. measureVentricles and CRITERIA in src/pathology/ventricles.ts can supply numbers for explanations. Compare RV with LV only in A4C; the subcostal view cuts at a slant.",
+        "Decisions answered on the page 2026-12-31; forwarded to local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392."
       ],
       "sessions": ["local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392"],
       "status": "active",
@@ -1298,6 +1473,43 @@
             "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
             "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/awesome-borg-fb965d",
             "tree": "unchanged"
+          },
+          {
+            "n": 4,
+            "on": "2026-12-31 02:52",
+            "head": "24d00cc45694",
+            "verdict": "ready",
+            "summary": "The last open defect is gone: leaving a case puts the image depth back in both views, for the default and for another depth, and the existing quiz then runs at 160 mm again. Leaving 16 cases (four hearts, each left while looking, from the 3D view, while answering and from the explanation) gave the same app state as before: parts, labels, sector, controls and highlight. Lint, typecheck, 732 unit tests, all 11 case browser tests and all 56 other app browser tests pass; the bench reports 44.9 MB against 48 MB and a p90 frame of 3.7 ms under 4x throttle.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/786207427370/scratchpad/review/P4/r4.json",
+            "report_sha": "0c471d6ca31feab1",
+            "agent": "a32fea54ddedf6b5b",
+            "in_session": "d3374ade-f92f-47ab-810c-7983b06dd7e5",
+            "head_time": "2026-12-31T02:44:59+01:00",
+            "branch": "p4-case-quiz",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/awesome-borg-fb965d",
+            "tree": "unchanged"
+          },
+          {
+            "n": 5,
+            "on": "2026-12-31 02:55",
+            "head": "24d00cc45694",
+            "verdict": "not ready",
+            "kind": "risk",
+            "summary": "The probe's starting angle, shown in the rotation readout, gives the hidden diagnosis away: the case and the landing are drawn from the same random numbers. The browser tests cannot see it because they force the condition with one fixed seed. All earlier findings stay fixed; lint, typecheck, 732 unit tests and the 11 case browser tests pass, and the rest of the change is intended and needed by the step.",
+            "open_important": 1,
+            "report": "/private/tmp/claude-501/s/786207427370/scratchpad/review/P4/r5.json",
+            "report_sha": "c0f86939b11afa1e",
+            "agent": "adc524744421f95e0",
+            "in_session": "d3374ade-f92f-47ab-810c-7983b06dd7e5",
+            "head_time": "2026-12-31T02:44:59+01:00",
+            "branch": "p4-case-quiz",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/awesome-borg-fb965d",
+            "tree": "unchanged"
           }
         ],
         "findings": [
@@ -1305,12 +1517,12 @@
             "id": "P4-1",
             "severity": "Important",
             "path": "src/app/shell.ts",
-            "line": 357,
+            "line": 362,
             "defect": "`data-held` stayed set after a held explanation, which hid the play/pause button in the next case.",
-            "failure": "No longer occurs: `show` removes `data-held` before the new heart is played.",
-            "requirement": "Every case can be played end to end by touch.",
-            "note": "Code checked; the browser test for it passes again this round.",
-            "plain": "The play button no longer disappears in the case after one with a frozen explanation.",
+            "failure": "No longer occurs: `show` and `close` both remove `data-held`.",
+            "requirement": "Every case can be played end to end.",
+            "note": "Code read; the browser test for the next case after a held explanation passes.",
+            "plain": "Fixed: the play button is there again in the next case.",
             "status": "fixed",
             "answer": "fixed",
             "answered_round": 1,
@@ -1322,10 +1534,10 @@
             "path": "src/quiz/cases.ts",
             "line": 71,
             "defect": "A correct 'yes' to a fluid question was marked unsupported when the fluid was in plain sight but could not be measured.",
-            "failure": "No longer occurs: `showing` also counts the unshadowed area in sight, 15 cm2 as clear and 5 cm2 as enough for yes.",
+            "failure": "No longer occurs: `showing` also counts the unshadowed area in sight.",
             "requirement": "Answers come only from the state and the reference's criteria.",
-            "note": "Code read again; the off-preset unit tests pass. The 525-pose sweep of the last round was not repeated.",
-            "plain": "A correct answer about fluid that is plainly visible is now counted as right.",
+            "note": "Code read; the unit tests at off-preset poses pass.",
+            "plain": "Fixed: a right answer about fluid that can be seen now counts.",
             "status": "fixed",
             "answer": "fixed",
             "answered_round": 1,
@@ -1339,7 +1551,7 @@
             "defect": "A random landing could already pass as the first view.",
             "failure": "No longer occurs: landings are 45 to 55 degrees of rotation and 8 to 14 of tilt off.",
             "requirement": "The user finds the views with the probe.",
-            "note": "The unit test 'no view is found before the probe is moved' passes.",
+            "note": "The unit test 'no view is found before the probe is moved' passes. How the landing is drawn is the subject of P4-6.",
             "status": "fixed"
           },
           {
@@ -1348,38 +1560,90 @@
             "path": "src/app/case-stage.ts",
             "line": 183,
             "defect": "`bytes()` left out the builder's mesh cache and its notes on the rest heart.",
-            "failure": "No longer occurs: both are counted at their most, and the cache cap is 20 MB. The bench now reports 44.9 MB against 48 MB.",
-            "requirement": "48 MB budget for builder, echo image and 3D scene.",
-            "note": "Bench rerun this round. The lower cap is safe for the existing app: one beat takes about 7 MB, and the existing loop benches still pass.",
+            "failure": "No longer occurs: both are counted at their most.",
+            "requirement": "48 MB memory budget.",
+            "note": "Bench rerun: 44,860,680 bytes, median frame 2.8 ms and p90 3.8 ms under 4x throttle.",
             "status": "fixed"
           },
           {
             "id": "P4-5",
             "severity": "Important",
             "path": "src/app/shell.ts",
-            "line": 387,
-            "defect": "Leaving a case does not put the image depth back. `close()` calls `follow(controls.pose())`, which passes `undefined` as the sector once no case is running. In both views (`src/slice/view.ts:353`, `src/scene/content.ts:318`) `setPose` without a sector keeps the last one used, not the default, so `CASE_SECTOR` (200 mm) stays.",
-            "failure": "Reproduced on port 4391 at 390x844. PLAX before a case: sector 160 mm in the echo image and the 3D fan. Tap Cases, Start, Exit, then PLAX: 200 mm in both. It stays 200 mm for A4C afterwards and in the existing quiz. Everything in the image is drawn at 80% of its former size, the 3D fan is 40 mm longer, and the scan look uses its new deep-image rules. In the existing quiz, structures to tap are sm…",
-            "requirement": "The existing app outside the case quiz behaves as before (this round's focus); the 200 mm depth is for cases only (docs/echoview-v2.md section 3, P4 'Views').",
-            "note": "Remember the sector in use when a case starts and pass it back in `close()`. Passing DEFAULT_SECTOR on every `follow` would instead break the ?debug&condition= preview, which sets its own depth in src/app/main.ts. Add a browser check that the depth of both views after Exit equals the depth before the case; the present end-to-end test only checks that panels come and go.",
-            "plain": "After anyone plays a case and leaves it, every ultrasound image in the rest of the app, including the old quiz, stays zoomed out and about a fifth smaller until the page is reloaded. It happens every time, and nothing tells the user why.",
+            "line": 392,
+            "defect": "Leaving a case did not put the image depth back.",
+            "failure": "No longer occurs: the sector in use is remembered at the first `show` and given back in `close`.",
+            "requirement": "No state left behind by a case.",
+            "note": "Code read; the browser test for both views' depth (160 and 180 mm) passes.",
+            "plain": "Fixed: after leaving a case the images have their earlier depth again.",
+            "status": "fixed",
+            "answer": "fixed",
+            "answered_round": 3,
+            "reply": "The sector in use when a case starts is remembered and given back on exit; browser test checks both views' depth before, during and after, for the default and for another depth."
+          },
+          {
+            "id": "P4-6",
+            "severity": "Important",
+            "path": "src/app/shell.ts",
+            "line": 370,
+            "defect": "`begin` passes one seed to both `drawCase(seed)` (src/app/case.ts:328) and, through `placeProbe(seed)`, `landings(seed)`. Both start a fresh `seededRandom(seed)`, so they consume the same first two numbers. The first decides normal (< 0.4) and the direction of the rotation offset (< 0.5); the second picks the condition and the size of that offset (45-55 degrees).",
+            "failure": "Start a random case and read the rotation readout before touching anything. Simulated over 20,000 random seeds with the real functions: an offset of +45 to +55 degrees was never a normal heart (about 10,000 cases); +45..47 was always the moderate pericardial effusion, +48..49 always the large one, +51..52 always left pleural, +53..55 always right pleural (+50 is large pericardial or left pleural)…",
+            "requirement": "Done when: nothing on screen gives the answer away; docs/echoview-v2.md P4, 'Not given away'.",
+            "note": "Draw the landing from numbers independent of the case (its own random seed, or a properly separated stream), and add a unit test over many seeds, using the path `begin` uses, that the landing's direction and size do not depend on the drawn condition. The current tests miss it: every browser comparison calls `begin({ seed: 7, condition })`, which fixes the landing and bypasses `drawCase`, and the …",
+            "plain": "The angle the probe starts at, shown as a number on screen, reveals the hidden diagnosis: in half of all cases it means the heart is certainly not normal, and it nearly always says which condition it is. Anyone who plays a few cases could notice the pattern and answer without looking at the images.",
+            "status": "new",
+            "answer": "fixed",
+            "answered_round": 5,
+            "reply": "The landing draws from its own stream of random numbers; a unit test over 40,000 seeds checks that no landing is more common for any condition, and fails without the fix."
+          },
+          {
+            "id": "P4-7",
+            "severity": "Nit",
+            "path": "tests/quiz/cases.test.ts",
+            "line": 164,
+            "defect": "The 'a new condition needs only data' test uses a made-up condition whose data contradict each other: 25 mm of right pleural fluid without the finding 'pleural-fluid', and 'lv-impaired' with normal pump settings.",
+            "failure": "The test expects 'no pleural fluid' to be marked right for a heart that has it, so it would not notice a new condition whose findings do not match its state.",
+            "requirement": "Answers come only from the state and the reference's criteria.",
+            "note": "List 'pleural-fluid' among its findings, which also tests two kinds of fluid at once. The conditions that ship today are consistent.",
             "status": "new"
           }
         ],
-        "state": "open",
-        "head": "41234c914b4b",
+        "state": "escalated",
+        "head": "24d00cc45694",
         "risk": [
-          {"rule": "diff_size", "text": "2074 lines changed, over the 800 a change may bring in unseen"},
-          {
-            "rule": "outside_area",
-            "text": "changes files outside the step's area: CHANGELOG.md, docs/anatomy.md, docs/echoview-v2.md, src/anatomy/effusions.ts, src/anatomy/model.ts, src/controls/panel.ts, src/look/beam-map.ts, src/look/shaders.ts, …"
-          }
+          {"rule": "diff_size", "text": "2133 lines changed, over the 800 a change may bring in unseen"}
         ],
         "risk_reviewed": [
           "2074 lines changed, over the 800 a change may bring in unseen",
+          "2133 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: CHANGELOG.md, docs/anatomy.md, docs/echoview-v2.md, src/anatomy/effusions.ts, src/anatomy/model.ts, src/controls/panel.ts, src/look/beam-map.ts, src/look/shaders.ts, …"
-        ]
-      }
+        ],
+        "cap_from": 5,
+        "decision": "review-rounds-r5"
+      },
+      "decisions": [
+        {
+          "id": "review-rounds-r5",
+          "accepts": ["Accept as is"],
+          "question": "After 3 review rounds the reviewer still will not sign this step off (1 serious problem open). Keep fixing, or accept it as is?",
+          "why": "The technical detail is in this card's Code review section.",
+          "brief": {
+            "reviewer": "The angle the probe starts at, shown as a number on screen, reveals the hidden diagnosis: in half of all cases it means the heart is certainly not normal, and it nearly always says which condition it is. Anyone who plays a few cases could notice the pattern and answer without looking at the images.",
+            "task": "A new quiz: the learner scans a hidden heart, answers seven questions about it, and sees each answer explained beside a normal heart.",
+            "problem": "The angle the probe starts at gave away which condition was hidden. The repair is written and its tests pass, but no fresh reviewer has checked it, and the quiz is not live yet.",
+            "coder": "The reviewer is right, and it was a real mistake. It is repaired; one more review of the repaired version, and then it can go live. Accepting as is would put it live without that last check."
+          },
+          "options": [
+            {"label": "Keep fixing", "detail": "the coding agent keeps going until the reviewer agrees; this takes longer"},
+            {"label": "Accept as is", "detail": "the step counts as done with the problem left open; its outcome says so"}
+          ],
+          "recommended": "Keep fixing",
+          "other": true,
+          "asked": "2026-12-31 02:55",
+          "asked_by": "local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392",
+          "send_to": "local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392",
+          "answer": {"choice": "Keep fixing", "by": "page", "on": "2026-12-31"}
+        }
+      ]
     },
     "M1": {
       "title": "Join everything",
@@ -1395,7 +1659,9 @@
       "notes": [
         "From R4: where a worker cannot draw, the page traces the tissue itself; measure it at phone speed. Watch the beat play in real time with the look on, in Safari too if possible.",
         "From P2: check on screen whether the scan look's grain slides inside the still lung while the heart beats (P2-8).",
-        "From R2: the first loop takes 1.8 to 2.8 s of the 3 s budget on CI; re-measure with every condition."
+        "From R2: the first loop takes 1.8 to 2.8 s of the 3 s budget on CI; re-measure with every condition.",
+        "From P3: lv-impaired only just clears our TAPSE limit (18.01 mm against 18); docs/anatomy.md does not yet say that leaflets keep their size in a larger ventricle.",
+        "From P4: check the scan look deeper than 160 mm, the outline around pleural fluid, the play button beside Quiz, and memory (44.9 of 48 MB with two hearts on screen)."
       ]
     },
     "G2": {
@@ -1574,9 +1840,9 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-31 02:43",
+  "updated": "2026-12-31 11:12",
   "hours": {
-    "updated": "2026-12-31 02:07",
+    "updated": "2026-12-31 11:12",
     "days": {
       "2026-12-30": {
         "core": {"active": 0.86, "background": 0.46},
@@ -1585,9 +1851,9 @@
         "path": {"active": 0.11, "background": 0.0}
       },
       "2026-12-31": {
-        "core": {"active": 0.16, "background": 0.0},
+        "core": {"active": 0.2, "background": 0.0},
         "real": {"active": 1.34, "background": 1.83},
-        "path": {"active": 1.04, "background": 1.01}
+        "path": {"active": 1.85, "background": 2.06}
       }
     }
   },

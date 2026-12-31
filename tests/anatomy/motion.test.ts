@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { END_SYSTOLE, REST_STATE, heartState, meshVolume, validateParts, withConditions, type HeartState, type Part, type Vec3 } from '../../src/core';
+import { CONDITION_PATHS, END_SYSTOLE, REST_STATE, heartState, meshVolume, validateParts, withConditions, type HeartState, type Part, type Vec3 } from '../../src/core';
 import {
   LV_AXIS,
   LV_BASE,
   MITRAL_CENTRE,
+  MODELLED_CONDITIONS,
   STATE_PARTS,
   buildHeartModel,
   cardiac,
@@ -225,8 +226,10 @@ describe('parts that exist only in some states', () => {
     expect(m.parts(heartState({ conditions })).some((p) => p.id === 'test-fluid')).toBe(true);
   });
 
-  it('says so, instead of showing a normal heart, when a condition is not modelled yet', () => {
-    expect(() => model.parts(heartState({ conditions: withConditions({ lv: { size: 1.5 } }) }))).toThrow(/lv\.size/);
-    expect(() => model.parts(heartState({ conditions: withConditions({ septum: { diastole: 1 } }) }))).toThrow(/septum\.diastole/);
+  it('answers to every condition there is, so no state shows a normal heart in place of a pathology', () => {
+    expect([...MODELLED_CONDITIONS].sort()).toEqual([...CONDITION_PATHS].sort());
+    const shape = (s: HeartState): string => JSON.stringify(model.parts(s).map((p) => Array.from(p.mesh.positions)));
+    const normal = shape(heartState({ cardiac: 0.2, breathing: 0.3 }));
+    for (const o of [{ lv: { size: 1.2 } }, { septum: { diastole: 1 } }, { septum: { systole: 1 } }]) expect(shape(heartState({ cardiac: 0.2, breathing: 0.3, conditions: withConditions(o) })), JSON.stringify(o)).not.toBe(normal);
   });
 });

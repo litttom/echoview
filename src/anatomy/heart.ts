@@ -621,6 +621,9 @@ function specs(): Spec[] {
 /** Middle of the LV papillary muscles along the axis, and their radius, mm. */
 export const PAPILLARY_T = 47;
 export const PAPILLARY_R = 5.5;
+/** Their directions from the axis, and the angle between them, radians: lateral is −s, the anterior-superior side +w. */
+const PAPILLARY_ANGLES = [Math.PI - 0.75, Math.PI + 1.25] as const;
+export const PAPILLARY_BETWEEN = PAPILLARY_ANGLES[1] - PAPILLARY_ANGLES[0];
 
 /** Two LV papillary muscles at mid-ventricle: anterolateral and posteromedial. */
 function papillary(): Spec[] {
@@ -631,9 +634,8 @@ function papillary(): Spec[] {
     return { id, label, colour: C.papillary, kind: 'tissue', inside: 'lv-cavity', mesh: () => ellipsoid(axisFrame(c, LV_AXIS, SEPTAL), [13, PAPILLARY_R, PAPILLARY_R], 10, 14) };
   };
   return [
-    // lateral is −s; anterior-superior side is +w
-    mk('papillary-anterolateral', 'Anterolateral papillary muscle', Math.PI - 0.75),
-    mk('papillary-posteromedial', 'Posteromedial papillary muscle', Math.PI + 1.25),
+    mk('papillary-anterolateral', 'Anterolateral papillary muscle', PAPILLARY_ANGLES[0]),
+    mk('papillary-posteromedial', 'Posteromedial papillary muscle', PAPILLARY_ANGLES[1]),
   ];
 }
 
