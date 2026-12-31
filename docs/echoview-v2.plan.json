@@ -892,7 +892,174 @@
       "views": ["pathology-coverage"],
       "notes": ["Build on the reference's suggested answers to its open questions; the mentor checks them in G2."],
       "status": "active",
-      "sessions": ["local_88ca6f29-acf1-46a6-b192-e2294a004b69"]
+      "sessions": ["local_88ca6f29-acf1-46a6-b192-e2294a004b69"],
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-31 00:43",
+            "head": "6f151cfe7aec",
+            "verdict": "not ready",
+            "summary": "Geometry, layering, motion, naming and the PLAX and subcostal signs hold up, and lint, typecheck and all 634 vitest tests pass here (Playwright not re-run). The edited budget test is a correction, not a weakening, no other test changed since c74938e, and the measures became stricter or equivalent. One claimed sign fails in practice: in the apical four-chamber view the left pleural fluid lies almost wholly behind aerated lung, so the default scan look shows it as the same black shadow as a normal heart.",
+            "open_important": 1,
+            "report": "/private/tmp/claude-501/s/630246734556/scratchpad/review/P2/r1.json",
+            "report_sha": "c7dcb8ae29fb163b",
+            "agent": "ad764fbf353f801da",
+            "in_session": "8b6d131f-a625-4286-af49-8d0ceab3b310",
+            "head_time": "2026-12-31T00:32:56+01:00",
+            "branch": "p2-effusions",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/cool-aryabhata-5be0d9",
+            "tree": "unchanged"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-31 01:00",
+            "head": "ce4a134df524",
+            "verdict": "ready",
+            "summary": "The left pleural fluid now has a real lung-free line of sight in the apical four-chamber view, checked with an independent beam trace. Lint, typecheck and all 638 unit tests pass here; the Playwright suite was not re-run. Both edits to the browser budget test are corrections, not weakenings, and the measures became stricter since round 1. Only Nits remain.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/630246734556/scratchpad/review/P2/r2.json",
+            "report_sha": "61fb3ac739a997d2",
+            "agent": "a52fc6375148ba155",
+            "in_session": "8b6d131f-a625-4286-af49-8d0ceab3b310",
+            "head_time": "2026-12-31T00:58:08+01:00",
+            "branch": "p2-effusions",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/cool-aryabhata-5be0d9",
+            "tree": "unchanged"
+          },
+          {
+            "n": 3,
+            "on": "2026-12-31 01:10",
+            "head": "7ada490737e0",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "The size and the shared-file edits are justified: each edit is needed for parts that exist only in some states, is small, and leaves the normal heart as it was. The model gives identical parts at 24 phases with and without the new state parts, and conditions are read only inside the ?debug branch. The fluid works with R4: pericardial fluid and the pushed-out pericardium follow the same motion field as the grain, and fluid samples get only the blood level in the scan look. Lint, typecheck and 645 unit tests pass here; the Playwright suite was not rerun.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/630246734556/scratchpad/review/P2/r3.json",
+            "report_sha": "9122a9056862cdb4",
+            "agent": "ae55d78f8f74aab30",
+            "in_session": "8b6d131f-a625-4286-af49-8d0ceab3b310",
+            "head_time": "2026-12-31T01:01:54+01:00",
+            "branch": "p2-effusions",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/cool-aryabhata-5be0d9",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "P2-1",
+            "severity": "Important",
+            "path": "src/anatomy/effusions.ts",
+            "line": 233,
+            "defect": "The left pleural effusion was listed as shown in A4C while lung lay between the probe and the fluid.",
+            "failure": "No longer occurs.",
+            "requirement": "Tests measure each criterion on slices of the views that should show it.",
+            "note": "liftedLung raises the lung base, seen() in measure.ts rejects points behind more than 2 mm of lung, and the line-of-sight tests pass on this HEAD.",
+            "plain": "Fixed: the fluid beside the left lung can now really be seen in the view that claims to show it.",
+            "status": "fixed",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "The base of the left lung now floats up on left pleural fluid and the layer reaches round the front of the lung (effusions.ts, RESHAPED_PARTS). The measures no longer count anything behind more than 2 mm of lung, and new line-of-sight tests, which fail on the old code, cover A4C, PLAX and subcostal 4C. Nits P2-2 and P2-3 are documented in conditions.ts and docs/anatomy.md."
+          },
+          {
+            "id": "P2-2",
+            "severity": "Nit",
+            "path": "src/pathology/conditions.ts",
+            "line": 42,
+            "defect": "The moderate pericardial effusion reads in the large range in two views.",
+            "failure": "Slanted cuts read deeper than the setting.",
+            "requirement": "docs/fusic-reference.md, pericardial sizes",
+            "note": "Documented in the comment on pericardial() and in docs/anatomy.md, as asked.",
+            "status": "fixed"
+          },
+          {
+            "id": "P2-3",
+            "severity": "Nit",
+            "path": "docs/anatomy.md",
+            "line": 76,
+            "defect": "Small pericardial settings do not give the depth they name.",
+            "failure": "No named condition uses that range.",
+            "requirement": "Depth is a setting.",
+            "note": "The docs give the accurate range and say to correct it before a small effusion is added.",
+            "status": "fixed"
+          },
+          {
+            "id": "P2-4",
+            "severity": "Nit",
+            "path": "tests/app/pathology.spec.ts",
+            "line": 97,
+            "defect": "Ruling on the edits to the budget test: corrections, not weakenings.",
+            "failure": "None.",
+            "requirement": "Motion budgets hold with fluid.",
+            "note": "Read again after the merge: the builder's worker is still refused, inWorker is asserted false, and every limit comes from MOTION_BUDGET.",
+            "status": "fixed"
+          },
+          {
+            "id": "P2-5",
+            "severity": "Nit",
+            "path": "docs/anatomy.md",
+            "line": 68,
+            "defect": "No accuracy range was given for the pleural settings.",
+            "failure": "A graded pleural case would not read as its setting.",
+            "requirement": "Depth is a setting.",
+            "note": "docs/anatomy.md now says the pleural settings are approximate, gives the readings and says to correct them before adding graded cases.",
+            "status": "fixed"
+          },
+          {
+            "id": "P2-6",
+            "severity": "Nit",
+            "path": "src/pathology/conditions.ts",
+            "line": 89,
+            "defect": "Fluid visible in views that shownIn does not list was not recorded.",
+            "failure": "A case quiz could leave such patches unexplained.",
+            "requirement": "Input for P4.",
+            "note": "Recorded in docs/anatomy.md under Fluid, with a pointer from the shownIn comment.",
+            "status": "fixed"
+          },
+          {
+            "id": "P2-7",
+            "severity": "Nit",
+            "path": "src/app/shell.ts",
+            "line": 187,
+            "defect": "nameOf falls back to STATE_PARTS whether or not the part is present, so the shell's highlight and the 3D scene's can disagree about a fluid part.",
+            "failure": "From reading the code, only reachable with ?debug. If fluid is tapped in the echo image before its 3D mesh has arrived, the caption names it but the 3D part does not light up when it arrives, because the highlight is applied only when it changes. If the loop is stopped while fluid is highlighted, removePart clears the 3D highlight but the caption keeps naming fluid on a normal heart.",
+            "requirement": "Added parts are labelled and tappable.",
+            "note": "No effect on users now: the normal heart never offers a fluid part to tap. Settle it before P4 shows conditions to users, for example by applying the highlight again when a part is added and clearing it when one is removed.",
+            "status": "new"
+          },
+          {
+            "id": "P2-8",
+            "scope": "outside",
+            "severity": "Nit",
+            "path": "src/look/tissue-map.ts",
+            "line": 34,
+            "defect": "The grain shift is taken from tissueMotion everywhere, including in parts the model holds still.",
+            "failure": "At end-systole the field shifts points on the left lung's surface by up to 12.4 mm while its mesh stays still, so lung grain can slide inside a still outline. The normal heart has the same figure, so P2 did not cause it. The still left pleural fluid lies in the same field (up to 11.8 mm), but it is near black. Measured on the field and meshes, not looked at on screen.",
+            "requirement": "R4: the grain moves with the tissue.",
+            "note": "A follow-up for the look or for R2, if it is visible at all.",
+            "status": "new"
+          }
+        ],
+        "state": "passed",
+        "head": "7ada490737e0",
+        "risk": [
+          {"rule": "diff_size", "text": "1811 lines changed, over the 800 a change may bring in unseen"},
+          {
+            "rule": "outside_area",
+            "text": "changes files outside the step's area: docs/anatomy.md, src/app/main.ts, src/app/shell.ts, src/scene/content.ts, src/scene/playback.ts, src/scene/view.ts, src/slice/geometry/slice.ts"
+          }
+        ],
+        "risk_reviewed": [
+          "1811 lines changed, over the 800 a change may bring in unseen",
+          "changes files outside the step's area: docs/anatomy.md, src/app/main.ts, src/app/shell.ts, src/scene/content.ts, src/scene/playback.ts, src/scene/view.ts, src/slice/geometry/slice.ts"
+        ]
+      }
     },
     "P3": {
       "title": "Low preload and the ventricles",
@@ -1112,7 +1279,7 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-31 01:03",
+  "updated": "2026-12-31 01:10",
   "hours": {
     "updated": "2026-12-31 01:08",
     "days": {
