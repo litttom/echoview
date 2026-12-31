@@ -33,6 +33,8 @@ interface Look {
   middle(id: string): PlanePoint | undefined;
   /** The depth at which a part's cut begins, mm. */
   top(id: string): number;
+  /** The shortest distance between the outlines of two parts, mm. */
+  gap(a: string, b: string): number;
   /** Length and width of a part's largest cut, mm. */
   size(id: string): { readonly length: number; readonly width: number };
 }
@@ -60,6 +62,8 @@ const ROUND = 1.5;
 const FULL_LENGTH_MM = 70;
 /** Shortest stretch of inferior vena cava that is cut along its length, mm. */
 const ALONG_MM = 40;
+/** Widest gap between two cuts that still join, mm: they meet, or lie tens of millimetres apart. */
+const JOINED_MM = 5;
 /** How far the line from left atrium to left ventricle may lean with the apex "at the top", degrees. */
 const UPRIGHT_DEG = 40;
 
@@ -120,7 +124,7 @@ const NEEDS: Readonly<Record<CaseViewId, readonly Need[]>> = {
     part('liver', 'liver'),
     // a small one counts as seen too: its length is asked for below
     any(['ivc-lumen'], 'inferior vena cava'),
-    part('ra-cavity', 'right atrium, where the vein joins it'),
+    { text: 'right atrium, where the vein joins it', parts: ['ra-cavity'], met: (l) => l.shows('ra-cavity') && l.gap('ivc-lumen', 'ra-cavity') <= JOINED_MM },
     LIVER_FIRST,
     lies('vena cava cut along its length', (l) => l.size('ivc-lumen').length >= ALONG_MM),
   ],
@@ -151,6 +155,10 @@ export function checkCaseView(view: CaseViewId, slice: Slice, sector: SectorSett
       return { lateral: mean(ring.map((p) => p.lateral)), depth: mean(ring.map((p) => p.depth)) };
     },
     top: (id) => Math.min(Infinity, ...rings(id).flat().map((p) => p.depth)),
+    gap(a, b) {
+      const to = rings(b).flat();
+      return Math.min(Infinity, ...rings(a).flat().map((p) => to.reduce((d, q) => Math.min(d, Math.hypot(p.lateral - q.lateral, p.depth - q.depth)), Infinity)));
+    },
     size: (id) => rings(id).map(extent).reduce((a, b) => (b.length > a.length ? b : a), { length: 0, width: 0 }),
   };
   const structures = needs.filter((n) => !n.lie && !n.met(look));

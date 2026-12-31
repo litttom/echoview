@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildHeartModel, createHeartModel } from '../../src/anatomy';
 import { heartState, planeFromPose, rockPose, rotatePose, tiltPose, withConditions } from '../../src/core';
-import { FINDINGS, NAMED_CONDITIONS, namedCondition, rvToLv, type Finding, type NamedCondition } from '../../src/pathology';
+import { CRITERIA, FINDINGS, NAMED_CONDITIONS, ivcDiameter, namedCondition, rvToLv, type Finding, type NamedCondition } from '../../src/pathology';
 import { ANSWERS, CASE_SECTOR, CASE_VIEWS, FINDING_INFO, LANDING, NORMAL_SHARE, adviseCaseView, checkCaseView, drawCase, landings, markCase, seededRandom, type CaseAnswer, type CaseViewId } from '../../src/quiz';
 import { sliceParts, type Slice } from '../../src/slice/geometry';
 import { VIEW_IDS, viewPresets } from '../../src/views';
@@ -170,7 +170,7 @@ describe('marking', () => {
     };
     for (const mark of [
       off('pleural-effusion-right', 'plax', -24, -3, 0),
-      off('pericardial-effusion-large', 'subcostal-ivc', -24, 3, 0),
+      off('pleural-effusion-right', 'subcostal-ivc', 8, -3, 0),
       off('pleural-effusion-right', 'subcostal-4c', 16, 3, 0),
     ]) {
       expect(mark('yes')).toMatchObject({ mark: 'right', own: true });
@@ -226,6 +226,27 @@ describe('marking', () => {
     }
     expect(accepted).toBeGreaterThan(30);
     expect(refused).toBeGreaterThan(20);
+  }, 90_000);
+
+  it('wherever an image counts as the IVC view, the vein joins the right atrium and reads true where it is measured', () => {
+    let accepted = 0;
+    let apart = 0;
+    for (const turn of [-30, -20, -8, 0, 8, 20, 30]) for (const lean of [-12, -6, 0, 6, 12]) for (const rock of [-10, 0, 10]) {
+      const plane = planeFromPose(rockPose(tiltPose(rotatePose(pose('subcostal-ivc'), turn), lean), rock));
+      const usual = sliceParts(rest, plane);
+      for (const c of [normal, namedCondition('low-preload')]) {
+        const own = sliceParts(partsOf(c), plane);
+        const told = adviseCaseView('subcostal-ivc', own, usual);
+        if (told.missing.includes('right atrium, where the vein joins it')) apart++;
+        if (!told.found) continue;
+        accepted++;
+        const mm = ivcDiameter(own).mm;
+        if (c === normal) expect(mm, `normal at ${turn}/${lean}/${rock}`).toBeGreaterThanOrEqual(CRITERIA.ivcSmall.no);
+        else expect(mm, `low preload at ${turn}/${lean}/${rock}`).toBeLessThanOrEqual(CRITERIA.ivcSmall.yes);
+      }
+    }
+    expect(accepted).toBeGreaterThan(10);
+    expect(apart).toBeGreaterThan(10);
   }, 90_000);
 
   it('an image that misleads about a size is not held against her', () => {
