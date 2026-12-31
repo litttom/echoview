@@ -1279,6 +1279,25 @@
             "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
             "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/awesome-borg-fb965d",
             "tree": "unchanged"
+          },
+          {
+            "n": 3,
+            "on": "2026-12-31 02:43",
+            "head": "41234c914b4b",
+            "verdict": "not ready",
+            "kind": "risk",
+            "summary": "Leaving a case does not restore the app's normal 160 mm image depth: the whole existing app, including the old quiz, stays at the case quiz's 200 mm until the page is reloaded. This was reproduced in the browser. The other changes outside the step's area (scan look, right lung, mesh cache, coverage, scene highlight, controls) are intended, needed and leave the normal heart as it was; lint, typecheck, 732 unit tests and all 115 browser tests pass, but none checks the depth after a case.",
+            "open_important": 1,
+            "report": "/private/tmp/claude-501/s/786207427370/scratchpad/review/P4/r3.json",
+            "report_sha": "fdddd0147d3543d5",
+            "agent": "a521853e130bedb10",
+            "in_session": "d3374ade-f92f-47ab-810c-7983b06dd7e5",
+            "head_time": "2026-12-31T02:36:32+01:00",
+            "branch": "p4-case-quiz",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/awesome-borg-fb965d",
+            "tree": "unchanged"
           }
         ],
         "findings": [
@@ -1289,9 +1308,9 @@
             "line": 357,
             "defect": "`data-held` stayed set after a held explanation, which hid the play/pause button in the next case.",
             "failure": "No longer occurs: `show` removes `data-held` before the new heart is played.",
-            "requirement": "P4: every case can be played end to end.",
-            "note": "The new browser test (held explanation, New case, reduced motion, tap the toggle, the frame advances) passes on port 4391.",
-            "plain": "Fixed: the play/pause button is there again in the case that follows one with fluid.",
+            "requirement": "Every case can be played end to end by touch.",
+            "note": "Code checked; the browser test for it passes again this round.",
+            "plain": "The play button no longer disappears in the case after one with a frozen explanation.",
             "status": "fixed",
             "answer": "fixed",
             "answered_round": 1,
@@ -1303,10 +1322,10 @@
             "path": "src/quiz/cases.ts",
             "line": 71,
             "defect": "A correct 'yes' to a fluid question was marked unsupported when the fluid was in plain sight but could not be measured.",
-            "failure": "No longer occurs. Over 525 poses (rotation to 24, tilt to 6, rock to 8 degrees off the preset), each accepted view marked alone: a 'yes' is unsupported only where at most 4.1 cm2 of fluid is in sight outside lung and bone shadow, below the documented 5 cm2. Before, it happened with 19 to 36 cm2.",
-            "requirement": "docs/echoview-v2.md P4 Scoring.",
-            "note": "The thresholds (15 and 5 cm2) are the author's choice and are written in the plan. Tests now use off-preset poses. An unmeasurable view is explained on her own loop with an outline and no line.",
-            "plain": "Fixed: a learner who sees a clear pool of fluid in her own image and says yes now gets the point.",
+            "failure": "No longer occurs: `showing` also counts the unshadowed area in sight, 15 cm2 as clear and 5 cm2 as enough for yes.",
+            "requirement": "Answers come only from the state and the reference's criteria.",
+            "note": "Code read again; the off-preset unit tests pass. The 525-pose sweep of the last round was not repeated.",
+            "plain": "A correct answer about fluid that is plainly visible is now counted as right.",
             "status": "fixed",
             "answer": "fixed",
             "answered_round": 1,
@@ -1318,31 +1337,47 @@
             "path": "src/quiz/cases.ts",
             "line": 16,
             "defect": "A random landing could already pass as the first view.",
-            "failure": "No longer occurs: 200 random landings at each of the parasternal, apical and subcostal windows gave no accepted view of any of the five (normal heart).",
-            "requirement": "P4 Views: the window buttons land the probe off the standard view.",
-            "note": "The ledger had no answer, but the code changed: landings are now 45 to 55 degrees of rotation and 8 to 14 of tilt off, with a unit test.",
+            "failure": "No longer occurs: landings are 45 to 55 degrees of rotation and 8 to 14 of tilt off.",
+            "requirement": "The user finds the views with the probe.",
+            "note": "The unit test 'no view is found before the probe is moved' passes.",
             "status": "fixed"
           },
           {
             "id": "P4-4",
             "severity": "Nit",
             "path": "src/app/case-stage.ts",
-            "line": 181,
-            "defect": "`bytes()`, which the case test holds against the 48 MB budget, counts the two echo loops and the builder's cuts but not the builder's mesh cache (capped at 24 MB) or its notes on the rest heart (about 7 MB). The budget is defined as builder, echo image and 3D scene, and `beat.ts` counts them.",
-            "failure": "The test reports 17.9 MB. I ran every condition's loop through one heart model: the cache holds 6.6 MB after normal, 13.8 after two conditions, 20.9 after three and its 24 MB cap after four. The estimate is then about 39 MB in a first case, but 17.9 + 24 + 7 = 48.9 MB after several different cases in one sitting, about 2% over, and the test cannot see it.",
-            "requirement": "P4: budgets hold (48 MB); docs/echoview-v2.md section 4, 'Memory a loop holds: builder, echo image, 3D scene'.",
-            "note": "Calculated from the app's own estimates, not measured on a device. Count the builder's share in `bytes()`, and lower the cache cap a little or drop the finished case's meshes.",
+            "line": 183,
+            "defect": "`bytes()` left out the builder's mesh cache and its notes on the rest heart.",
+            "failure": "No longer occurs: both are counted at their most, and the cache cap is 20 MB. The bench now reports 44.9 MB against 48 MB.",
+            "requirement": "48 MB budget for builder, echo image and 3D scene.",
+            "note": "Bench rerun this round. The lower cap is safe for the existing app: one beat takes about 7 MB, and the existing loop benches still pass.",
+            "status": "fixed"
+          },
+          {
+            "id": "P4-5",
+            "severity": "Important",
+            "path": "src/app/shell.ts",
+            "line": 387,
+            "defect": "Leaving a case does not put the image depth back. `close()` calls `follow(controls.pose())`, which passes `undefined` as the sector once no case is running. In both views (`src/slice/view.ts:353`, `src/scene/content.ts:318`) `setPose` without a sector keeps the last one used, not the default, so `CASE_SECTOR` (200 mm) stays.",
+            "failure": "Reproduced on port 4391 at 390x844. PLAX before a case: sector 160 mm in the echo image and the 3D fan. Tap Cases, Start, Exit, then PLAX: 200 mm in both. It stays 200 mm for A4C afterwards and in the existing quiz. Everything in the image is drawn at 80% of its former size, the 3D fan is 40 mm longer, and the scan look uses its new deep-image rules. In the existing quiz, structures to tap are sm…",
+            "requirement": "The existing app outside the case quiz behaves as before (this round's focus); the 200 mm depth is for cases only (docs/echoview-v2.md section 3, P4 'Views').",
+            "note": "Remember the sector in use when a case starts and pass it back in `close()`. Passing DEFAULT_SECTOR on every `follow` would instead break the ?debug&condition= preview, which sets its own depth in src/app/main.ts. Add a browser check that the depth of both views after Exit equals the depth before the case; the present end-to-end test only checks that panels come and go.",
+            "plain": "After anyone plays a case and leaves it, every ultrasound image in the rest of the app, including the old quiz, stays zoomed out and about a fifth smaller until the page is reloaded. It happens every time, and nothing tells the user why.",
             "status": "new"
           }
         ],
-        "state": "risk",
-        "head": "24d1f8dec7c9",
+        "state": "open",
+        "head": "41234c914b4b",
         "risk": [
           {"rule": "diff_size", "text": "2074 lines changed, over the 800 a change may bring in unseen"},
           {
             "rule": "outside_area",
             "text": "changes files outside the step's area: CHANGELOG.md, docs/anatomy.md, docs/echoview-v2.md, src/anatomy/effusions.ts, src/anatomy/model.ts, src/controls/panel.ts, src/look/beam-map.ts, src/look/shaders.ts, …"
           }
+        ],
+        "risk_reviewed": [
+          "2074 lines changed, over the 800 a change may bring in unseen",
+          "changes files outside the step's area: CHANGELOG.md, docs/anatomy.md, docs/echoview-v2.md, src/anatomy/effusions.ts, src/anatomy/model.ts, src/controls/panel.ts, src/look/beam-map.ts, src/look/shaders.ts, …"
         ]
       }
     },
@@ -1539,7 +1574,7 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-31 02:33",
+  "updated": "2026-12-31 02:43",
   "hours": {
     "updated": "2026-12-31 02:07",
     "days": {
