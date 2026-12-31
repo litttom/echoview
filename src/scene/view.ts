@@ -60,6 +60,8 @@ export interface SceneLabel {
   readonly label: string;
   /** Patient frame, mm. */
   readonly point: Vec3;
+  /** Its place is kept free, but it is not named now (R2). */
+  readonly absent?: boolean;
 }
 
 /** Views narrower than this (CSS px) show only the highlighted label. */
@@ -174,6 +176,7 @@ export function mountScene(initialPose: ProbePose = DEMO_POSE, rest: readonly Pa
       if (box.x0 < 0 || box.x1 > width || box.y0 < 0 || box.y1 > height) continue;
       if (placed.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1)) continue;
       placed.push(box);
+      if (l.absent) continue;
       shown.push(l.partId);
       const n = document.createElement('span');
       n.className = l.partId === labelHighlight ? 'scene-label hi' : 'scene-label';

@@ -165,7 +165,7 @@ export function lineFrame(line: Centreline, p: number): { c: Vec3; t: Vec3; n: V
  * `surface(u, v)`, u, v ∈ [0, 1]: two offset copies joined along all four
  * edges (a slab). Used for valve leaflets and septal plates.
  */
-export function sheet(surface: (u: number, v: number) => Vec3, nu: number, nv: number, thick: number): PartMesh {
+export function sheet(surface: (u: number, v: number) => Vec3, nu: number, nv: number, thick: number, finish: (m: MeshBuilder) => PartMesh = finishMesh): PartMesh {
   const h = 1e-3;
   const normalAt = (u: number, v: number): Vec3 => {
     const du = sub(surface(Math.min(1, u + h), v), surface(Math.max(0, u - h), v));
@@ -187,7 +187,7 @@ export function sheet(surface: (u: number, v: number) => Vec3, nu: number, nv: n
     }
     rings.push([...top, ...bottom.reverse()]);
   }
-  return finishMesh(loft(rings, { startCap: 'strip', endCap: 'strip' }));
+  return finish(loft(rings, { startCap: 'strip', endCap: 'strip' }));
 }
 
 /** Offset of a ring's centre from the frame's axis, in (u, v), mm. */

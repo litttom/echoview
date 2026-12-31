@@ -12,7 +12,7 @@ interface Beat {
   start(): void;
   ready(): Promise<void>;
   show(i: number): void;
-  figures(): { phases: number; echoFrames: number; sceneFrames: number; echoLoopMs: number; meshLoopMs: number; bytes: { echo: number; scene: number; builder: number } };
+  figures(): { phases: number; loopFrames: number; echoFrames: number; sceneFrames: number; echoLoopMs: number; meshLoopMs: number; bytes: { echo: number; scene: number; builder: number } };
 }
 interface Hook {
   swap(): void;
@@ -120,10 +120,10 @@ test('fluid keeps the motion, triangle and draw-call budgets under 4x CPU thrott
     const frame: number[] = [];
     let calls = 0;
     let triangles = 0;
-    for (let i = 0; i < f.phases * 4; i++) {
+    for (let i = 0; i < f.loopFrames; i++) {
       await next();
       const t0 = performance.now();
-      app.beat.show(i % f.phases);
+      app.beat.show(i);
       app.echo.renderNow();
       app.scene.renderNow();
       frame.push(performance.now() - t0);
@@ -139,8 +139,9 @@ test('fluid keeps the motion, triangle and draw-call budgets under 4x CPU thrott
   console.log('fluid bench', JSON.stringify(shown));
   await info.attach('fluid-bench.json', { body: JSON.stringify(shown, null, 2), contentType: 'application/json' });
   expect(figures.inWorker).toBe(false);
-  expect(figures.echoFrames).toBe(BUDGET.phases);
-  expect(figures.sceneFrames).toBe(BUDGET.phases);
+  expect(figures.phases).toBe(BUDGET.phases);
+  expect(figures.echoFrames).toBe(figures.loopFrames);
+  expect(figures.sceneFrames).toBe(figures.loopFrames);
   expect(Math.max(figures.echoLoopMs, figures.meshLoopMs)).toBeLessThanOrEqual(BUDGET.firstLoopMs);
   expect(figures.nextPoseMs).toBeLessThanOrEqual(BUDGET.nextPoseLoopMs);
   expect(quantile(frame, 0.5)).toBeLessThanOrEqual(BUDGET.frameMs);

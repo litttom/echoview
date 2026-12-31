@@ -13,14 +13,18 @@ export function vertexNormals(m: PartMesh): Float32Array {
     const e1x = p[b]! - p[a]!, e1y = p[b + 1]! - p[a + 1]!, e1z = p[b + 2]! - p[a + 2]!;
     const e2x = p[c]! - p[a]!, e2y = p[c + 1]! - p[a + 1]!, e2z = p[c + 2]! - p[a + 2]!;
     const x = e1y * e2z - e1z * e2y, y = e1z * e2x - e1x * e2z, z = e1x * e2y - e1y * e2x;
-    for (const i of [a, b, c]) {
-      n[i] = n[i]! + x;
-      n[i + 1] = n[i + 1]! + y;
-      n[i + 2] = n[i + 2]! + z;
-    }
+    n[a]! += x;
+    n[a + 1]! += y;
+    n[a + 2]! += z;
+    n[b]! += x;
+    n[b + 1]! += y;
+    n[b + 2]! += z;
+    n[c]! += x;
+    n[c + 1]! += y;
+    n[c + 2]! += z;
   }
   for (let i = 0; i < n.length; i += 3) {
-    const l = Math.hypot(n[i]!, n[i + 1]!, n[i + 2]!) || 1;
+    const l = Math.sqrt(n[i]! * n[i]! + n[i + 1]! * n[i + 1]! + n[i + 2]! * n[i + 2]!) || 1;
     n[i] = n[i]! / l;
     n[i + 1] = n[i + 1]! / l;
     n[i + 2] = n[i + 2]! / l;

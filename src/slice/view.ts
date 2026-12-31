@@ -1,6 +1,7 @@
-import { DEFAULT_SECTOR, planeFromPose, planeToScreen, screenToPlane, type HeartState, type PlanePoint, type ProbePose, type SectorSettings, type Vec3 } from '../core';
-import type { Slice } from './geometry';
-import { echoDrawList, echoLayout, pickEcho, type EchoItem, type EchoLayout } from './image';
+import { DEFAULT_SECTOR, END_DIASTOLE, END_SYSTOLE, isInSector, planeFromPose, planeToScreen, screenToPlane, type HeartState, type PlanePoint, type ProbePose, type SectorSettings, type Vec3 } from '../core';
+import type { Slice, SliceRegion } from './geometry';
+import { echoDrawList, echoLayout, pickEcho, type EchoItem, type EchoLayout, type EchoName } from './image';
+import { labelPlaces } from './labels';
 import { labelOrder, paintEcho, paintUnavailable, prepareItems, type PaintOptions, type PreparedItem } from './paint';
 import type { Shade } from './shading';
 import { createSlicer, type LoopRequest } from './slicer';
@@ -78,6 +79,8 @@ export interface EchoLabelPoint {
   readonly colour: string;
   /** Patient frame, mm. */
   readonly point: Vec3;
+  /** Only other phases of the beat show it: keep its place free, do not name it. */
+  readonly absent: boolean;
 }
 
 export interface EchoState {
@@ -147,11 +150,17 @@ export function mountEcho(
     readonly since: number;
     /** Slices so far, by loop state. */
     readonly slices: Map<number, Slice>;
+    /** Where each structure is named; a loop has one place for all its phases. */
+    places: ReadonlyMap<string, PlanePoint>;
+    /** The slices at end-diastole and end-systole, once both are there: what they show is what a loop names. */
+    ends: readonly [Slice, Slice] | null;
     buildMs: number;
   }
   let pose = initialPose;
   let states: readonly HeartState[] | null = null;
   let at = 0;
+  /** The loop states nearest end-diastole and end-systole: they settle where the names stand. */
+  let ends: readonly [number, number] = [0, 0];
   let whole = { buildMs: 0, wallMs: 0 };
   let shown: { slice: Slice; frame: number; of: Asked } | null = null;
   const requested = new Map<number, Asked>();
@@ -183,8 +192,21 @@ export function mountEcho(
     readonly layout: EchoLayout;
     readonly items: EchoItem[];
     readonly prepared: PreparedItem[];
+    /** What is named: `items`, and in a loop those that only other phases show. */
+    readonly names: EchoName[];
   }
-  const drawings = new WeakMap<Slice, Drawing>();
+  let drawings = new WeakMap<Slice, Drawing>();
+  // the beats of a loop share every region that breathing leaves alone, and its path
+  const paths = new WeakMap<SliceRegion, { w: number; h: number; drawn: PreparedItem }>();
+  const prepare = (slice: Slice, layout: EchoLayout, w: number, h: number): PreparedItem[] =>
+    slice.regions.map((r) => {
+      let p = paths.get(r);
+      if (!p || p.w !== w || p.h !== h) {
+        p = { w, h, drawn: prepareItems(echoDrawList({ ...slice, regions: [r] }, layout))[0]! };
+        paths.set(r, p);
+      }
+      return p.drawn;
+    });
 
   /** The request a reply answers; forgets every older one. */
   const take = (seq: number): Asked | undefined => {
@@ -205,6 +227,15 @@ export function mountEcho(
       sliceMs = r.ms;
       req.slices.set(r.frame, r.slice);
       req.buildMs += r.ms;
+      if (req.states) {
+        const [diastole, systole] = ends.map((i) => req.slices.get(i));
+        if (diastole && systole && ends.includes(r.frame)) {
+          req.places = labelPlaces(diastole, systole);
+          req.ends = [diastole, systole];
+          drawings = new WeakMap();
+          request();
+        } else if (req.places.size === 0) req.places = new Map(r.slice.regions.map((x) => [x.partId, x.anchor]));
+      }
       if (states && req.slices.size === states.length) whole = { buildMs: req.buildMs, wallMs: performance.now() - req.since };
       // a new pose shows its first slice; its later ones wait for their turn
       if (shown?.of === req && r.frame !== at) return;
@@ -224,6 +255,21 @@ export function mountEcho(
     },
   );
 
+  /** What to name on an image of a loop: its own structures, and those it lacks but either end of the beat has. */
+  const namesOf = (items: readonly EchoItem[], of: Asked, layout: EchoLayout): EchoName[] => {
+    const { ends } = of;
+    if (!ends) return items.map((item) => ({ ...item, absent: false, passing: false }));
+    const [d, s] = ends.map((x) => new Set(x.regions.map((r) => r.partId)));
+    const passing = (id: string): boolean => !(d!.has(id) && s!.has(id));
+    const here = new Set(items.map((i) => i.partId));
+    const others = new Map(ends.flatMap((x) => x.regions).filter((r) => !here.has(r.partId)).map((r) => [r.partId, { ...r, polygons: [] }]));
+    const absent = echoDrawList({ plane: ends[0].plane, regions: [...others.values()], warnings: [] }, layout).map((item) => {
+      const place = of.places.get(item.partId);
+      return { ...item, ...(place ? { anchor: planeToScreen(place, layout), inSector: isInSector(place, of.sector) } : {}), absent: true, passing: passing(item.partId) };
+    });
+    return [...items.map((item) => ({ ...item, absent: false, passing: passing(item.partId) })), ...absent];
+  };
+
   const current = (): Drawing | null => {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -232,8 +278,12 @@ export function mountEcho(
     let c = drawings.get(slice);
     if (!c || c.w !== w || c.h !== h) {
       const layout = echoLayout({ width: w, height: h }, of.sector);
-      const items = echoDrawList(slice, layout);
-      c = { slice, w, h, layout, items, prepared: prepareItems(items) };
+      const prepared = prepare(slice, layout, w, h).map((p) => {
+        const place = of.places.get(p.item.partId);
+        return place ? { ...p, item: { ...p.item, anchor: planeToScreen(place, layout), inSector: isInSector(place, of.sector) } } : p;
+      });
+      const items = prepared.map((p) => p.item);
+      c = { slice, w, h, layout, items, prepared, names: namesOf(items, of, layout) };
       drawings.set(slice, c);
     }
     return c;
@@ -281,7 +331,7 @@ export function mountEcho(
     lookUnder = under;
     painted = { of: c, options };
     if (c) {
-      labels = paintEcho(g, c.layout, c.prepared, options, labelIds, under);
+      labels = paintEcho(g, c.layout, c.prepared, options, labelIds, under, c.names);
     } else {
       labels = 0;
       paintUnavailable(g, w, h, UNAVAILABLE_TEXT);
@@ -303,9 +353,9 @@ export function mountEcho(
   const setPose = (p: ProbePose, s: SectorSettings = sector): void => {
     pose = p;
     sector = s;
-    const loop: LoopRequest | undefined = states ? { states, at } : undefined;
+    const loop: LoopRequest | undefined = states ? { states, at, soon: ends } : undefined;
     const seq = slicer.request(planeFromPose(p), loop);
-    requested.set(seq, { pose: p, sector: s, states: loop ? loop.states : null, since: performance.now(), slices: new Map(), buildMs: 0 });
+    requested.set(seq, { pose: p, sector: s, states: loop ? loop.states : null, since: performance.now(), slices: new Map(), places: new Map(), ends: null, buildMs: 0 });
   };
   setPose(initialPose);
 
@@ -324,6 +374,8 @@ export function mountEcho(
       if (next === states) return;
       states = next && next.length > 0 ? next : null;
       at = 0;
+      const nearest = (phase: number): number => (states ?? []).reduce((best, s, i, all) => (Math.abs(s.cardiac - phase) < Math.abs(all[best]!.cardiac - phase) ? i : best), 0);
+      ends = [nearest(END_DIASTOLE), nearest(END_SYSTOLE)];
       whole = { buildMs: 0, wallMs: 0 };
       setPose(pose);
     },
@@ -337,7 +389,8 @@ export function mountEcho(
     looped: () => slicer.looped(),
     loop() {
       const held = states && shown?.of.states ? [...shown.of.slices.values()] : [];
-      const points = held.reduce((n, s) => n + s.regions.reduce((k, r) => k + r.polygons.reduce((m, p) => m + p.outer.length + p.holes.reduce((x, h) => x + h.length, 0), 0), 0), 0);
+      const cut = [...new Set(held.flatMap((s) => s.regions))];
+      const points = cut.reduce((k, r) => k + r.polygons.reduce((m, p) => m + p.outer.length + p.holes.reduce((x, h) => x + h.length, 0), 0), 0);
       return { frames: held.length, ...whole, bytes: points * BYTES_PER_POINT };
     },
     pick(x, y) {
@@ -364,12 +417,13 @@ export function mountEcho(
       const c = current();
       if (!c) return [];
       const { origin: o, lateral: l, depth: d } = c.slice.plane;
-      return labelOrder(c.items, options.highlight).flatMap((item) => {
-        const r = c.slice.regions.find((x) => x.partId === item.partId);
+      const known = [...c.slice.regions, ...(shown?.of.ends ?? []).flatMap((s) => s.regions)];
+      return labelOrder(c.names, options.highlight).flatMap((item) => {
+        const r = known.find((x) => x.partId === item.partId);
         if (!r) return [];
-        const { lateral: a, depth: b } = r.anchor;
+        const { lateral: a, depth: b } = shown?.of.places.get(r.partId) ?? r.anchor;
         const point: Vec3 = [o[0] + a * l[0] + b * d[0], o[1] + a * l[1] + b * d[1], o[2] + a * l[2] + b * d[2]];
-        return [{ partId: r.partId, label: r.label, colour: r.colour, point }];
+        return [{ partId: r.partId, label: r.label, colour: r.colour, point, absent: item.absent }];
       });
     },
     onPaint(listener) {

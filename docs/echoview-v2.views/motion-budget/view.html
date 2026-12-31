@@ -23,7 +23,7 @@ export default (root, data, ui) => {
   ];
   box.append(ui.kpis([
     ...costs.slice(0, 4).map(([label, v, max, fmt]) => ({ label, value: fmt(v), sub: `budget ${fmt(max)}`, color: v <= max ? "ok" : "bad" })),
-    { label: "Phases seen while the probe moves", value: ui.num(r.moving.phasesSeen), sub: `at least ${b.movingPhases} in 2 s; ${r.loop.phases} once it stops`, color: r.moving.phasesSeen >= b.movingPhases ? "ok" : "bad" },
+    { label: "Phases seen while the probe moves", value: ui.num(r.moving.phasesSeen), sub: `at least ${b.movingPhases} in 2 s; all ${r.moving.settledFrames} once it stops`, color: r.moving.phasesSeen >= b.movingPhases ? "ok" : "bad" },
   ]));
   box.append(ui.h("div", { class: "u-h" }, "Share of each budget used"));
   box.append(ui.bars(costs.map(([label, v, max, fmt, note], i) => ({ label, value: v / max, color: i < 4 ? 1 : 2, note: note || `${fmt(v)} of ${fmt(max)}` })), { max: 1, format: (v) => ui.pct(v) }));

@@ -235,14 +235,24 @@ function samplePoint(ring: readonly PlanePoint[]): PlanePoint {
   return { lateral: (p.lateral + q.lateral) / 2, depth: (p.depth + q.depth) / 2 };
 }
 
+/**
+ * Whether a ring lies in another one. Rings of a part made of several closed
+ * pieces (the leaflets of a valve) may touch or overlap a little: those are
+ * side by side, not a hole.
+ */
+function ringInside(ring: readonly PlanePoint[], other: readonly PlanePoint[]): boolean {
+  if (!pointInRing(samplePoint(ring), other)) return false;
+  const outside = ring.reduce((n, p) => n + (pointInRing(p, other) ? 0 : 1), 0);
+  return outside <= ring.length / 10; // a hole may touch the outline
+}
+
 /** Nest rings into polygons by containment parity and orient them (outer CCW, holes CW). */
 function assemble(rings: PlanePoint[][]): SlicePolygon[] {
   const area = rings.map((r) => Math.abs(ringArea(r)));
   const containers = rings.map((r, i) => {
-    const p = samplePoint(r);
     const out: number[] = [];
     rings.forEach((other, j) => {
-      if (j !== i && area[j]! > area[i]! && pointInRing(p, other)) out.push(j);
+      if (j !== i && area[j]! > area[i]! && ringInside(r, other)) out.push(j);
     });
     return out;
   });
@@ -316,13 +326,13 @@ export function sliceParts(parts: readonly Part[], plane: ScanPlane, options: Sl
   return { plane, regions, warnings };
 }
 
-/** Distance from p to segment ab. */
-function segDist(p: PlanePoint, a: PlanePoint, b: PlanePoint): number {
+/** Squared distance from p to segment ab. */
+function segDist2(p: PlanePoint, a: PlanePoint, b: PlanePoint): number {
   const dx = b.lateral - a.lateral;
   const dy = b.depth - a.depth;
   const l2 = dx * dx + dy * dy;
   const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.lateral - a.lateral) * dx + (p.depth - a.depth) * dy) / l2));
-  return Math.hypot(p.lateral - (a.lateral + t * dx), p.depth - (a.depth + t * dy));
+  return (p.lateral - (a.lateral + t * dx)) ** 2 + (p.depth - (a.depth + t * dy)) ** 2;
 }
 
 /**
@@ -345,9 +355,15 @@ function labelAnchor(polygons: SlicePolygon[], covering: SlicePolygon[]): PlaneP
   }
   const inOwn = (q: PlanePoint) => polygons.some((p) => pointInPolygon(q, p));
   const inCover = (q: PlanePoint) => covering.some((p) => pointInPolygon(q, p));
-  const clearance = (q: PlanePoint, rings: PlanePoint[][]) => {
+  /** The least squared distance to any ring; stops once it is no more than `enough`. */
+  const clearance = (q: PlanePoint, rings: PlanePoint[][], enough: number) => {
     let d = Infinity;
-    for (const r of rings) for (let i = 0; i < r.length; i++) d = Math.min(d, segDist(q, r[i]!, r[(i + 1) % r.length]!));
+    for (const r of rings) {
+      for (let i = 0; i < r.length; i++) {
+        d = Math.min(d, segDist2(q, r[i]!, r[(i + 1) % r.length]!));
+        if (d <= enough) return d;
+      }
+    }
     return d;
   };
   const candidates: PlanePoint[] = [];
@@ -385,7 +401,9 @@ function labelAnchor(polygons: SlicePolygon[], covering: SlicePolygon[]): PlaneP
   for (const useCover of [true, false]) {
     for (const q of candidates) {
       if (!inOwn(q) || (useCover && inCover(q))) continue;
-      const s = Math.min(clearance(q, own), useCover ? clearance(q, cover) : Infinity);
+      const free = clearance(q, own, bestScore);
+      if (free <= bestScore) continue;
+      const s = Math.min(free, useCover ? clearance(q, cover, bestScore) : Infinity);
       if (s > bestScore) {
         bestScore = s;
         best = q;

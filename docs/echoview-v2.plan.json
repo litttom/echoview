@@ -1093,7 +1093,8 @@
         "From H1: the probe is out of reach during any quiz. Change probeInReach in src/app/display.ts and the quiz CSS that hides the controls and inset. Read the pose from controls.pose().",
         "From P2: 200 mm depth in PLAX for every case; hide fluid labels, captions and tap names while asking; fix the caption and 3D highlight disagreeing when fluid appears or goes (P2-7)."
       ],
-      "sessions": ["local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392"]
+      "sessions": ["local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392"],
+      "status": "active"
     },
     "M1": {
       "title": "Join everything",
@@ -1287,7 +1288,7 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-31 01:11",
+  "updated": "2026-12-31 01:16",
   "hours": {
     "updated": "2026-12-31 01:15",
     "days": {

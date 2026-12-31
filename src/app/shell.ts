@@ -1,3 +1,4 @@
+import type { Conditions } from '../core';
 import { viewAction, type Content, type Slot } from './gestures';
 import { bindPointer } from './pointer';
 import { mountScene, type SceneView } from '../scene';
@@ -9,7 +10,8 @@ import { nextHighlight, selectedView, viewButtons, type ViewButton } from './lin
 import { quizData } from '../quiz';
 import { createQuizPanel, type QuizPanel } from './quiz';
 import { createNotesSheet } from './notes';
-import { createDisplay, echoOptions, namedHighlight, probeInReach, type DisplayState } from './display';
+import { createBeat, type Beat } from './beat';
+import { INITIAL_DISPLAY, createDisplay, echoOptions, heartbeat, namedHighlight, probeInReach, type DisplayState } from './display';
 import { mountProbeTouch, type ProbeTouch } from './probe-touch';
 
 /**
@@ -86,6 +88,8 @@ export interface Shell {
   readonly echo: EchoView;
   /** Slices and moving meshes for both views, from one builder (K1). */
   readonly source: HeartSource;
+  /** The beating heart in both views (R2). */
+  readonly beat: Beat;
   /** The probe controls (B4); their pose drives the scene. */
   readonly controls: ProbeControls;
   /** Moving the probe by touch in the 3D view (H1). */
@@ -97,11 +101,20 @@ export interface Shell {
   readonly quiz: QuizPanel;
 }
 
-export function mountShell(root: HTMLElement): Shell {
-  const display = createDisplay();
+export interface ShellOptions {
+  /** The heart that beats; normal when left out. */
+  readonly conditions?: Conditions;
+  /** Whether it plays at first; when left out, unless less motion is asked for. */
+  readonly playing?: boolean;
+}
+
+export function mountShell(root: HTMLElement, options: ShellOptions = {}): Shell {
+  // someone who asked for less motion gets a still heart, and can still play it
+  const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const display = createDisplay({ ...INITIAL_DISPLAY, playing: options.playing ?? !lessMotion.matches });
   // the rest heart: the presets, the skin, the quiz and the still 3D scene belong to it; what moves comes from `source`
   const rest = buildHeartModel();
-  const source = createHeartSource();
+  const source = createHeartSource({ rest });
   const presets = viewPresets(rest);
   const skin = createSkin(rest.find((p) => p.id === 'chest')!.mesh);
   const controls = createProbeControls(new ProbeControlModel(presets, 'plax', skin), presets);
@@ -131,14 +144,21 @@ export function mountShell(root: HTMLElement): Shell {
   const notes = createNotesSheet();
   const notesOpen = el('button', { type: 'button', id: 'notes-open', 'aria-haspopup': 'dialog' }, "What's new");
   notesOpen.addEventListener('click', () => notes.open());
+  const beatToggle = el('button', { type: 'button', id: 'beat-toggle' });
+  beatToggle.addEventListener('click', () => display.setPlaying(!display.state().playing));
+  lessMotion.addEventListener('change', () => {
+    if (lessMotion.matches) display.setPlaying(false);
+  });
   const insetHint = el('div', { id: 'inset-hint', 'aria-hidden': 'true' }, 'Tap to move the probe');
   // the echo image's own notice advises moving the probe, which a quiz does not offer: this one covers it there
   const failedNote = el('p', { id: 'echo-failed', hidden: '' }, 'This image could not be drawn.');
-  const viewArea = el('div', { id: 'view-area' }, main, failedNote, inset, insetHint, caption, quizOpen, notesOpen);
+  const drawingNote = el('p', { id: 'echo-drawing', role: 'status' }, 'Drawing the echo image…');
+  const viewArea = el('div', { id: 'view-area' }, main, failedNote, drawingNote, inset, insetHint, caption, quizOpen, beatToggle, notesOpen);
 
   const echoView = mountEcho(controls.pose(), source);
   const scene3d = mountScene(controls.pose(), rest);
   insetHint.hidden = scene3d.content === null; // without WebGL there is no probe to move
+  void echoView.settled().then(() => drawingNote.remove());
   const scene: SceneView = {
     ...scene3d,
     setPose(pose, sector) {
@@ -157,7 +177,7 @@ export function mountShell(root: HTMLElement): Shell {
       return;
     }
     const highlighted = namedHighlight(state);
-    const points = state.labels ? echoView.labelPoints() : echoView.labelPoints().filter((l) => l.partId === highlighted);
+    const points = echoView.labelPoints().filter((l) => (l.partId === highlighted ? !l.absent : state.labels));
     const info = highlighted ? scene3d.content?.info(highlighted) : undefined;
     // a highlighted part the plane does not cut is named at its centre
     const extra =
@@ -179,9 +199,22 @@ export function mountShell(root: HTMLElement): Shell {
     controls,
     skin,
     inReach: () => probeInReach(display.state()),
-    covers: () => [inset, quizOpen, notesOpen, ...(caption.hidden ? [] : [caption])],
+    covers: () => [inset, quizOpen, beatToggle, notesOpen, ...(caption.hidden ? [] : [caption])],
     onGrab: display.setProbeTouched,
   });
+
+  const beat = createBeat({ echo: echoView, scene, source }, options.conditions);
+  const drawBeat = (state: DisplayState): void => {
+    beatToggle.dataset['state'] = state.playing ? 'playing' : 'paused';
+    beatToggle.setAttribute('aria-label', state.playing ? 'Pause the heartbeat' : 'Play the heartbeat');
+    const now = heartbeat(state);
+    if (now === 'still') beat.stop();
+    else if (now === 'held') beat.pause();
+    // the still image first: it is there sooner than the loop
+    else void echoView.settled().then(() => {
+      if (heartbeat(display.state()) === 'beats') beat.start();
+    });
+  };
 
   /** Name and colour of a part; one that exists only in some states may not have reached the 3D scene yet. */
   const nameOf = (partId: string): { label: string; colour: string } | undefined => scene3d.content?.info(partId) ?? STATE_PARTS.find((p) => p.id === partId);
@@ -213,6 +246,7 @@ export function mountShell(root: HTMLElement): Shell {
       else root.dataset['quiz'] = state.quiz;
       syncFailed();
     }
+    if (changed('playing', 'quiz')) drawBeat(state);
     if (changed('probeTouched')) viewArea.toggleAttribute('data-probe-touched', state.probeTouched);
     if (changed('highlight')) {
       scene3d.setHighlight(namedHighlight(state));
@@ -307,6 +341,7 @@ export function mountShell(root: HTMLElement): Shell {
     scene,
     echo: echoView,
     source,
+    beat,
     controls,
     probeTouch,
     highlight: () => namedHighlight(display.state()),

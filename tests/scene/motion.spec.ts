@@ -5,7 +5,7 @@ import { MOTION_BUDGET as BUDGET } from '../../src/slice/budget';
 import { timeLook } from '../look/page-work';
 
 /**
- * The beating heart against its budgets (plan step K1; docs/echoview-v2.md
+ * The beating heart against its budgets (plan steps K1 and R2; docs/echoview-v2.md
  * "Motion budget"), at 390x844 and 4x CPU throttle. CDP throttles the page's
  * main thread but not its workers, so build times are measured with the
  * worker taken away: the same builder then runs on the throttled main thread.
@@ -19,7 +19,7 @@ interface Beat {
   stop(): void;
   ready(): Promise<void>;
   show(frame: number): void;
-  figures(): { phases: number; echoFrames: number; sceneFrames: number; echoLoopMs: number; meshLoopMs: number; bytes: { echo: number; scene: number; builder: number } };
+  figures(): { phases: number; loopFrames: number; echoFrames: number; sceneFrames: number; echoLoopMs: number; meshLoopMs: number; bytes: { echo: number; scene: number; builder: number } };
 }
 interface Hook {
   swap(): void;
@@ -46,26 +46,7 @@ const throttle = async (page: Page, rate: number): Promise<void> => {
 };
 const report = (name: string, figures: unknown): void => console.log(name, JSON.stringify(figures));
 
-test('users do not see any motion or control for it until R2', async ({ page }) => {
-  const errors = await open(page, '');
-  const main = page.locator('#view-main canvas[data-content="echo"]');
-  // the first image comes from the worker: wait until it is drawn, then let the layout settle
-  await main.evaluate(async (c: HTMLCanvasElement) => {
-    const drawn = () => c.width > 0 && c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((v) => v > 0);
-    while (!drawn()) await new Promise((r) => setTimeout(r, 50));
-  });
-  // the scan look replaces the plain image when its first picture is ready
-  await expect(page.locator('#view-main .look-canvas')).toBeVisible();
-  await page.waitForTimeout(500);
-  const before = await main.screenshot();
-  await page.waitForTimeout(700);
-  expect((await main.screenshot()).equals(before)).toBe(true);
-  await expect(page.getByRole('button', { name: /play|pause|beat/i })).toHaveCount(0);
-  expect(await page.evaluate(() => '__echoview' in window)).toBe(false);
-  expect(errors).toEqual([]);
-});
-
-test('the left ventricle beats in the echo image and in 3D, and stopping gives the still heart back', async ({ page }) => {
+test('the heart beats in the echo image and in 3D, and stopping gives the still heart back', async ({ page }) => {
   const errors = await open(page);
   const shots = await page.evaluate(async () => {
     const app = (window as unknown as W).__echoview;
@@ -113,7 +94,7 @@ test('playback: each frame of both views fits the budget under 4x CPU throttle',
       const app = (window as unknown as W).__echoview;
       if (app.mainContent() !== main) app.swap();
       const next = (): Promise<number> => new Promise((r) => requestAnimationFrame(r));
-      const { phases } = app.beat.figures();
+      const { loopFrames } = app.beat.figures();
       window.__lookWork.length = 0;
       const echo: number[] = [];
       const scene: number[] = [];
@@ -122,10 +103,10 @@ test('playback: each frame of both views fits the budget under 4x CPU throttle',
       let calls = 0;
       let triangles = 0;
       // the first round prepares each phase for this size; it counts too
-      for (let i = 0; i < phases * 4; i++) {
+      for (let i = 0; i < loopFrames; i++) {
         await next();
         const t0 = performance.now();
-        app.beat.show(i % phases);
+        app.beat.show(i);
         app.echo.renderNow();
         const t1 = performance.now();
         app.scene.renderNow();
@@ -200,8 +181,10 @@ test('building the loop at phone speed, and the memory it holds, fit the budget'
   expect(first.inWorker).toBe(false);
   await expect(page.locator('#view-main .look-canvas')).toBeVisible();
   expect(first.phases).toBe(BUDGET.phases);
-  expect(first.echoFrames).toBe(BUDGET.phases);
-  expect(first.sceneFrames).toBe(BUDGET.phases);
+  // the loop lasts a breath of four beats
+  expect(first.loopFrames).toBe(4 * BUDGET.phases);
+  expect(first.echoFrames).toBe(first.loopFrames);
+  expect(first.sceneFrames).toBe(first.loopFrames);
   expect(first.echoLoopMs).toBeGreaterThan(0);
   expect(Math.max(first.echoLoopMs, first.meshLoopMs)).toBeLessThanOrEqual(BUDGET.firstLoopMs);
   expect(again.echoLoopMs).toBeLessThanOrEqual(BUDGET.nextPoseLoopMs);
@@ -237,7 +220,7 @@ test('a moving probe still shows a beating heart', async ({ page }, info) => {
       if (f !== null) seen.add(f);
     }
     await app.beat.ready();
-    return { phasesSeen: seen.size, slices: app.echo.state().slices - slices0, settledFrames: app.beat.figures().echoFrames, work };
+    return { phasesSeen: seen.size, slices: app.echo.state().slices - slices0, settledFrames: app.beat.figures().echoFrames, loopFrames: app.beat.figures().loopFrames, work };
   }, poses);
   const figures = { phasesSeen: r.phasesSeen, poseMs: quantile(r.work, 0.5), settledFrames: r.settledFrames };
   report('moving probe bench', figures);
@@ -245,6 +228,6 @@ test('a moving probe still shows a beating heart', async ({ page }, info) => {
   expect(r.phasesSeen).toBeGreaterThanOrEqual(BUDGET.movingPhases);
   expect(quantile(r.work, 0.5)).toBeLessThanOrEqual(BUDGET.frameMs);
   // once it stops, the loop is whole again
-  expect(r.settledFrames).toBe(BUDGET.phases);
+  expect(r.settledFrames).toBe(r.loopFrames);
   expect(errors).toEqual([]);
 });

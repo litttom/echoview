@@ -45,6 +45,17 @@ export interface EchoItem {
   readonly inSector: boolean;
 }
 
+/**
+ * What is named while the heart beats (R2): every structure of the loop, so
+ * that names do not take each other's places from phase to phase.
+ */
+export interface EchoName extends EchoItem {
+  /** Not on the image in this phase: its place is kept free. */
+  readonly absent: boolean;
+  /** Leaves the scan plane during the beat: gives way to those that stay. */
+  readonly passing: boolean;
+}
+
 /** Room left above and below the sector, CSS px (the marker dot sits in the top band). */
 export function echoPadding(v: Viewport): number {
   return Math.min(8, v.height * 0.05);
