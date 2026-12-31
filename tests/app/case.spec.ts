@@ -71,7 +71,18 @@ async function find(page: Page, view: CaseViewId): Promise<void> {
 }
 
 /** Everything of the page a reader or a screen reader could learn from, images aside. */
-const pageText = (page: Page) => page.evaluate(() => `${location.href}\n${document.title}\n${document.getElementById('app')!.outerHTML}`);
+async function pageText(page: Page): Promise<string> {
+  // once the image is up and nothing on the page changes any more
+  await expect(page.locator('#view-main .look-canvas')).toBeVisible();
+  const read = (): Promise<string> => page.evaluate(() => `${location.href}\n${document.title}\n${document.getElementById('app')!.outerHTML}`);
+  let text = '';
+  await expect(async () => {
+    const was = text;
+    text = await read();
+    expect(text === was).toBe(true);
+  }).toPass({ intervals: [150], timeout: 10_000 });
+  return text;
+}
 
 /** What must not differ between hearts, and must name nothing. */
 async function givesNothingAway(page: Page): Promise<string> {
@@ -167,7 +178,13 @@ test('the probe is moved by touch in the 3D view during a case, and the images s
   const turn = page.locator('[data-handle="turn"]');
   await expect(turn).toBeVisible();
   const before = await page.evaluate(() => (window as unknown as W).__echoview.controls.state().rotationDeg);
-  const box = (await turn.boundingBox())!;
+  // the views change places: take hold of the handle once it stays where it is
+  let box = { x: 0, y: 0, width: 0, height: 0 };
+  await expect(async () => {
+    const was = box;
+    box = (await turn.boundingBox())!;
+    expect(box).toEqual(was);
+  }).toPass({ intervals: [150] });
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   await page.mouse.move(x, y);
   await page.mouse.down();

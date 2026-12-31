@@ -84,6 +84,11 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string,
   e.append(...children);
   return e;
 }
+/** Swap in new children, unless they read the same as the ones there: a finger or the focus may be on one of them. */
+function redraw(parent: HTMLElement, ...children: HTMLElement[]): void {
+  const html = children.map((c) => c.outerHTML).join('');
+  if (parent.innerHTML !== html) parent.replaceChildren(...children);
+}
 function button(text: string, onClick: () => void, attrs: Record<string, string> = {}): HTMLButtonElement {
   const b = el('button', { type: 'button', ...attrs }, text);
   b.addEventListener('click', onClick);
@@ -143,7 +148,7 @@ export function createCasePanel(host: CaseHost): CasePanel {
     const left = CASE_VIEWS.filter((v) => !found.has(v));
     title.textContent = left.length === 0 ? 'All five views found' : `Find the views: ${found.size} of ${CASE_VIEWS.length}`;
     chips.setAttribute('aria-label', 'Views to find');
-    chips.replaceChildren(
+    redraw(chips,
       ...CASE_VIEWS.map((v) => chip(SHORT[v], `${FULL[v]}${found.has(v) ? ', found' : ''}`, { pressed: v === target, ...(found.has(v) ? { mark: 'found' } : {}) }, () => aim(v))),
     );
     const here = checked && missing.length === 0;
@@ -155,8 +160,7 @@ export function createCasePanel(host: CaseHost): CasePanel {
     choices.replaceChildren();
     const next = left.find((v) => CASE_VIEWS.indexOf(v) > CASE_VIEWS.indexOf(target)) ?? left[0];
     const go = button(left.length === 0 ? 'Answer the questions' : 'Go to the questions', toAnswers, { id: 'case-answer', ...(left.length === 0 ? { class: 'case-primary' } : {}) });
-    actions.replaceChildren(go);
-    if (found.has(target) && next) actions.append(button(`Next: ${SHORT[next]}`, () => aim(next), { id: 'case-next', class: 'case-primary' }));
+    redraw(actions, go, ...(found.has(target) && next ? [button(`Next: ${SHORT[next]}`, () => aim(next), { id: 'case-next', class: 'case-primary' })] : []));
   };
 
   /** Judge the image at the probe once it rests: on the slice of this very heart. */
