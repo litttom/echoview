@@ -15,9 +15,15 @@ export const NORMAL_SHARE = 0.4;
 /** How far off its standard view the probe lands at a window, degrees either way: far enough that no view is found before she moves it. */
 export const LANDING = Object.freeze({ rotation: [45, 55], tilt: [8, 14] } as const);
 
-/** Where the probe lands, a new place each time. */
+/** Keeps the landing's random numbers apart from the ones that draw the case. */
+const LANDING_STREAM = 0x5bd1e995;
+
+/**
+ * Where the probe lands, a new place each time. The angles show on screen, so they must say nothing about the heart
+ * `drawCase` picks for the same seed.
+ */
 export function landings(seed: number): () => { readonly rotationDeg: number; readonly tiltDeg: number } {
-  const rand = seededRandom(seed);
+  const rand = seededRandom(Math.imul(seed ^ LANDING_STREAM, 0x9e3779b1) >>> 0);
   const either = ([from, to]: readonly [number, number]): number => (rand() < 0.5 ? -1 : 1) * Math.round(from + rand() * (to - from));
   return () => ({ rotationDeg: either(LANDING.rotation), tiltDeg: either(LANDING.tilt) });
 }

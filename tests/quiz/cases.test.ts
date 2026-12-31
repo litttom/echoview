@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildHeartModel, createHeartModel } from '../../src/anatomy';
 import { heartState, planeFromPose, rockPose, rotatePose, tiltPose, withConditions } from '../../src/core';
 import { FINDINGS, NAMED_CONDITIONS, namedCondition, type Finding, type NamedCondition } from '../../src/pathology';
-import { ANSWERS, CASE_SECTOR, CASE_VIEWS, FINDING_INFO, LANDING, NORMAL_SHARE, checkCaseView, drawCase, markCase, type CaseAnswer, type CaseViewId } from '../../src/quiz';
+import { ANSWERS, CASE_SECTOR, CASE_VIEWS, FINDING_INFO, LANDING, NORMAL_SHARE, checkCaseView, drawCase, landings, markCase, seededRandom, type CaseAnswer, type CaseViewId } from '../../src/quiz';
 import { sliceParts, type Slice } from '../../src/slice/geometry';
 import { VIEW_IDS, viewPresets } from '../../src/views';
 import { ProbeControlModel, createSkin } from '../../src/controls';
@@ -163,12 +163,12 @@ describe('marking', () => {
     const c: NamedCondition = {
       id: 'made-up', name: 'Made up',
       conditions: withConditions({ pericardialFluid: { posteriorMm: 15, anteriorMm: 12 }, pleuralFluid: { rightMm: 25 } }),
-      findings: ['lv-impaired', 'pericardial-fluid'],
+      findings: ['lv-impaired', 'pericardial-fluid', 'pleural-fluid'],
       shownIn: [{ view: 'plax', depthMm: 200 }],
     };
     const r = markCase(c, foundIn(c, CASE_VIEWS), truth(c));
     expect(r.right).toBe(FINDINGS.length);
-    expect(r.findings.filter((f) => f.truth === 'yes').map((f) => f.view)).toEqual(['plax', 'plax']);
+    expect(r.findings.filter((f) => f.truth === 'yes').map((f) => f.view)).toEqual(['plax', 'plax', 'a4c']);
   });
 
   it('every question names views a case asks for', () => {
@@ -182,6 +182,34 @@ describe('marking', () => {
 });
 
 describe('where the probe lands', () => {
+  it('says nothing about the heart: every condition has the same share of every landing, for the seeds a case takes', () => {
+    const rand = seededRandom(20261231);
+    const n = 40_000;
+    const count = new Map<string, number>();
+    const add = (k: string) => count.set(k, (count.get(k) ?? 0) + 1);
+    const marks = new Set<string>();
+    for (let i = 0; i < n; i++) {
+      const seed = Math.floor(rand() * 2 ** 31);
+      const heart = drawCase(seed).id;
+      const land = landings(seed);
+      const first = land();
+      const second = land();
+      add(heart);
+      for (const m of [`turn ${first.rotationDeg}`, `lean ${first.tiltDeg}`, `turns ${Math.sign(first.rotationDeg)}`, `next ${Math.sign(second.rotationDeg)} ${Math.sign(second.tiltDeg)}`]) {
+        marks.add(m);
+        add(m);
+        add(`${heart}|${m}`);
+      }
+    }
+    for (const { id } of NAMED_CONDITIONS) {
+      for (const m of marks) {
+        const expected = (count.get(id)! * count.get(m)!) / n;
+        // chance alone stays within five standard deviations
+        expect(Math.abs((count.get(`${id}|${m}`) ?? 0) - expected), `${id}, ${m}`).toBeLessThan(5 * Math.sqrt(expected));
+      }
+    }
+  });
+
   it('no view is found before the probe is moved', () => {
     const controls = new ProbeControlModel(presets, 'plax', createSkin(rest.find((p) => p.id === 'chest')!.mesh));
     const at: Record<CaseViewId, EchoWindow> = { plax: 'parasternal', 'psax-pm': 'parasternal', a4c: 'apical', 'subcostal-4c': 'subcostal', 'subcostal-ivc': 'subcostal' };
