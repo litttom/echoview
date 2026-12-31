@@ -74,7 +74,12 @@ describe('loop at a settled pose', () => {
   });
 
   it('drops the rest of a loop when the probe moves on', async () => {
-    const { slicer, slices } = setup();
+    // phases that take a phone's time: without a worker several quick ones are answered before the page gets its turn
+    const { slicer, slices } = setup((s) => {
+      const until = performance.now() + 8;
+      while (performance.now() < until);
+      return model.parts(s);
+    });
     slicer.request(plax, { states, at: 0 });
     await soon(slicer.settled());
     const next = slicer.request(a4c, { states, at: 2 });
