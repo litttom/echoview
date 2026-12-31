@@ -1511,7 +1511,10 @@
             "requirement": "Done when: nothing on screen gives the answer away; docs/echoview-v2.md P4, 'Not given away'.",
             "note": "Draw the landing from numbers independent of the case (its own random seed, or a properly separated stream), and add a unit test over many seeds, using the path `begin` uses, that the landing's direction and size do not depend on the drawn condition. The current tests miss it: every browser comparison calls `begin({ seed: 7, condition })`, which fixes the landing and bypasses `drawCase`, and the …",
             "plain": "The angle the probe starts at, shown as a number on screen, reveals the hidden diagnosis: in half of all cases it means the heart is certainly not normal, and it nearly always says which condition it is. Anyone who plays a few cases could notice the pattern and answer without looking at the images.",
-            "status": "new"
+            "status": "new",
+            "answer": "fixed",
+            "answered_round": 5,
+            "reply": "The landing draws from its own stream of random numbers; a unit test over 40,000 seeds checks that no landing is more common for any condition, and fails without the fix."
           },
           {
             "id": "P4-7",
@@ -1545,7 +1548,10 @@
           "question": "After 3 review rounds the reviewer still will not sign this step off (1 serious problem open). Keep fixing, or accept it as is?",
           "why": "The technical detail is in this card's Code review section.",
           "brief": {
-            "reviewer": "The angle the probe starts at, shown as a number on screen, reveals the hidden diagnosis: in half of all cases it means the heart is certainly not normal, and it nearly always says which condition it is. Anyone who plays a few cases could notice the pattern and answer without looking at the images."
+            "reviewer": "The angle the probe starts at, shown as a number on screen, reveals the hidden diagnosis: in half of all cases it means the heart is certainly not normal, and it nearly always says which condition it is. Anyone who plays a few cases could notice the pattern and answer without looking at the images.",
+            "task": "A new quiz: the learner scans a hidden heart, answers seven questions about it, and sees each answer explained beside a normal heart.",
+            "problem": "The angle the probe starts at gave away which condition was hidden. The repair is written and its tests pass, but no fresh reviewer has checked it, and the quiz is not live yet.",
+            "coder": "The reviewer is right, and it was a real mistake. It is repaired; one more review of the repaired version, and then it can go live. Accepting as is would put it live without that last check."
           },
           "options": [
             {"label": "Keep fixing", "detail": "the coding agent keeps going until the reviewer agrees; this takes longer"},
