@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { END_SYSTOLE, NORMAL_CONDITIONS, heartState, validateParts, withConditions, type PartMesh, type Vec3 } from '../../src/core';
 import { MODEL_TRIANGLE_BUDGET, pointInMesh, tissueMotion, triangleCount } from '../../src/anatomy';
 import { NAMED_CONDITIONS, namedCondition } from '../../src/pathology';
-import { pickRegion } from '../../src/slice/geometry';
+import { pickRegion, pointInPolygon } from '../../src/slice/geometry';
 import { VIEW_IDS } from '../../src/views';
 import { cut, model, phasesOf, rest } from './helpers';
 
@@ -62,16 +62,28 @@ describe.each(IDS)('%s is a sound heart in its chest', (id) => {
     }
   });
 
-  it('lets lung, liver and chest wall show nowhere inside the pericardium, and stays inside the chest, in any view', () => {
+  // the model leaves a gap between the heart and its sac, 8 to 10 mm across where a view cuts it at a slant, through which its surroundings show, in the normal heart too
+  it('lets lung, liver and bone show inside the pericardium only in the thin gap along the sac, and stays inside the chest, in any view', () => {
+    const toOutline = (p: { lateral: number; depth: number }, ring: readonly { lateral: number; depth: number }[]): number =>
+      Math.min(...ring.map((a, i) => {
+        const b = ring[(i + 1) % ring.length]!;
+        const [dx, dy] = [b.lateral - a.lateral, b.depth - a.depth];
+        const k = Math.max(0, Math.min(1, ((p.lateral - a.lateral) * dx + (p.depth - a.depth) * dy) / (dx * dx + dy * dy || 1)));
+        return Math.hypot(p.lateral - a.lateral - k * dx, p.depth - a.depth - k * dy);
+      }));
     for (const view of VIEW_IDS) {
       for (const cardiac of [0, END_SYSTOLE]) {
         const slice = cut(view, heartState({ cardiac, conditions }));
         const normal = cut(view, heartState({ cardiac }));
         expect(slice.warnings).toEqual([]);
+        const sac = slice.regions.find((r) => r.partId === 'pericardium')?.polygons ?? [];
         for (let depth = 3; depth <= 220; depth += 5) {
           for (let lateral = -Math.min(depth, 110); lateral <= Math.min(depth, 110); lateral += 5) {
             const p = { lateral, depth };
             const top = pickRegion(slice, p);
+            if (/^(sternum|liver|lung|rib)/.test(top?.partId ?? '')) {
+              for (const s of sac.filter((x) => pointInPolygon(p, { outer: x.outer, holes: [] }))) expect(toOutline(p, s.outer), `${top!.partId}, ${view} ${lateral},${depth}`).toBeLessThan(10);
+            }
             if (!pickRegion(normal, p)) expect(top, `${view} ${lateral},${depth}`).toBeUndefined();
             else expect(top, `${view} ${lateral},${depth}`).toBeDefined();
           }

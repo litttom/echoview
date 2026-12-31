@@ -33,7 +33,7 @@ export default (root, data, ui) => {
     box.append(ui.interval(s.rows.map((r) => ({
       label: r.condition, key: `${s.name} ${r.condition}`, value: r.value, flag: r.has, note: r.has ? "has the finding" : "",
       detail: { title: `${s.name}: ${r.condition}`, text: `Measured on the slice of the ${s.view} view.`, facts: [["Measured", show(r.value)], ["A case needs", needs], ["Has the finding", r.has ? "yes" : "no"]] },
-    })), { domain: [0, 1.15 * Math.max(s.criterion, ...s.rows.map((r) => r.value))], line: { at: s.criterion, label: "criterion" }, format: show, ticks: 4, color: "c1" }));
+    })), { domain: [0, 1.15 * Math.max(s.criterion, ...s.rows.map((r) => r.value))], line: { at: s.criterion, label: "criterion" }, format: show, tickFormat: (t) => ui.num(t, s.unit === "" ? 1 : 0), ticks: 4, color: "c1" }));
   }
 };
 </script>

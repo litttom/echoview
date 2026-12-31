@@ -96,7 +96,7 @@ export const NAMED_CONDITIONS: readonly NamedCondition[] = Object.freeze([
   {
     id: 'lv-impaired',
     name: 'Significantly impaired left ventricle',
-    conditions: withConditions({ lv: { inward: 0.32, lengthwise: 0.45 } }),
+    conditions: withConditions({ lv: { inward: 0.32, lengthwise: 0.48 }, rv: { lengthwise: 1.01 } }),
     findings: ['lv-impaired'],
     shownIn: inViews('a4c', 'plax', 'psax-pm'),
   },

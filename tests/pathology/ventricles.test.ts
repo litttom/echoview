@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { END_SYSTOLE, heartState, withConditions, type Conditions } from '../../src/core';
+import { END_SYSTOLE, cross, dot, heartState, norm, patientToPlane, planeFromPose, sub, withConditions, type Conditions, type Vec3 } from '../../src/core';
+import { tissueMotion } from '../../src/anatomy';
+import { valvePositions } from '../../src/anatomy/heart';
 import {
-  CRITERIA, FINDINGS, NAMED_CONDITIONS, chamberArea, lvDiameter, measureVentricles, namedCondition, ringTravel, septumFlattening, ventricleFindings, wallThickness,
+  CRITERIA, FINDINGS, NAMED_CONDITIONS, chamberArea, lvAxis, lvDiameter, measureVentricles, namedCondition, ringTravel, septumFlattening, ventricleFindings, wallThickness,
   type VentricleSigns,
 } from '../../src/pathology';
 import { MOTION_BUDGET } from '../../src/slice/budget';
 import { pickRegion } from '../../src/slice/geometry';
-import { cut, still } from './helpers';
+import { viewPreset } from '../../src/views';
+import { cut, model, rest, still } from './helpers';
 
 /** Low preload and the ventricles (plan step P3), measured on the slices of the views that show them. Criteria: docs/fusic-reference.md, sections 2 and 4. */
 
@@ -35,10 +38,10 @@ describe('the criteria', () => {
     expect(C.lvDilated.yes).toBeGreaterThanOrEqual(65);
     expect(C.lvDilated.no).toBeLessThanOrEqual(50);
     expect(C.lvEjection).toMatchObject({ yes: 0.35, no: 0.55 });
-    expect(C.mapse).toMatchObject({ yes: 8, no: 12 });
+    expect(C.mapse).toMatchObject({ yes: 8, no: 12.5 });
     expect(C.rvToLv.yes).toBeGreaterThanOrEqual(0.8);
     expect(C.rvToLv.no).toBeLessThanOrEqual(0.55);
-    expect(C.tapse).toMatchObject({ yes: 12, no: 17 });
+    expect(C.tapse).toMatchObject({ yes: 12, no: 18 });
     expect(C.ivcSmall.yes).toBeLessThanOrEqual(10);
     expect(C.ivcCollapse.yes).toBeGreaterThanOrEqual(0.5);
   });
@@ -98,6 +101,62 @@ describe('LV dilated', () => {
       const mm = wallThickness(cut('psax-pm', still(c.conditions)));
       expect(mm, c.id).toBeGreaterThanOrEqual(5);
       expect(mm, c.id).toBeLessThanOrEqual(11);
+    }
+  });
+});
+
+describe('the valves', () => {
+  /** A leaflet hanging open at early filling: its bulk, mm³, its length from hinge to free edge and its width along the hinge, mm. */
+  const leaflet = (id: string, part: string): { bulk: number; length: number; width: number } => {
+    const { positions, indices } = model.parts(heartState({ cardiac: 0.52, conditions: namedCondition(id).conditions })).find((p) => p.id === part)!.mesh;
+    const v = (i: number): Vec3 => [positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!];
+    let bulk = 0;
+    for (let i = 0; i < indices.length; i += 3) bulk += dot(v(indices[i]!), cross(v(indices[i + 1]!), v(indices[i + 2]!))) / 6;
+    // its middle rib: 7 vertices from the hinge to the edge
+    let length = 0;
+    for (let j = 0; j < 6; j++) length += norm(sub(v(5 * 14 + j + 1), v(5 * 14 + j)));
+    let width = 0;
+    for (let i = 0; i < 10; i++) width += norm(sub(v((i + 1) * 14), v(i * 14)));
+    return { bulk: Math.abs(bulk), length, width };
+  };
+
+  it('keep the size of their leaflets in a dilated ventricle, which would otherwise look stenosed', () => {
+    for (const [id, part] of [
+      ['lv-dilated', 'mitral-anterior-leaflet'], ['lv-dilated', 'mitral-posterior-leaflet'],
+      ...CASES['rv-dilated'].map((c) => [c, 'tricuspid-valve'] as const),
+    ] as const) {
+      const [own, normal] = [leaflet(id, part), leaflet('normal', part)];
+      expect(own.length / normal.length, `${id}, length of ${part}`).toBeGreaterThan(0.9);
+      expect(own.length / normal.length, `${id}, length of ${part}`).toBeLessThan(1.1);
+      // the ring is wider, so the leaflet is too, but no thicker
+      expect(own.bulk / normal.bulk / (own.width / normal.width), `${id}, thickness of ${part}`).toBeLessThan(1.15);
+    }
+  });
+
+  it('travel in the slice as far as the tissue they hang from: MAPSE and TAPSE are not read off a leaflet that bulges past its hinge', () => {
+    const plane = planeFromPose(viewPreset('a4c', rest).pose);
+    const axis = (q: Vec3, p: Vec3): number => {
+      const [a, b] = [patientToPlane(q, plane), patientToPlane(p, plane)];
+      const d = lvAxis(cut('a4c', still(namedCondition('normal').conditions))).toApex;
+      return (a.lateral - b.lateral) * d.lateral + (a.depth - b.depth) * d.depth;
+    };
+    // the hinge line of a leaflet where the view cuts it, furthest from the other ventricle
+    const hinge = (ventricle: 'lv' | 'rv'): Vec3 => {
+      const [part, sign] = ventricle === 'lv' ? (['mitral-posterior-leaflet', 1] as const) : (['tricuspid-valve', -1] as const);
+      const p = valvePositions(part, 1);
+      const ribs = Array.from({ length: p.length / 42 }, (_, i): Vec3 => [p[42 * i]!, p[42 * i + 1]!, p[42 * i + 2]!]);
+      const near = ribs.filter((q) => Math.abs(dot(sub(q, plane.origin), plane.normal)) < 4);
+      expect(near.length).toBeGreaterThan(0);
+      return near.reduce((a, q) => (sign * (q[0] - a[0]) > 0 ? q : a));
+    };
+    for (const id of IDS) {
+      const { conditions } = namedCondition(id);
+      const [from, to] = [0, END_SYSTOLE].map((cardiac) => tissueMotion(heartState({ cardiac, conditions })));
+      for (const v of ['lv', 'rv'] as const) {
+        const h = hinge(v);
+        const seen = ringTravel(at(id, 'a4c', 0), at(id, 'a4c', END_SYSTOLE), v).mm;
+        expect(Math.abs(seen - axis(to!.toMoved(h), from!.toMoved(h))), `${id} ${v}: ${seen}`).toBeLessThan(1.5);
+      }
     }
   });
 });

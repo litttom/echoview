@@ -296,7 +296,7 @@
     },
     {
      "condition": "Significantly impaired left ventricle",
-     "value": 25.76,
+     "value": 26.11,
      "has": true
     },
     {
@@ -345,7 +345,7 @@
     },
     {
      "condition": "Significantly impaired left ventricle",
-     "value": 7.32,
+     "value": 7.74,
      "has": true
     },
     {
@@ -443,22 +443,22 @@
     },
     {
      "condition": "Significantly impaired left ventricle",
-     "value": 17.69,
+     "value": 18.01,
      "has": false
     },
     {
      "condition": "Dilated right ventricle",
-     "value": 18.46,
+     "value": 21.14,
      "has": false
     },
     {
      "condition": "Dilated right ventricle, septum flat in diastole",
-     "value": 20.6,
+     "value": 20.64,
      "has": false
     },
     {
      "condition": "Dilated right ventricle, septum flat throughout",
-     "value": 20.62,
+     "value": 20.66,
      "has": false
     },
     {
@@ -541,7 +541,7 @@
     },
     {
      "condition": "Significantly impaired left ventricle",
-     "value": 9.63,
+     "value": 9.71,
      "has": false
     },
     {

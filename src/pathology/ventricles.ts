@@ -17,11 +17,11 @@ export const CRITERIA = Object.freeze({
   lvDilated: Object.freeze({ yes: 65, no: 50 }),
   /** Ejection fraction, and travel of the mitral ring (MAPSE), mm. */
   lvEjection: Object.freeze({ yes: 0.35, no: 0.55 }),
-  mapse: Object.freeze({ yes: 8, no: 12 }),
+  mapse: Object.freeze({ yes: 8, no: 12.5 }),
   /** Area of the RV over that of the LV at end-diastole in A4C. FUSIC: over 0.6, or over 2/3. */
   rvToLv: Object.freeze({ yes: 0.8, no: 0.55 }),
   /** Travel of the tricuspid ring at the free wall (TAPSE), mm. FUSIC: under 17. */
-  tapse: Object.freeze({ yes: 12, no: 17 }),
+  tapse: Object.freeze({ yes: 12, no: 18 }),
   /** Low preload needs all of these: an LV that is small and vigorous (LVIDd, mm; ejection fraction), ... */
   lvSmall: Object.freeze({ yes: 40 }),
   lvVigorous: Object.freeze({ yes: 0.7 }),
@@ -126,7 +126,8 @@ export const rvToLv = (slice: Slice): number => chamberArea(slice, 'rv-cavity') 
 /**
  * Travel of a valve ring's outer hinge point towards the apex, from A4C:
  * MAPSE at the LV's lateral wall, TAPSE at the RV's free wall. The hinge is
- * the end of the outer leaflet that lies furthest out, open or shut.
+ * the corner of the outer leaflet that lies furthest out and towards the
+ * atrium: in a wide ventricle the open leaflet bulges out past its hinge.
  */
 export function ringTravel(diastole: Slice, systole: Slice, ventricle: 'lv' | 'rv'): Span {
   const { toApex } = lvAxis(diastole);
@@ -135,7 +136,8 @@ export function ringTravel(diastole: Slice, systole: Slice, ventricle: 'lv' | 'r
   const hinge = (s: Slice): PlanePoint => {
     const middle = (id: string): number => along(shapeOf(main(s, id).outer).centre, out);
     const sign = ventricle === 'lv' ? middle('lv-cavity') - middle('rv-cavity') : middle('rv-cavity') - middle('lv-cavity');
-    return polygonsOf(s, leaflet).flatMap((p) => p.outer).reduce((a, p) => (sign * (along(p, out) - along(a, out)) > 0 ? p : a));
+    const corner = (p: PlanePoint): number => sign * along(p, out) - along(p, toApex);
+    return polygonsOf(s, leaflet).flatMap((p) => p.outer).reduce((a, p) => (corner(p) > corner(a) ? p : a));
   };
   const [from, to] = [hinge(diastole), hinge(systole)];
   return { mm: along(to, toApex) - along(from, toApex), from, to };

@@ -4,7 +4,7 @@
  * muscles keep their bulk while the cavity narrows round them. Each is a
  * `StatePart` with the id of the rest part it stands in for.
  */
-import { add, dot, scale, sub, type HeartState, type Part, type PartMesh, type Vec3 } from '../core';
+import { add, dot, heartState, scale, sub, withConditions, type HeartState, type Part, type PartMesh, type Vec3 } from '../core';
 import { LV_FRAME, PAPILLARY_BETWEEN, PAPILLARY_R, PAPILLARY_T, VALVE_IDS, lvEndo, valvePositions, type ValveId } from './heart';
 import { smoothstep } from './mesh';
 import type { StatePart } from './model';
@@ -71,20 +71,54 @@ function papillary(state: HeartState, rest: PartMesh): PartMesh {
   return { positions, indices: rest.indices };
 }
 
+/** `avLeaflet` lays a leaflet out in ribs from hinge to free edge and back along its other face: vertices to a rib. */
+const RIB = 14;
+
+/**
+ * An AV valve's vertices, in rest-tissue coordinates, for a ventricle larger
+ * than normal. The tissue round a valve stretches with its ventricle, but a
+ * leaflet does not grow: hanging open it keeps its own length and thickness
+ * from the hinge on, else it reaches across the wide cavity and reads as a
+ * narrowed valve. Shut, it still spans the ring, which has widened.
+ */
+function unstretched(positions: PartMesh['positions'], opening: number, grown: ReturnType<typeof tissueMotion>): PartMesh['positions'] {
+  const own = Math.min(1, 2 * opening);
+  if (own === 0) return positions;
+  const out = new Float32Array(positions.length);
+  const at = (i: number): Vec3 => [positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!];
+  for (let rib = 0; rib < positions.length / 3; rib += RIB) {
+    // the middle of the leaflet's thickness at its hinge
+    const hinge = scale(add(at(rib), at(rib + RIB - 1)), 0.5);
+    const held = grown.toMoved(hinge);
+    for (let i = rib; i < rib + RIB; i++) {
+      const stretched = grown.toMoved(at(i));
+      const kept = add(held, sub(at(i), hinge));
+      out.set(grown.toRest(add(stretched, scale(sub(kept, stretched), own))), 3 * i);
+    }
+  }
+  return out;
+}
+
 /** The parts of `rest` that hinge or keep their own shape, as state parts in their own places. */
 export function beatingParts(rest: readonly Part[]): StatePart[] {
   // a valve is shut, or open alike, for many phases of the beat
   const swung = new Map<string, PartMesh['positions']>();
-  const leaflets = (id: ValveId, opening: number): PartMesh['positions'] => {
-    if (opening !== 0 && opening !== 1) return valvePositions(id, opening);
-    const key = `${id} ${opening}`;
+  const leaflets = (id: ValveId, { cardiac, conditions: { lv, rv } }: HeartState): PartMesh['positions'] => {
+    const opening = openingAt(id, cardiac);
+    const larger = id.startsWith('mitral-') ? lv.size > 1 : id === 'tricuspid-valve' && rv.size > 1;
+    const make = (): PartMesh['positions'] => {
+      const p = valvePositions(id, opening);
+      return larger ? unstretched(p, opening, tissueMotion(heartState({ conditions: withConditions({ lv: { size: lv.size }, rv: { size: rv.size } }) }))) : p;
+    };
+    if (opening !== 0 && opening !== 1) return make();
+    const key = `${id} ${opening} ${larger && opening ? `${lv.size} ${rv.size}` : ''}`;
     let p = swung.get(key);
-    if (!p) swung.set(key, (p = valvePositions(id, opening)));
+    if (!p) swung.set(key, (p = make()));
     return p;
   };
   const meshOf = (id: string): ((state: HeartState, mesh: PartMesh) => PartMesh) | undefined =>
     id.startsWith('papillary-') ? papillary
-    : (VALVE_IDS as readonly string[]).includes(id) ? (state, mesh) => ({ positions: leaflets(id as ValveId, openingAt(id as ValveId, state.cardiac)), indices: mesh.indices })
+    : (VALVE_IDS as readonly string[]).includes(id) ? (state, mesh) => ({ positions: leaflets(id as ValveId, state), indices: mesh.indices })
     : undefined;
   return rest.flatMap((part) => {
     const mesh = meshOf(part.id);

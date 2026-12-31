@@ -246,8 +246,9 @@ describe('the right ventricle on the slices: a smooth crescent', () => {
 const HEARTS = NAMED_CONDITIONS.filter((c) => !c.findings.some((f) => f.endsWith('-fluid')));
 
 describe.each(HEARTS)('the joins hold through the beat: $id', ({ id: heart, conditions }) => {
-  // a small LV has a narrower orifice, and one filled by its papillary muscles or stretched leaves less room for a straight line
-  const [orifice, passage, right] = heart === 'normal' ? [19, 8, 6] : [17, 3.5, 5];
+  // a small LV has a narrower orifice, and its papillary muscles fill it, which leaves less room for a straight line;
+  // every other heart lets the blood through as the normal one does: a narrow gap would read as mitral stenosis
+  const [orifice, passage, right] = heart === 'normal' ? [19, 8, 6] : heart === 'low-preload' ? [17, 3.5, 5] : [17, 7.5, 5];
   // tension, ejection, end-systole, relaxation, early filling, mid-diastole, atrial kick
   const phases = [0.05, 0.17, END_SYSTOLE, 0.43, 0.55, 0.75, 0.95];
   // from 6 mm on the atrial side of the hinge to 4 mm on the ventricular side: below that the moving leaflets and walls take over
@@ -305,7 +306,7 @@ describe.each(HEARTS)('the joins hold through the beat: $id', ({ id: heart, cond
       for (const id of ['a4c', 'a2c', 'a3c', 'plax'] as const) shut(leaks(id, phase, MITRAL_CENTRE, LEFT), `${id} ${phase}`);
       shut(leaks('a4c', phase, TRICUSPID_CENTRE, RIGHT), `tricuspid ${phase}`);
     }
-    for (const phase of [0.52, 0.93]) {
+    for (const phase of [0.52, 0.6, 0.93]) {
       expect(mm(leaks('a4c', phase, MITRAL_CENTRE, LEFT)), `mitral ${phase}`).toBeGreaterThan(passage);
       expect(mm(leaks('a4c', phase, TRICUSPID_CENTRE, RIGHT)), `tricuspid ${phase}`).toBeGreaterThan(right);
     }
