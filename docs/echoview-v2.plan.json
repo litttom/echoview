@@ -1224,7 +1224,103 @@
       "notes": [
         "From P2: add conditions in src/pathology/conditions.ts. Pericardial depths under 15 mm, and pleural depths in general, do not read as set; fix that before adding small or graded cases."
       ],
-      "status": "active"
+      "status": "active",
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-31 02:41",
+            "head": "669b715c1c14",
+            "verdict": "not ready",
+            "summary": "Each condition meets its own finding and no other over the 24-phase beat, the normal heart meets none, and lint, typecheck and all 852 unit tests pass; the criteria tests are unchanged since the failing-tests commit. But in the dilated LV the mitral leaflets are stretched with the cavity: in A4C, a view the condition lists, the anterior leaflet is about twice its normal bulk, half as long again and bent across the orifice, so the open valve looks stenosed. The joins test had its limit lowered for every condition and does not sample the phase where this is worst. Browser budget tests were not …",
+            "open_important": 1,
+            "report": "/private/tmp/claude-501/s/185200687638/scratchpad/review/P3/r1.json",
+            "report_sha": "37ac3a0276cc8c77",
+            "agent": "a2e10b60e2de995d3",
+            "in_session": "21af1b5c-086d-4bc1-a7f1-472828b13e17",
+            "head_time": "2026-12-31T02:34:48+01:00",
+            "branch": "claude/elastic-chaplygin-91d7ae",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/magical-burnell-d6bd6c"
+          }
+        ],
+        "findings": [
+          {
+            "id": "P3-1",
+            "severity": "Important",
+            "path": "src/anatomy/beating-parts.ts",
+            "line": 87,
+            "defect": "Leaflets are swung in rest coordinates and then carried through tissueMotion, so lv.size 1.45 stretches them with the cavity (more towards the lateral wall than the septum). Papillary muscles are compensated to keep their bulk; leaflets are not. In lv-dilated the anterior mitral leaflet becomes long, thick and hooked across the orifice in A4C.",
+            "failure": "Measured on A4C slices, normal vs lv-dilated. Gap between the two mitral leaflets: 13.3 vs 6.0 mm at phase 0.6 (early filling), 4.3 vs 0.4 mm at 0.75, 16.0 vs 12.2 mm at end-diastole. Anterior leaflet at 0.6: length 21.5 vs 30.9 mm, mesh volume 923 vs 1807 mm3. In the slice its outer half runs sideways over the orifice, a hockey-stick shape in a valve that barely opens, which is the picture of mi…",
+            "requirement": "Step: joins between chambers hold in every state, and a wrong shape is a teaching mistake. Fix: leaflets keep about their own length and thickness when the LV is enlarged, and the test samples the fu…",
+            "note": "PLAX, A2C and A3C are not narrowed (PLAX gap 12.8 vs 8.4 mm at 0.6); the fault shows in A4C. The lowered limit was already in the failing-tests commit, so it was not weakened afterwards.",
+            "plain": "In the enlarged left heart, the valve between the two left chambers looks thick, bent and barely open in one of the main views, much like a different disease (a narrowed mitral valve). Anyone studying that case in that view will see it on every beat and could learn the wrong thing.",
+            "status": "new",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "Open AV leaflets keep their own length and thickness from the hinge on in a larger ventricle (unstretched() in beating-parts.ts); joins test samples 0.6 too and asks 7.5 mm of every heart but low preload (red before: 5 mm); a new test compares leaflet length and thickness with normal."
+          },
+          {
+            "id": "P3-2",
+            "severity": "Nit",
+            "path": "src/pathology/ventricles.ts",
+            "line": 131,
+            "defect": "ringTravel takes the outermost point of the leaflet as the hinge. When the RV is enlarged, the open leaflet bulges further out than its hinge, so the end-diastolic point is on the leaflet, not the ring.",
+            "failure": "rv-dilated: TAPSE measured 18.6 mm, while the tissue at the starting point travels 22.2 mm; at phase 0.05 the measure reads -1.1 mm. MAPSE is off by about 1 mm either way (normal 13.1 vs 14.1, lv-impaired 7.3 vs 6.3) and jumps between mesh vertices. No finding changes, but these numbers are meant to be stated in the quiz explanations.",
+            "requirement": "A measurement measures what it says (docs/fusic-reference.md section 4: MAPSE and TAPSE are movements of the valve ring).",
+            "note": "Fixing P3-1 for the tricuspid leaflet too may remove most of the RV error. A test comparing ringTravel with the motion of the hinge tissue would pin it.",
+            "status": "new",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "ringTravel takes the corner furthest out and towards the atrium; new test compares it with the motion of the hinge tissue in every condition (red before: 3.2 mm off)."
+          },
+          {
+            "id": "P3-3",
+            "severity": "Nit",
+            "path": "tests/pathology/ventricles-chest.test.ts",
+            "line": 65,
+            "defect": "The test named 'lets lung, liver and chest wall show nowhere inside the pericardium' never looks at which part is on top. It only checks that a point shows something exactly where the normal heart shows something.",
+            "failure": "Lung or chest wall showing inside the sac would pass, because the chest fills every such point.",
+            "requirement": "Step: nothing cuts through chest, lungs or fluid layers, held by tests.",
+            "note": "The behaviour itself is right: on a 2 mm grid, in every view at end-diastole and end-systole for all seven conditions, I found no lung, liver, chest or sternum inside the pericardium, and no ventricle outside it. In 3D the dilated LV reaches 19 mm into the unmoved left lung mesh (normal 11 mm), which docs/anatomy.md states.",
+            "status": "new",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "The test now checks what is on top: lung, liver and bone show only in the gap along the sac, which the normal heart has too, at most 10 mm deep."
+          },
+          {
+            "id": "P3-4",
+            "severity": "Nit",
+            "path": "src/pathology/ventricles.ts",
+            "line": 24,
+            "defect": "The 'no' limits for TAPSE (17) and MAPSE (12) are FUSIC's own thresholds, although the tests say the criteria 'sit clear of FUSIC's thresholds on both sides' and that hearts without a finding are 'well clear of it, not just short of it'.",
+            "failure": "lv-impaired has a TAPSE of 17.7 mm against the 17 mm threshold and passes as 'well clear', so a small change to the shared base motion could make its 'RV impaired: no' answer doubtful.",
+            "requirement": "docs/fusic-reference.md section 4: targets sit clear of the thresholds.",
+            "note": "The reference table does allow 'above 17' and 'above 12', so this is about the margin and the test's wording.",
+            "status": "new",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "Limits raised to MAPSE 12.5 and TAPSE 18; lv-impaired set so that it clears them."
+          },
+          {
+            "id": "P3-5",
+            "severity": "Nit",
+            "path": "docs/fusic-reference.md",
+            "line": 196,
+            "defect": "The note says low preload was tested and reads an RV:LV ratio of 0.50, which is A4C only. In subcostal 4C the same heart reads 1.16.",
+            "failure": "In SC4C, which FUSIC users also judge RV size from, the low-preload heart shows an RV larger than the LV although its answer to 'RV dilated' is no. A quiz case that requests that view could mislead.",
+            "requirement": "Each condition shows no other finding's sign.",
+            "note": "The slant of the subcostal preset is older than this step (normal reads 0.90) and the doc already says to compare in A4C only; recording the low-preload figure would warn whoever adds the condition to the quiz.",
+            "status": "new",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "Reference names the view and gives the SC4C figure."
+          }
+        ],
+        "state": "open",
+        "head": "669b715c1c14"
+      }
     },
     "P4": {
       "title": "Case quiz: find the views, name the finding",
