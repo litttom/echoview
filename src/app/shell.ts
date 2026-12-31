@@ -1,10 +1,11 @@
+import type { Conditions } from '../core';
 import { viewAction, type Content, type Slot } from './gestures';
 import { bindPointer } from './pointer';
 import { mountScene, type SceneView } from '../scene';
 import { createHeartSource, mountEcho, type EchoView, type HeartSource } from '../slice';
 import { createProbeControls, createSkin, ProbeControlModel, type ProbeControls } from '../controls';
 import { viewPresets, type ViewId } from '../views';
-import { buildHeartModel } from '../anatomy';
+import { STATE_PARTS, buildHeartModel } from '../anatomy';
 import { nextHighlight, selectedView, viewButtons, type ViewButton } from './linking';
 import { quizData } from '../quiz';
 import { createQuizPanel, type QuizPanel } from './quiz';
@@ -100,10 +101,17 @@ export interface Shell {
   readonly quiz: QuizPanel;
 }
 
-export function mountShell(root: HTMLElement): Shell {
+export interface ShellOptions {
+  /** The heart that beats; normal when left out. */
+  readonly conditions?: Conditions;
+  /** Whether it plays at first; when left out, unless less motion is asked for. */
+  readonly playing?: boolean;
+}
+
+export function mountShell(root: HTMLElement, options: ShellOptions = {}): Shell {
   // someone who asked for less motion gets a still heart, and can still play it
   const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const display = createDisplay({ ...INITIAL_DISPLAY, playing: !lessMotion.matches });
+  const display = createDisplay({ ...INITIAL_DISPLAY, playing: options.playing ?? !lessMotion.matches });
   // the rest heart: the presets, the skin, the quiz and the still 3D scene belong to it; what moves comes from `source`
   const rest = buildHeartModel();
   const source = createHeartSource({ rest });
@@ -195,7 +203,7 @@ export function mountShell(root: HTMLElement): Shell {
     onGrab: display.setProbeTouched,
   });
 
-  const beat = createBeat({ echo: echoView, scene, source });
+  const beat = createBeat({ echo: echoView, scene, source }, options.conditions);
   const drawBeat = (state: DisplayState): void => {
     beatToggle.dataset['state'] = state.playing ? 'playing' : 'paused';
     beatToggle.setAttribute('aria-label', state.playing ? 'Pause the heartbeat' : 'Play the heartbeat');
@@ -208,8 +216,10 @@ export function mountShell(root: HTMLElement): Shell {
     });
   };
 
+  /** Name and colour of a part; one that exists only in some states may not have reached the 3D scene yet. */
+  const nameOf = (partId: string): { label: string; colour: string } | undefined => scene3d.content?.info(partId) ?? STATE_PARTS.find((p) => p.id === partId);
   const drawCaption = (highlighted: string | null): void => {
-    const info = highlighted ? scene3d.content?.info(highlighted) : undefined;
+    const info = highlighted ? nameOf(highlighted) : undefined;
     caption.hidden = highlighted === null;
     captionName.textContent = info?.label ?? highlighted ?? '';
     swatch.style.background = info?.colour ?? 'transparent';
@@ -253,7 +263,7 @@ export function mountShell(root: HTMLElement): Shell {
 
   /** Highlights a structure of the model in both views; an unknown one clears the highlight. */
   const setHighlight = (partId: string | null): void => {
-    const known = partId && (!scene3d.content || scene3d.content.info(partId));
+    const known = partId && (!scene3d.content || nameOf(partId));
     display.setHighlight(known ? partId : null);
   };
   const swap = (): void => display.setMain(display.state().main === 'echo' ? 'scene' : 'echo');

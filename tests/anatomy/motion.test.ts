@@ -226,7 +226,6 @@ describe('parts that exist only in some states', () => {
   });
 
   it('says so, instead of showing a normal heart, when a condition is not modelled yet', () => {
-    expect(() => model.parts(heartState({ conditions: withConditions({ pericardialFluid: { posteriorMm: 12 } }) }))).toThrow(/pericardialFluid\.posteriorMm/);
     expect(() => model.parts(heartState({ conditions: withConditions({ lv: { size: 1.5 } }) }))).toThrow(/lv\.size/);
     expect(() => model.parts(heartState({ conditions: withConditions({ septum: { diastole: 1 } }) }))).toThrow(/septum\.diastole/);
   });

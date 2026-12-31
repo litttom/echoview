@@ -262,6 +262,9 @@ function atrium(a: Atrium, pad: number, into: number): PartMesh {
   return ringSolid(LV_FRAME, [...domeSteps(roof, a.bodyT, 9, 'from'), ...steps(a.bodyT, a.orificeT, 10).slice(1), a.orificeT + into], centre, radius, 32);
 }
 
+/** The point the pericardium is star-shaped about. */
+export const PERICARDIUM_CENTRE: Vec3 = cardiac(18, 10, 0);
+
 /** Chamber centres and vessel centrelines, landmarks for the view presets (A2). */
 export const LA_CENTRE: Vec3 = cardiac(LA.bodyT, ...LA.body);
 export const RA_CENTRE: Vec3 = cardiac(RA.bodyT, ...RA.body);
@@ -495,7 +498,6 @@ function specs(): Spec[] {
 
   const vessels = [aorta, rvot, pa, rpa, lpa, svc, ivc];
   const chestFrame = axisFrame([0, 115, 5], [0, 0, 1], [1, 0, 0]);
-  const pericardiumCentre = cardiac(18, 10, 0);
 
   const parts: Spec[] = [
     {
@@ -527,7 +529,7 @@ function specs(): Spec[] {
       colour: C.pericardium,
       kind: 'tissue',
       inside: 'chest',
-      mesh: () => pericardium(pericardiumCentre, [parts.find((p) => p.id === 'lv-wall')!, parts.find((p) => p.id === 'rv-wall')!, parts.find((p) => p.id === 'la-wall')!, parts.find((p) => p.id === 'ra-wall')!]),
+      mesh: () => pericardium(PERICARDIUM_CENTRE, [parts.find((p) => p.id === 'lv-wall')!, parts.find((p) => p.id === 'rv-wall')!, parts.find((p) => p.id === 'la-wall')!, parts.find((p) => p.id === 'ra-wall')!]),
     },
     // --- walls (tissue) ---
     // each atrium runs on under its ventricle's base, so the ventricles paint over the atria, and the LV over the RV

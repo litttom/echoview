@@ -24,6 +24,7 @@ export {
 export * from './model';
 export { EJECTION_START, FILLING_START, contractionAt, inspirationAt, tissueMotion, type RestPoint, type TissueMotion } from './motion';
 export { avOpening, semilunarOpening } from './beating-parts';
+export { MOST_FLUID_MM } from './effusions';
 export { pointInMesh, vertexNormals, verticesInside, vertexCentroid, bounds } from './geometry';
 
 /**

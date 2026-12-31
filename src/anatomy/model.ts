@@ -10,6 +10,7 @@
  */
 import { changedConditions, conditionsKey, isRest, type Clock, type ConditionPath, type Conditions, type HeartState, type Part, type PartMesh, type Vec3 } from '../core';
 import { beatingParts } from './beating-parts';
+import { lungWithFluid, pericardialFluid, pericardiumWithFluid, pleuralFluidLeft, pleuralFluidRight } from './effusions';
 import { buildHeartModel } from './heart';
 import { tissueMotion, type RestPoint, type TissueMotion } from './motion';
 
@@ -23,7 +24,7 @@ export interface StatePart extends Omit<Part, 'mesh'> {
   readonly presentIn: (c: Conditions) => boolean;
   /** Painted right after this part of the rest heart. */
   readonly paintAfter: string;
-  /** Clocks that move it. */
+  /** Clocks its own `mesh` depends on; the tissue round it moves it on top of that, unless it is context that stays still. */
   readonly follows: readonly Clock[];
   /**
    * Its mesh for a state, in rest-tissue coordinates (`tissueMotion` then
@@ -33,14 +34,21 @@ export interface StatePart extends Omit<Part, 'mesh'> {
   readonly mesh?: (state: HeartState, rest: readonly Part[]) => PartMesh;
 }
 
-const fluid = (id: string, label: string, paintAfter: string, presentIn: StatePart['presentIn']): StatePart =>
-  Object.freeze({ id, label, colour: '#5b7f8c', kind: 'fluid', inside: 'chest', paintAfter, follows: ['cardiac'] as const, presentIn });
+const inSac = (c: Conditions): boolean => c.pericardialFluid.posteriorMm > 0 || c.pericardialFluid.anteriorMm > 0;
+const fluid = (id: string, label: string, paintAfter: string, presentIn: StatePart['presentIn'], mesh: NonNullable<StatePart['mesh']>): StatePart =>
+  Object.freeze({ id, label, colour: '#5b7f8c', kind: 'fluid', inside: 'chest', paintAfter, follows: [], presentIn, mesh });
 
-/** The parts that exist only in some states. P2 gives them their meshes. */
+/** Parts of the rest heart that take another shape in some states: the pericardium, pushed out by fluid, and the left lung, whose base floats up on it. */
+export const RESHAPED_PARTS: readonly StatePart[] = Object.freeze([
+  Object.freeze({ id: 'pericardium', label: 'Pericardium', colour: '#f2dc9b', kind: 'tissue', inside: 'chest', paintAfter: 'liver', follows: [], presentIn: inSac, mesh: pericardiumWithFluid } as const),
+  Object.freeze({ id: 'lung-left', label: 'Left lung', colour: '#d9a7a9', kind: 'tissue', inside: 'chest', paintAfter: 'lung-right', follows: [], presentIn: (c: Conditions) => c.pleuralFluid.leftMm > 0, mesh: lungWithFluid } as const),
+]);
+
+/** The parts that exist only in some states. Their meshes: `effusions.ts` (P2). */
 export const STATE_PARTS: readonly StatePart[] = Object.freeze([
-  fluid('pericardial-fluid', 'Pericardial fluid', 'pericardium', (c) => c.pericardialFluid.posteriorMm > 0 || c.pericardialFluid.anteriorMm > 0),
-  fluid('pleural-fluid-left', 'Left pleural fluid', 'lung-left', (c) => c.pleuralFluid.leftMm > 0),
-  fluid('pleural-fluid-right', 'Right pleural fluid', 'lung-right', (c) => c.pleuralFluid.rightMm > 0),
+  fluid('pericardial-fluid', 'Pericardial fluid', 'pericardium', inSac, pericardialFluid),
+  fluid('pleural-fluid-left', 'Left pleural fluid', 'lung-left', (c) => c.pleuralFluid.leftMm > 0, pleuralFluidLeft),
+  fluid('pleural-fluid-right', 'Right pleural fluid', 'lung-right', (c) => c.pleuralFluid.rightMm > 0, pleuralFluidRight),
 ]);
 
 /**
@@ -51,10 +59,12 @@ export const MODELLED_CONDITIONS: readonly ConditionPath[] = Object.freeze([
   'lv.inward', 'lv.lengthwise',
   'rv.size', 'rv.inward', 'rv.lengthwise',
   'ivc.size', 'ivc.collapse',
+  'pericardialFluid.posteriorMm', 'pericardialFluid.anteriorMm',
+  'pleuralFluid.leftMm', 'pleuralFluid.rightMm',
 ] as const);
 
 /** The context round the heart, which no clock moves. Everything else follows the beat, and the IVC the breath as well. */
-const STILL_PARTS: ReadonlySet<string> = new Set(['chest', 'sternum', 'lung-left', 'lung-right', 'liver']);
+const STILL_PARTS: ReadonlySet<string> = new Set(['chest', 'sternum', 'lung-left', 'lung-right', 'liver', 'pleural-fluid-left', 'pleural-fluid-right']);
 const BEATING: readonly Clock[] = ['cardiac'];
 const BREATHING_PARTS: ReadonlySet<string> = new Set(['ivc-wall', 'ivc-lumen']);
 const BEATING_AND_BREATHING: readonly Clock[] = ['cardiac', 'breathing'];
@@ -96,7 +106,7 @@ function moveMesh(mesh: PartMesh, motion: TissueMotion, known?: RestPoint[]): Pa
 }
 
 export function createHeartModel(rest: readonly Part[] = buildHeartModel(), options: HeartModelOptions = {}): HeartModel {
-  const stateParts = options.stateParts ?? [...beatingParts(rest), ...STATE_PARTS];
+  const stateParts = options.stateParts ?? [...beatingParts(rest), ...RESHAPED_PARTS, ...STATE_PARTS];
   const limit = options.cacheBytes ?? MESH_CACHE_BYTES;
   const restIds = new Set(rest.map((p) => p.id));
   const restMeshes = new Map(rest.map((p) => [p.id, p.mesh]));
@@ -168,7 +178,8 @@ export function createHeartModel(rest: readonly Part[] = buildHeartModel(), opti
       };
       const present = stateParts.filter((s) => s.presentIn(state.conditions));
       const place = (s: StatePart): Part => {
-        const mesh = moved(s.id, own(s, state), state, s.follows, motionOf);
+        const shape = own(s, state);
+        const mesh = STILL_PARTS.has(s.id) ? shape : moved(s.id, shape, state, s.follows.includes('breathing') ? BEATING_AND_BREATHING : BEATING, motionOf);
         const { id, label, colour, kind, inside } = s;
         return { id, label, colour, kind, ...(inside === undefined ? {} : { inside }), mesh };
       };

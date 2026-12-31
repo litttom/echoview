@@ -1,0 +1,29 @@
+<div class="u-stack-y"></div>
+<script>
+export default (root, data, ui) => {
+  const box = root.querySelector(".u-stack-y");
+  const mm = (v) => `${ui.num(v, v % 1 ? 1 : 0)} mm`;
+  const shown = data.rows.filter((r) => r.shows);
+  const normal = data.rows.filter((r) => !r.shows);
+  const least = Math.min(...shown.map((r) => r.lo));
+  const most = Math.max(...normal.map((r) => r.hi));
+  box.append(ui.kpis([
+    { label: "Least fluid measured in a view that should show it", value: mm(least), sub: `at any of ${data.phases} phases; needed ${mm(data.rows[0].criterion)}`, color: least >= data.rows[0].criterion ? "ok" : "bad" },
+    { label: "Most fluid measured in the normal heart", value: mm(most), sub: `in the same views, at any phase`, color: most === 0 ? "ok" : "bad" },
+  ]));
+  const criterion = data.rows[0].criterion;
+  // no lo/hi passed to the bars: the library words those as a 95% interval, and this is a range over the beat
+  for (const condition of [...new Set(shown.map((r) => r.condition))]) {
+    box.append(ui.h("div", { class: "u-h" }, `${condition}: depth at end-diastole (line: the ${mm(criterion)} criterion)`));
+    box.append(ui.interval(shown.filter((r) => r.condition === condition).map((r) => ({
+      label: r.view, key: `${condition} ${r.view}`, value: r.endDiastole, note: `${ui.num(r.lo, 1)}–${ui.num(r.hi, 1)} in the beat`,
+      detail: { title: `${condition}, ${r.view}`, text: `Measured on the slice: ${r.what}.`, facts: [["End-diastole", mm(r.endDiastole)], ["Through the beat", `${mm(r.lo)} to ${mm(r.hi)}`], ["Criterion", `at least ${mm(r.criterion)}`]] },
+    })), { domain: [0, 40], line: { at: criterion, label: "criterion" }, format: mm, tickFormat: (t) => `${t}`, ticks: 4, color: "c1" }));
+  }
+  box.append(ui.h("div", { class: "u-h" }, "Parasternal long axis: fluid in front of or behind the descending aorta"));
+  box.append(ui.table({
+    columns: [{ key: "condition", label: "Condition" }, { key: "inFront", label: "In front", align: "right", format: (v) => (v ? mm(v) : "none") }, { key: "behind", label: "Behind", align: "right", format: (v) => (v ? mm(v) : "none") }],
+    rows: data.aorta,
+  }));
+};
+</script>
