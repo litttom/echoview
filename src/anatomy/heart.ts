@@ -12,7 +12,7 @@
  * is left across an open orifice.
  */
 import { add, cross, dot, normalize, scale, sub, type Part, type PartMesh, type TissueKind, type Vec3 } from '../core';
-import { mergeParts, smoothstep } from './mesh';
+import { finishMesh, mergeParts, smoothstep, toPartMesh } from './mesh';
 import { at, axisFrame, centreline, crescent, ellipsoid, hollowStar, lineFrame, revolve, ringSolid, sheet, shellSector, tube, type AxisFrame, type Centreline } from './primitives';
 
 // ---------------------------------------------------------------------------
@@ -353,6 +353,9 @@ function swing(open: Plane2, closed: Plane2, k: number): Plane2 {
   return [length * Math.cos(angle), length * Math.sin(angle)];
 }
 
+/** Makes the finished mesh of what was lofted. */
+type Finish = typeof finishMesh;
+
 interface AvLeaflet {
   readonly orifice: Plane2;
   readonly outline: (th: number) => number;
@@ -373,7 +376,7 @@ const TENT_MM = 6;
 const COMMISSURE_DEG = 5;
 
 /** An AV-valve leaflet, from closed (`k` = 0, meeting the others across the orifice) to open (1, hanging into the ventricle). */
-function avLeaflet(l: AvLeaflet, k: number): PartMesh {
+function avLeaflet(l: AvLeaflet, k: number, finish: Finish): PartMesh {
   const [from, to] = [l.arc[0] - COMMISSURE_DEG * (1 - k), l.arc[1] + COMMISSURE_DEG * (1 - k)];
   const outlines = new Map<number, number>(); // the same few directions over and over
   const outline = (th: number): number => {
@@ -402,11 +405,12 @@ function avLeaflet(l: AvLeaflet, k: number): PartMesh {
     10,
     6,
     2,
+    finish,
   );
 }
 
 /** A semilunar valve, from closed (`k` = 0, a shallow dome bulging towards the ventricle) to open (1, folded up along the root). */
-function semilunar(line: Centreline, p: number, radius: number, k: number): PartMesh {
+function semilunar(line: Centreline, p: number, radius: number, k: number, finish: Finish): PartMesh {
   const { c, t, n, b } = lineFrame(line, p);
   return sheet(
     (a, r) => {
@@ -419,6 +423,7 @@ function semilunar(line: Centreline, p: number, radius: number, k: number): Part
     24,
     5,
     1.9,
+    finish,
   );
 }
 
@@ -448,29 +453,31 @@ const pulmonaryTrunk = () => vessel('pa', 'Pulmonary artery', [add(PULMONARY_VAL
 
 /** The mesh of each valve part by how open it is, 0..1: the same vertices, swung on their hinges. */
 const VALVES = {
-  'mitral-anterior-leaflet': (k: number) => avLeaflet({ ...MITRAL, arc: [AORTIC_DEG - 95, AORTIC_DEG + 50], length: 22, tip: 0.5, meets: mitralMeets(0.8) }, k),
-  'mitral-posterior-leaflet': (k: number) => avLeaflet({ ...MITRAL, arc: [AORTIC_DEG + 58, AORTIC_DEG + 257], length: 14, tip: 0.62, meets: mitralMeets(-0.8) }, k),
+  'mitral-anterior-leaflet': (k: number, finish: Finish) => avLeaflet({ ...MITRAL, arc: [AORTIC_DEG - 95, AORTIC_DEG + 50], length: 22, tip: 0.5, meets: mitralMeets(0.8) }, k, finish),
+  'mitral-posterior-leaflet': (k: number, finish: Finish) => avLeaflet({ ...MITRAL, arc: [AORTIC_DEG + 58, AORTIC_DEG + 257], length: 14, tip: 0.62, meets: mitralMeets(-0.8) }, k, finish),
   // three leaflets in one part: septal (against the septum), anterior (free wall and front), posterior (inferior)
-  'tricuspid-valve': (k: number) =>
+  'tricuspid-valve': (k: number, finish: Finish) =>
     mergeParts(
-      avLeaflet({ ...TRICUSPID, arc: [ACROSS_DEG + 130, ACROSS_DEG + 230], length: 14, tip: 0.6 }, k),
-      avLeaflet({ ...TRICUSPID, arc: [ACROSS_DEG - 25, ACROSS_DEG + 120], length: 18, tip: 0.55 }, k),
-      avLeaflet({ ...TRICUSPID, arc: [ACROSS_DEG + 240, ACROSS_DEG + 325], length: 14, tip: 0.6 }, k),
+      avLeaflet({ ...TRICUSPID, arc: [ACROSS_DEG + 130, ACROSS_DEG + 230], length: 14, tip: 0.6 }, k, finish),
+      avLeaflet({ ...TRICUSPID, arc: [ACROSS_DEG - 25, ACROSS_DEG + 120], length: 18, tip: 0.55 }, k, finish),
+      avLeaflet({ ...TRICUSPID, arc: [ACROSS_DEG + 240, ACROSS_DEG + 325], length: 14, tip: 0.6 }, k, finish),
     ),
-  'aortic-valve': (k: number) => {
+  'aortic-valve': (k: number, finish: Finish) => {
     const { line, radius } = aortaVessel();
     const p = 1 / (AORTA_CTRL.length - 1);
-    return semilunar(line, p, radius(p) - 2.2 - 1.3, k);
+    return semilunar(line, p, radius(p) - 2.2 - 1.3, k, finish);
   },
-  'pulmonary-valve': (k: number) => {
+  'pulmonary-valve': (k: number, finish: Finish) => {
     const { line, radius } = pulmonaryTrunk();
-    return semilunar(line, 1 / 3, radius(1 / 3) - 1.8 - 1.3, k);
+    return semilunar(line, 1 / 3, radius(1 / 3) - 1.8 - 1.3, k, finish);
   },
 } as const;
 export type ValveId = keyof typeof VALVES;
 export const VALVE_IDS = Object.freeze(Object.keys(VALVES)) as readonly ValveId[];
 /** A valve part in rest-tissue coordinates, `opening` 0 = closed, 1 = wide open. The rest heart has the AV valves open and the semilunar ones closed. */
-export const valveMesh = (id: ValveId, opening: number): PartMesh => VALVES[id](opening);
+export const valveMesh = (id: ValveId, opening: number): PartMesh => VALVES[id](opening, finishMesh);
+/** Only its vertices, the same as `valveMesh` has: facing its triangles outward takes longer than swinging it. */
+export const valvePositions = (id: ValveId, opening: number): PartMesh['positions'] => VALVES[id](opening, toPartMesh).positions;
 
 function specs(): Spec[] {
   const aorta = aortaVessel();

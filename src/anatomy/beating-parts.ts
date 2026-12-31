@@ -5,7 +5,7 @@
  * `StatePart` with the id of the rest part it stands in for.
  */
 import { add, dot, scale, sub, type HeartState, type Part, type PartMesh, type Vec3 } from '../core';
-import { LV_FRAME, PAPILLARY_R, PAPILLARY_T, VALVE_IDS, lvEndo, valveMesh, type ValveId } from './heart';
+import { LV_FRAME, PAPILLARY_R, PAPILLARY_T, VALVE_IDS, lvEndo, valvePositions, type ValveId } from './heart';
 import { smoothstep } from './mesh';
 import type { StatePart } from './model';
 import { EJECTION_START, FILLING_START, tissueMotion } from './motion';
@@ -69,10 +69,10 @@ export function beatingParts(rest: readonly Part[]): StatePart[] {
   // a valve is shut, or open alike, for many phases of the beat
   const swung = new Map<string, PartMesh['positions']>();
   const leaflets = (id: ValveId, opening: number): PartMesh['positions'] => {
-    if (opening !== 0 && opening !== 1) return valveMesh(id, opening).positions;
+    if (opening !== 0 && opening !== 1) return valvePositions(id, opening);
     const key = `${id} ${opening}`;
     let p = swung.get(key);
-    if (!p) swung.set(key, (p = valveMesh(id, opening).positions));
+    if (!p) swung.set(key, (p = valvePositions(id, opening)));
     return p;
   };
   const meshOf = (id: string): ((state: HeartState, mesh: PartMesh) => PartMesh) | undefined =>
