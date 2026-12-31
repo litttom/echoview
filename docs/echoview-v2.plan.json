@@ -436,7 +436,8 @@
       "area": ["src/anatomy/", "src/scene/", "src/slice/", "src/app/", "tests/"],
       "views": ["motion-budget"],
       "notes": [
-        "Found on the live site (30 Dec, busy computer): the first echo image takes 1 to 2 s and the screen is black until then. Make it quicker if cheap, and say that it is drawing."
+        "Found on the live site (30 Dec, busy computer): the first echo image takes 1 to 2 s and the screen is black until then. Make it quicker if cheap, and say that it is drawing.",
+        "Audit INCOMPLETE for a tool reason, accepted by the coordinator: reviewers of rounds 2 and 4 wrote only a test log to the temp folder, outside every repository."
       ],
       "status": "done",
       "sessions": ["local_ea32647c-f256-4d0c-882e-b74faa561b1b"],
@@ -575,7 +576,7 @@
           "removes more test lines than it adds in: tests/scene/motion.spec.ts"
         ],
         "audit": {
-          "on": "2026-12-31 02:05",
+          "on": "2026-12-31 02:06",
           "ok": false,
           "gaps": [
             "round 2: reviewer ab6a5da1: cannot tell where `> $TMPDIR/check.log` wrote; cannot tell where `> $TMPDIR/check.log` wrote",
@@ -1222,7 +1223,8 @@
       "sessions": ["local_e4734d31-5474-4f54-9e1e-64a7fc9baf32"],
       "notes": [
         "From P2: add conditions in src/pathology/conditions.ts. Pericardial depths under 15 mm, and pleural depths in general, do not read as set; fix that before adding small or graded cases."
-      ]
+      ],
+      "status": "active"
     },
     "P4": {
       "title": "Case quiz: find the views, name the finding",
@@ -1239,7 +1241,110 @@
         "From P2: 200 mm depth in PLAX for every case; hide fluid labels, captions and tap names while asking; fix the caption and 3D highlight disagreeing when fluid appears or goes (P2-7)."
       ],
       "sessions": ["local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392"],
-      "status": "active"
+      "status": "active",
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-31 02:12",
+            "head": "f5190f4c4da0",
+            "verdict": "not ready",
+            "summary": "The quiz plays end to end for normal and all four conditions, lint, typecheck, 730 unit tests and the 9 case browser tests pass, and I found nothing that gives the answer away: over 147 poses per view the 'still missing' hint was identical in every heart. Two defects remain, both reproduced: after a fluid case the play/pause button is missing in the next case, and a correct 'yes' to a fluid question can be marked 'the views you found do not show it' when the saved view plainly shows it.",
+            "open_important": 2,
+            "report": "/private/tmp/claude-501/s/786207427370/scratchpad/review/P4/r1.json",
+            "report_sha": "110dfed6596c8272",
+            "agent": "a7e4ef42d9657a9b5",
+            "in_session": "d3374ade-f92f-47ab-810c-7983b06dd7e5",
+            "head_time": "2026-12-31T02:03:08+01:00",
+            "branch": "p4-case-quiz",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/awesome-borg-fb965d",
+            "tree": "unchanged"
+          },
+          {
+            "n": 2,
+            "on": "2026-12-31 02:33",
+            "head": "24d1f8dec7c9",
+            "verdict": "ready",
+            "summary": "All three earlier findings are fixed, checked in the code and by running the real model at 525 poses and 600 random landings. Lint, typecheck, 732 unit tests and all 115 browser tests pass, and the 'still missing' hint was the same in every heart at every sampled pose. One new Nit: the case memory test leaves out part of what the budget counts.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/786207427370/scratchpad/review/P4/r2.json",
+            "report_sha": "052973f04e66008f",
+            "agent": "af109225fee567c04",
+            "in_session": "d3374ade-f92f-47ab-810c-7983b06dd7e5",
+            "head_time": "2026-12-31T02:18:43+01:00",
+            "branch": "p4-case-quiz",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/awesome-borg-fb965d",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "P4-1",
+            "severity": "Important",
+            "path": "src/app/shell.ts",
+            "line": 357,
+            "defect": "`data-held` stayed set after a held explanation, which hid the play/pause button in the next case.",
+            "failure": "No longer occurs: `show` removes `data-held` before the new heart is played.",
+            "requirement": "P4: every case can be played end to end.",
+            "note": "The new browser test (held explanation, New case, reduced motion, tap the toggle, the frame advances) passes on port 4391.",
+            "plain": "Fixed: the play/pause button is there again in the case that follows one with fluid.",
+            "status": "fixed",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "The mark is cleared when a case's heart is shown; browser test plays a second case after a held explanation with reduced motion."
+          },
+          {
+            "id": "P4-2",
+            "severity": "Important",
+            "path": "src/quiz/cases.ts",
+            "line": 71,
+            "defect": "A correct 'yes' to a fluid question was marked unsupported when the fluid was in plain sight but could not be measured.",
+            "failure": "No longer occurs. Over 525 poses (rotation to 24, tilt to 6, rock to 8 degrees off the preset), each accepted view marked alone: a 'yes' is unsupported only where at most 4.1 cm2 of fluid is in sight outside lung and bone shadow, below the documented 5 cm2. Before, it happened with 19 to 36 cm2.",
+            "requirement": "docs/echoview-v2.md P4 Scoring.",
+            "note": "The thresholds (15 and 5 cm2) are the author's choice and are written in the plan. Tests now use off-preset poses. An unmeasurable view is explained on her own loop with an outline and no line.",
+            "plain": "Fixed: a learner who sees a clear pool of fluid in her own image and says yes now gets the point.",
+            "status": "fixed",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "Marking now asks how much fluid is in sight (unshadowed area) as well as whether it can be measured; 5-15 cm2 earns yes and leaves unable fair. Message no longer claims fluid is not shown for a 'no'. Tested at off-preset poses."
+          },
+          {
+            "id": "P4-3",
+            "severity": "Nit",
+            "path": "src/quiz/cases.ts",
+            "line": 16,
+            "defect": "A random landing could already pass as the first view.",
+            "failure": "No longer occurs: 200 random landings at each of the parasternal, apical and subcostal windows gave no accepted view of any of the five (normal heart).",
+            "requirement": "P4 Views: the window buttons land the probe off the standard view.",
+            "note": "The ledger had no answer, but the code changed: landings are now 45 to 55 degrees of rotation and 8 to 14 of tilt off, with a unit test.",
+            "status": "fixed"
+          },
+          {
+            "id": "P4-4",
+            "severity": "Nit",
+            "path": "src/app/case-stage.ts",
+            "line": 181,
+            "defect": "`bytes()`, which the case test holds against the 48 MB budget, counts the two echo loops and the builder's cuts but not the builder's mesh cache (capped at 24 MB) or its notes on the rest heart (about 7 MB). The budget is defined as builder, echo image and 3D scene, and `beat.ts` counts them.",
+            "failure": "The test reports 17.9 MB. I ran every condition's loop through one heart model: the cache holds 6.6 MB after normal, 13.8 after two conditions, 20.9 after three and its 24 MB cap after four. The estimate is then about 39 MB in a first case, but 17.9 + 24 + 7 = 48.9 MB after several different cases in one sitting, about 2% over, and the test cannot see it.",
+            "requirement": "P4: budgets hold (48 MB); docs/echoview-v2.md section 4, 'Memory a loop holds: builder, echo image, 3D scene'.",
+            "note": "Calculated from the app's own estimates, not measured on a device. Count the builder's share in `bytes()`, and lower the cache cap a little or drop the finished case's meshes.",
+            "status": "new"
+          }
+        ],
+        "state": "risk",
+        "head": "24d1f8dec7c9",
+        "risk": [
+          {"rule": "diff_size", "text": "2074 lines changed, over the 800 a change may bring in unseen"},
+          {
+            "rule": "outside_area",
+            "text": "changes files outside the step's area: CHANGELOG.md, docs/anatomy.md, docs/echoview-v2.md, src/anatomy/effusions.ts, src/anatomy/model.ts, src/controls/panel.ts, src/look/beam-map.ts, src/look/shaders.ts, …"
+          }
+        ]
+      }
     },
     "M1": {
       "title": "Join everything",
@@ -1254,7 +1359,8 @@
       "sessions": ["local_4912a2f8-5c83-44c9-b609-1bcab43cc483"],
       "notes": [
         "From R4: where a worker cannot draw, the page traces the tissue itself; measure it at phone speed. Watch the beat play in real time with the look on, in Safari too if possible.",
-        "From P2: check on screen whether the scan look's grain slides inside the still lung while the heart beats (P2-8)."
+        "From P2: check on screen whether the scan look's grain slides inside the still lung while the heart beats (P2-8).",
+        "From R2: the first loop takes 1.8 to 2.8 s of the 3 s budget on CI; re-measure with every condition."
       ]
     },
     "G2": {
@@ -1433,9 +1539,9 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-31 02:05",
+  "updated": "2026-12-31 02:33",
   "hours": {
-    "updated": "2026-12-31 01:15",
+    "updated": "2026-12-31 02:07",
     "days": {
       "2026-12-30": {
         "core": {"active": 0.86, "background": 0.46},
@@ -1444,9 +1550,9 @@
         "path": {"active": 0.11, "background": 0.0}
       },
       "2026-12-31": {
-        "core": {"active": 0.13, "background": 0.0},
-        "real": {"active": 1.2, "background": 1.12},
-        "path": {"active": 0.6, "background": 0.57}
+        "core": {"active": 0.16, "background": 0.0},
+        "real": {"active": 1.34, "background": 1.83},
+        "path": {"active": 1.04, "background": 1.01}
       }
     }
   },
