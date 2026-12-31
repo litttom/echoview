@@ -496,6 +496,25 @@
             "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
             "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
             "tree": "unchanged"
+          },
+          {
+            "n": 4,
+            "on": "2026-12-31 01:57",
+            "head": "b25cf3ae2fb5",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "I read the whole source and test diff for this round's risk, its size. Each changed file serves the step: the motion model, valves and papillary muscles, the four-beat loop and its sharing of unchanged parts, steady labels, play/pause, or the speed work that keeps the budgets. No budget value was raised; only comments changed in budget.ts. The full check passed here (689 of 689, load average above 50). CI run 52873139837 was green on a889e9d; since then only docs data, the plan file and one test timeout changed. The CI run on the head commit was still in progress when I looked, and I did not …",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/149359605878/scratchpad/review/R2/r4.json",
+            "report_sha": "fa1fbae027d07174",
+            "agent": "a285840efa0a152d5",
+            "in_session": "ddf970c8-61d7-4387-ba51-3ca5505966d7",
+            "head_time": "2026-12-31T01:55:30+01:00",
+            "branch": "claude/fervent-dubinsky-093e5b",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/laughing-feynman-8227dd",
+            "tree": "unchanged"
           }
         ],
         "findings": [
@@ -503,22 +522,22 @@
             "id": "R2-1",
             "severity": "Nit",
             "path": "src/app/beat.ts",
-            "line": 159,
+            "line": 157,
             "defect": "The builder's memory figure left out the per-vertex RestPoint cache.",
             "failure": "About 7 MB was held but not reported against the 48 MB budget.",
-            "requirement": "Motion budget: memory a loop holds",
-            "note": "REST_POINTS_BYTES is added once a loop is held. The recorded CI figures total about 34 MB, within 48 MB.",
+            "requirement": "Motion budget: memory a loop holds, 48 MB",
+            "note": "REST_POINTS_BYTES is added once a loop is held. The recorded CI figures (echo 5.5, scene 12.5, builder 16.0 MB) total about 34 MB.",
             "status": "fixed"
           },
           {
             "id": "R2-2",
             "severity": "Nit",
             "path": "src/app/beat.ts",
-            "line": 99,
+            "line": 101,
             "defect": "Pausing while the first loop is still loading could leave the two views in different phases.",
             "failure": "The echo image settled on the paused phase while the 3D heart stayed in an earlier one until play was pressed.",
-            "requirement": "The same phase in the echo image and in 3D",
-            "note": "show() records the wanted frame, and load() shows it when its mesh arrives while paused. tests/app/beat.test.ts covers this case and passes; by reading, it would fail without the fix, since no tick runs after the pause.",
+            "requirement": "Echo view and 3D play the same cycle, with a play/pause control",
+            "note": "show() records the wanted frame and load() shows it when its mesh arrives while paused. tests/app/beat.test.ts covers this and passes.",
             "status": "fixed"
           },
           {
@@ -528,8 +547,8 @@
             "line": 221,
             "defect": "The moving-probe test counted loop frame indices over four beats, not cardiac phases.",
             "failure": "The check of at least 12 phases could pass with as few as 6 different cardiac phases.",
-            "requirement": "Motion budget: at least 12 different phases in 2 s",
-            "note": "It now counts f % phases. The figure recorded for CI run 52873139837 is 17 phases, against a budget of 12.",
+            "requirement": "Motion budget: at least 12 different phases in 2 s while the probe moves",
+            "note": "It counts f % phases. The recorded CI figure is 17.",
             "status": "fixed"
           },
           {
@@ -537,20 +556,21 @@
             "severity": "Nit",
             "path": "tests/anatomy/joins.test.ts",
             "line": 296,
-            "defect": "The new test 'closed mitral and tricuspid leaflets shut the orifice...' does a lot of work under Vitest's default 5 s timeout.",
-            "failure": "In my first full `npm run check` it timed out at 5000 ms, with the machine's load average above 50. No assertion failed. It took 1.9 s when run with one other file, and the second full check passed 689 of 689. A slow or busy machine can therefore show a false red.",
+            "defect": "The test 'closed mitral and tricuspid leaflets shut the orifice...' did a lot of work under Vitest's default 5 s timeout.",
+            "failure": "A slow or busy machine could show a false red.",
             "requirement": "Reliable checks",
-            "note": "Give it an explicit timeout, as the leaflet test in tests/anatomy/beat.test.ts has (30_000).",
-            "status": "new"
+            "note": "Commit b25cf3a gives it 30_000 ms and leaves its assertions alone. The full check passed here with the load average above 50.",
+            "status": "fixed"
           }
         ],
-        "state": "risk",
-        "head": "fc9a1c60601d",
+        "state": "passed",
+        "head": "b25cf3ae2fb5",
         "risk": [
           {"rule": "diff_size", "text": "2234 lines changed, over the 800 a change may bring in unseen"}
         ],
         "risk_reviewed": [
           "2185 lines changed, over the 800 a change may bring in unseen",
+          "2234 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: CHANGELOG.md, docs/anatomy.md, docs/echoview-v2.md, playwright.config.ts, src/core/state.ts",
           "removes more test lines than it adds in: tests/scene/motion.spec.ts"
         ]
@@ -1403,7 +1423,7 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-31 01:55",
+  "updated": "2026-12-31 01:57",
   "hours": {
     "updated": "2026-12-31 01:15",
     "days": {
