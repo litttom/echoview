@@ -266,16 +266,22 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
   - *Bone right under the probe casts no shadow.* In the model the breastbone
     lies in the way of the PSAX AV view and would black it out; on a patient
     she would scan through a window beside it.
-  - *For R4:* the grain is already looked up at the tissue's place in the
-    patient (`grain()` in `src/look/shaders.ts`), so it keeps its place in the
-    tissue when the probe moves. To follow the beat, that lookup needs the
-    rest position of each sample. One picture is drawn at a time and only the
-    newest request waits.
 - **R4 The look moves with the heart.** After K1 and R3. Speckle travels with
   the muscle through the state's rest-to-moved mapping (§4 decision 3), and
   the look plays with the beating loop. Done when tests show the grain
   follows the tissue between phases and the playing loop holds the frame
   budget. Track standard.
+  - *Method:* the look worker asks `tissueMotion(state).toRest` where the
+    tissue at 49 x 49 points of the sector was at rest (`src/look/tissue-map.ts`,
+    3 to 12 ms per phase on a laptop, kept for as long as the probe stays), and
+    the shader looks the grain up there. Any motion added to that field moves
+    the grain too.
+  - *Short axis:* the base of the heart slides through the image, 2 mm from one
+    phase to the next. Taken literally that is new grain in every picture, which
+    flickers; `slideMm` in `src/look/strengths.ts` slows it down.
+  - *Labels and picture in one frame:* the worker hands back a finished picture
+    and the page puts it up together with its labels and highlight. Switching
+    labels or highlight acts at once, without waiting for a picture.
 
 ### Lane B — Probe
 
@@ -382,7 +388,7 @@ clock for a new pose, with the worker and while the heart plays, to the same
 | What | Budget | Why |
 |---|---|---|
 | Phases of one beat | 24 | 24 pictures a second at 60 beats a minute |
-| One frame, echo image and 3D together | 33 ms main thread (median; 90th percentile half as much again) | v1's frame budget, for each view and for both |
+| One frame, echo image with the scan look and 3D together | 33 ms main thread (median; 90th percentile half as much again) | v1's frame budget, for each view and for both |
 | 3D scene while it plays | 80,000 triangles, 60 draw calls | v1's budget |
 | First start: all phases built and cut for both views | 3 s | the still image is there meanwhile, and phases show as they arrive |
 | New pose: all phases cut again | 1 s, as work and by the clock | the phase the beat is at comes first |

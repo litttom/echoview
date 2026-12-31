@@ -1,4 +1,4 @@
-<!-- E1, R3: a mock-up or the plain image beside the look now live in the app, for each view. Pictures come from data.json. -->
+<!-- R4: how well the grain matches between two phases of the beat. E1, R3: a mock-up or the plain image beside the look now live in the app, for each view. Pictures come from data.json. -->
 <div class="u-stack-y"></div>
 <style>
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; }
@@ -23,5 +23,10 @@ export default (root, data, ui) => {
   };
   box.append(ui.toggle({ options: others.map((m) => ({ id: m.id, label: m.id === "today" ? m.label : `Mock-up ${m.label}` })), value: last.id, label: "Beside the live image", onChange: draw }), pairs);
   draw(last.id);
+  box.append(ui.h("div", { class: "u-h" }, "While the heart beats: how well the grain of the muscle matches the picture before (1 = the same)"));
+  box.append(ui.bars(data.grain.rows.flatMap((r) => [
+    { label: `${r.view}, with the muscle`, value: r.tissue, color: 1 },
+    { label: `${r.view}, same spot`, value: r.place, color: 2 },
+  ]), { max: 1, format: (v) => v.toFixed(2) }));
 };
 </script>
