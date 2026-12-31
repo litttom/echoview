@@ -1,4 +1,5 @@
-import { BufferAttribute, BufferGeometry, Mesh, MeshLambertMaterial, type Sphere } from 'three';
+import { BufferAttribute, BufferGeometry, type Sphere } from 'three';
+import { vertexNormals } from '../anatomy';
 import type { MeshFrame } from '../slice/reply';
 import type { SceneContent } from './content';
 
@@ -29,10 +30,11 @@ interface Shape {
   readonly sphere: Sphere;
 }
 
-export function createScenePlayback(content: Pick<SceneContent, 'patient' | 'parts'>): ScenePlayback {
-  const frames = new Map<number, { moved: ReadonlyMap<string, Shape>; added: readonly Mesh[]; bytes: number }>();
+export function createScenePlayback(content: Pick<SceneContent, 'parts' | 'addPart' | 'removePart'>): ScenePlayback {
+  const frames = new Map<number, { moved: ReadonlyMap<string, Shape>; added: ReadonlyMap<string, Shape>; bytes: number }>();
   const rest = new Map<string, Shape>();
-  let shownAdded: readonly Mesh[] = [];
+  /** Parts the rest heart does not have: one mesh each, whose buffers are swapped like the others'. */
+  const added = new Set<string>();
   let at: number | null = null;
 
   const shapeOf = (g: BufferGeometry): Shape => {
@@ -46,16 +48,11 @@ export function createScenePlayback(content: Pick<SceneContent, 'patient' | 'par
     g.setAttribute('normal', s.normal);
     g.boundingSphere = s.sphere;
   };
-  const swapAdded = (added: readonly Mesh[]): void => {
-    if (shownAdded.length) content.patient.remove(...shownAdded);
-    if (added.length) content.patient.add(...added);
-    shownAdded = added;
-  };
-  const free = (added: readonly Mesh[]): void => {
-    for (const m of added) {
-      m.geometry.dispose();
-      (m.material as MeshLambertMaterial).dispose();
-    }
+  const shape = (positions: Float32Array, normals: Float32Array): Shape => {
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(positions, 3));
+    g.setAttribute('normal', new BufferAttribute(normals, 3));
+    return shapeOf(g);
   };
 
   return {
@@ -66,37 +63,39 @@ export function createScenePlayback(content: Pick<SceneContent, 'patient' | 'par
         const part = content.parts.get(m.id);
         if (!part) continue;
         if (!rest.has(m.id)) rest.set(m.id, shapeOf(part.geometry));
-        const g = new BufferGeometry();
-        g.setAttribute('position', new BufferAttribute(m.positions, 3));
-        g.setAttribute('normal', new BufferAttribute(m.normals, 3));
-        moved.set(m.id, shapeOf(g));
+        moved.set(m.id, shape(m.positions, m.normals));
         bytes += m.positions.byteLength + m.normals.byteLength;
       }
-      const added = frame.added.map((p) => {
-        const g = new BufferGeometry();
-        g.setAttribute('position', new BufferAttribute(Float32Array.from(p.mesh.positions), 3));
-        g.setIndex(new BufferAttribute(Uint32Array.from(p.mesh.indices), 1));
-        g.computeVertexNormals();
-        const mesh = new Mesh(g, new MeshLambertMaterial({ color: p.colour }));
-        mesh.name = p.id;
-        bytes += 8 * p.mesh.positions.length + 4 * p.mesh.indices.length;
-        return mesh;
-      });
-      frames.set(i, { moved, added, bytes });
+      const own = new Map<string, Shape>();
+      for (const p of frame.added) {
+        const there = added.has(p.id);
+        const { geometry } = content.addPart(p);
+        if (geometry.getAttribute('position').count !== p.mesh.positions.length / 3) throw new Error(`${p.id} must keep its vertices through a loop`);
+        if (!there) content.parts.get(p.id)!.visible = false; // until its frame is shown
+        added.add(p.id);
+        const positions = Float32Array.from(p.mesh.positions);
+        own.set(p.id, shape(positions, vertexNormals(p.mesh)));
+        bytes += 2 * positions.byteLength;
+      }
+      frames.set(i, { moved, added: own, bytes });
     },
     show(i) {
       const f = frames.get(i);
       if (!f) return false;
       for (const [id, still] of rest) put(id, f.moved.get(id) ?? still);
-      swapAdded(f.added);
+      for (const id of added) {
+        const s = f.added.get(id);
+        if (s) put(id, s);
+        content.parts.get(id)!.visible = s !== undefined;
+      }
       at = i;
       return true;
     },
     clear() {
       for (const [id, still] of rest) put(id, still);
-      swapAdded([]);
+      for (const id of added) content.removePart(id);
+      added.clear();
       at = null;
-      for (const f of frames.values()) free(f.added);
       frames.clear();
       rest.clear();
     },

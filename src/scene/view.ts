@@ -186,7 +186,6 @@ export function mountScene(initialPose: ProbePose = DEMO_POSE, rest: readonly Pa
   };
 
   const raycaster = new Raycaster();
-  const pickable = [...content.parts.values()];
   const pick = (x: number, y: number): string | undefined => {
     const w = host.clientWidth;
     const h = host.clientHeight;
@@ -195,12 +194,13 @@ export function mountScene(initialPose: ProbePose = DEMO_POSE, rest: readonly Pa
     raycaster.setFromCamera(new Vector2((x / w) * 2 - 1, 1 - (y / h) * 2), camera);
     content.patient.updateMatrixWorld();
     // hidden cavities are not hit, except the highlighted one (shown on top)
-    const hits = raycaster.intersectObjects(pickable.filter((m: Mesh) => m.visible), false);
+    const hits = raycaster.intersectObjects([...content.parts.values()].filter((m: Mesh) => m.visible), false);
     const id = (m: { object: { name: string } }): string => m.object.name;
     const hi = content.highlight();
     const onTop = hits.find((m) => id(m) === hi);
     if (onTop) return hi!;
-    return (hits.find((m) => SEE_THROUGH[id(m)] === undefined) ?? hits.find((m) => id(m) !== 'chest') ?? hits[0])
+    // the heart, then fluid (always inside other see-through parts), then what is round them
+    return (hits.find((m) => SEE_THROUGH[id(m)] === undefined) ?? hits.find((m) => m.object.userData['kind'] === 'fluid') ?? hits.find((m) => id(m) !== 'chest') ?? hits[0])
       ?.object.name;
   };
 
