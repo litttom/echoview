@@ -70,8 +70,8 @@ const BEATING: readonly Clock[] = ['cardiac'];
 const BREATHING_PARTS: ReadonlySet<string> = new Set(['ivc-wall', 'ivc-lumen']);
 const BEATING_AND_BREATHING: readonly Clock[] = ['cardiac', 'breathing'];
 
-/** Most mesh data a model keeps, bytes; the phases used longest ago go first. One beat takes about 7 MB. */
-export const MESH_CACHE_BYTES = 24_000_000;
+/** Most mesh data a model keeps, bytes; the phases used longest ago go first. One beat takes about 7 MB, so a case and the normal heart beside it fit. */
+export const MESH_CACHE_BYTES = 20_000_000;
 
 /** Displacements below this are no movement, mm (the rest meshes are rounded to 0.01). */
 const MOVED_MM = 0.005;

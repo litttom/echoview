@@ -270,10 +270,17 @@ test('two beating hearts side by side keep the frame and memory budgets under 4x
       await new Promise((r) => setTimeout(r, 50));
     }
     const normal = caseStage.normal()!;
-    document.getElementById('beat-toggle')!.click(); // held: the frames below are the only ones drawn
+    // the heart is paused (these tests ask for less motion), so the frames below are the only ones drawn
+    if (document.getElementById('beat-toggle')!.dataset['state'] !== 'paused') throw new Error('the heart is playing');
+    window.__lookWork.length = 0;
     const frame: number[] = [];
     const next = () => new Promise((r) => requestAnimationFrame(r));
-    await next();
+    // away from frame 0, which is on show: its look would not be drawn again (nor for the same phase of a later beat)
+    for (const e of [echo, normal]) {
+      e.showFrame(12);
+      e.renderNow();
+    }
+    for (let k = 0; k < 60 && window.__lookWork.length < 2; k++) await next();
     for (let i = 0; i < 96; i++) {
       await next();
       window.__lookWork.length = 0;

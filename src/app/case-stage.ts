@@ -1,9 +1,10 @@
+import { MESH_CACHE_BYTES } from '../anatomy';
 import { NORMAL_CONDITIONS, heartState, planeFromPose, type Conditions, type PlanePoint, type ProbePose } from '../core';
 import { mountEcho, type EchoView, type HeartSource } from '../slice';
 import type { Slice } from '../slice/geometry';
 import { CASE_SECTOR } from '../quiz';
 import type { Span } from '../pathology';
-import { createBeat, type Beat } from './beat';
+import { REST_POINTS_BYTES, createBeat, type Beat } from './beat';
 
 /**
  * The images of a case (plan step P4): the hidden heart on the shell's echo
@@ -31,7 +32,7 @@ export interface CaseStage {
   ready(): Promise<void>;
   /** The normal heart's image, once there was an explanation (tests). */
   normal(): EchoView | null;
-  /** Memory the loops hold, estimate, bytes (tests). */
+  /** Memory the loops hold at most, builder included, estimate, bytes (tests). */
   bytes(): number;
 }
 
@@ -178,6 +179,7 @@ export function createCaseStage(o: { echo: EchoView; source: HeartSource; setPos
       if (!o.beside.hidden) await normal?.looped();
     },
     normal: () => normal,
-    bytes: () => echo.loop().bytes * 1.5 + (normal?.loop().bytes ?? 0) * 1.5,
+    // the builder keeps the cuts without their drawings, its notes on the rest heart and, after a few cases, as many meshes as it may
+    bytes: () => 1.5 * (echo.loop().bytes + (normal?.loop().bytes ?? 0)) + MESH_CACHE_BYTES + REST_POINTS_BYTES,
   };
 }

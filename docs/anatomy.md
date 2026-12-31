@@ -69,7 +69,7 @@ cardiac clock, a slower breathing clock, and condition parameters as data.
   existing part takes its place, vertex for vertex (`RESHAPED_PARTS`): the
   pericardium pushed out by fluid and the lungs lifted by it.
 - **One builder.** The slice worker holds the only `createHeartModel()` in the
-  app. It keeps the meshes of the phases it built (at most 24 MB), cuts them
+  app. It keeps the meshes of the phases it built (at most 20 MB), cuts them
   for the echo image and sends the 3D scene what moved (`src/slice/source.ts`).
 - **In the app** (`src/app/beat.ts`) the heart beats 60 times and breathes 15
   times a minute, so the loop is one breath of four beats. The later beats hold

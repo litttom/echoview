@@ -416,7 +416,7 @@ little time and memory.
 | 3D scene while it plays | 80,000 triangles, 60 draw calls | v1's budget |
 | First start: all phases built and cut for both views | 3 s | the still image is there meanwhile, and phases show as they arrive |
 | New pose: all phases cut again | 1 s, as work and by the clock | the phase the beat is at comes first |
-| Memory a loop holds: builder, echo image, 3D scene | 48 MB | safe on an older phone; the builder's own cache is capped at 24 MB |
+| Memory a loop holds: builder, echo image, 3D scene | 48 MB | safe on an older phone; the builder's own cache is capped at 20 MB |
 | While the probe moves | one phase per pose, the one the beat is at; at least 12 different phases in 2 s | the heart keeps beating under a moving probe |
 
 ## 5. Decisions
