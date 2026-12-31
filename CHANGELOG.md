@@ -12,7 +12,7 @@ only. Add to today's date if it is there, else start it at the top.
 
 ### A new quiz: cases
 
-- "Cases" gives you a patient to scan, whose heart may be normal or have fluid around it. You find five views with the probe, and the app tells you what each image still lacks. Then you answer the seven FUSIC Heart questions from your own loops, and see each answer explained beside the same view of a normal heart. An accredited trainer has not checked these cases yet.
+- "Cases" gives you a patient to scan, whose heart may be normal or not. You find five views with the probe, and the app tells you what each image still lacks. Then you answer the seven FUSIC Heart questions from your own loops, and see each answer explained beside the same view of a normal heart. An accredited trainer has not checked these cases yet.
 
 ### The beating heart
 
