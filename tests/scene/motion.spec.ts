@@ -207,6 +207,7 @@ test('a moving probe still shows a beating heart', async ({ page }, info) => {
   const r = await page.evaluate(async (poses) => {
     const app = (window as unknown as W).__echoview;
     const seen = new Set<number>();
+    const { phases } = app.beat.figures();
     const work: number[] = [];
     const slices0 = app.echo.state().slices;
     const t0 = performance.now();
@@ -217,7 +218,7 @@ test('a moving probe still shows a beating heart', async ({ page }, info) => {
       app.scene.setPose(poses[i++ % poses.length]!);
       work.push(performance.now() - a);
       const f = app.echo.state().frame;
-      if (f !== null) seen.add(f);
+      if (f !== null) seen.add(f % phases); // the same phase of the next beat is not another one
     }
     await app.beat.ready();
     return { phasesSeen: seen.size, slices: app.echo.state().slices - slices0, settledFrames: app.beat.figures().echoFrames, loopFrames: app.beat.figures().loopFrames, work };
