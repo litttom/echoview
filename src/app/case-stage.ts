@@ -35,8 +35,39 @@ export interface CaseStage {
   bytes(): number;
 }
 
-/** A beat that only the echo image shows. */
-const beatOn = (echo: EchoView, source: HeartSource, conditions: Conditions): Beat => createBeat({ echo, source, scene: { playback: null } }, conditions);
+/** What a beat drives of an echo image. */
+type Beating = Parameters<typeof createBeat>[0]['echo'];
+
+/** The normal heart on a second image, in step with the first. Its loop is made once the first one's is there: both at once would keep her waiting for either. */
+function inStep(first: EchoView, second: EchoView): Beating {
+  let run = 0;
+  let at: number | null = null;
+  return {
+    setLoop(states) {
+      const mine = ++run;
+      at = null;
+      first.setLoop(states);
+      second.setLoop(null);
+      if (!states) return;
+      const normal = states.map((s) => ({ ...s, conditions: NORMAL_CONDITIONS }));
+      void first.looped().then(() => {
+        if (mine !== run) return;
+        second.setLoop(normal);
+        if (at !== null) second.showFrame(at);
+      });
+    },
+    showFrame(i) {
+      at = i;
+      first.showFrame(i);
+      second.showFrame(i);
+    },
+    async looped() {
+      await first.looped();
+      await second.looped();
+    },
+    loop: first.loop,
+  };
+}
 
 function div(cls: string, text = ''): HTMLElement {
   const e = document.createElement('div');
@@ -80,23 +111,21 @@ export function createCaseStage(o: { echo: EchoView; source: HeartSource; setPos
   const mark = markOn(echo);
   o.main.append(mark.element);
   let playing = true;
-  let beats: Beat[] = [];
+  let beat: Beat | null = null;
   let normal: EchoView | null = null;
 
   const drop = (): void => {
-    for (const b of beats) b.stop();
-    beats = [];
+    beat?.stop();
+    beat = null;
     echo.setLoop(null);
     normal?.setLoop(null);
   };
-  const play = (...next: Beat[]): void => {
+  const play = (on: Beating, conditions: Conditions): void => {
     drop();
-    beats = next;
-    for (const b of beats) {
-      // even a paused heart must be the case's: only a started beat loads it
-      b.start();
-      if (!playing) b.pause();
-    }
+    beat = createBeat({ echo: on, source, scene: { playback: null } }, conditions);
+    // even a paused heart must be the case's: only a started beat loads it
+    beat.start();
+    if (!playing) beat.pause();
   };
   const single = (): void => {
     o.beside.hidden = true;
@@ -107,7 +136,7 @@ export function createCaseStage(o: { echo: EchoView; source: HeartSource; setPos
   return {
     show(conditions) {
       single();
-      play(beatOn(echo, source, conditions));
+      play(echo, conditions);
     },
     cut: (conditions, pose) =>
       new Promise((resolve) => {
@@ -131,20 +160,22 @@ export function createCaseStage(o: { echo: EchoView; source: HeartSource; setPos
       if (span) {
         echo.setLoop([heartState({ conditions })]);
         normal.setLoop([heartState({ conditions: NORMAL_CONDITIONS })]);
-      } else play(beatOn(echo, source, conditions), beatOn(normal, source, NORMAL_CONDITIONS));
+      } else play(inStep(echo, normal), conditions);
       mark.set(span);
     },
     single,
     setPlaying(on) {
       playing = on;
-      for (const b of beats) if (on) b.start(); else b.pause();
+      if (on) beat?.start();
+      else beat?.pause();
     },
     stop() {
       single();
       drop();
     },
     async ready() {
-      await Promise.all([echo.looped(), o.beside.hidden ? undefined : normal?.looped()]);
+      await echo.looped();
+      if (!o.beside.hidden) await normal?.looped();
     },
     normal: () => normal,
     bytes: () => echo.loop().bytes * 1.5 + (normal?.loop().bytes ?? 0) * 1.5,

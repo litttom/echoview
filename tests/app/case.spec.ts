@@ -223,6 +223,20 @@ test('without the views, "unable to assess" is fair, a guess does not count, and
   expect(errors).toEqual([]);
 });
 
+test('the next case can be played and paused, even after a held explanation and with less motion asked for', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  await begin(page, 'pericardial-effusion-large');
+  await page.locator('#case-answer').tap();
+  for (const f of FINDINGS) await page.locator(`#case-choices [data-value="${f === 'pericardial-fluid' ? 'yes' : 'no'}"]`).tap();
+  await page.locator('#case-check').tap();
+  await expect(page.locator('#beat-toggle')).toBeHidden(); // the measured sign is held
+  await page.locator('#case-new').tap();
+  await expect(page.locator('#case-title')).toHaveText('Find the views: 0 of 5');
+  await page.locator('#beat-toggle').tap();
+  await expect.poll(() => page.evaluate(() => (window as unknown as W).__echoview.echo.state().frame)).toBeGreaterThan(0);
+});
+
 test('with the heartbeat paused, or less motion asked for, the case still shows its own heart', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
@@ -249,8 +263,12 @@ test('two beating hearts side by side keep the frame and memory budgets under 4x
   await page.locator('#case-chips button').first().tap(); // LV size: nothing to measure, so both hearts beat
   const f = await page.evaluate(async () => {
     const { echo, caseStage } = (window as unknown as W).__echoview;
-    await new Promise((r) => setTimeout(r, 300));
-    await caseStage.ready();
+    // the cut to explain it on comes from the busy worker first; then one loop is made after the other
+    const since = performance.now();
+    while (echo.loop().frames < 96 || (caseStage.normal()?.loop().frames ?? 0) < 96) {
+      if (performance.now() - since > 30_000) throw new Error('the loops did not come');
+      await new Promise((r) => setTimeout(r, 50));
+    }
     const normal = caseStage.normal()!;
     document.getElementById('beat-toggle')!.click(); // held: the frames below are the only ones drawn
     const frame: number[] = [];

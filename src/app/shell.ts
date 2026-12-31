@@ -7,7 +7,7 @@ import { createProbeControls, createSkin, ProbeControlModel, type ProbeControls 
 import { viewPresets, type ViewId } from '../views';
 import { STATE_PARTS, buildHeartModel } from '../anatomy';
 import { nextHighlight, selectedView, viewButtons, type ViewButton } from './linking';
-import { CASE_SECTOR, quizData, seededRandom } from '../quiz';
+import { CASE_SECTOR, landings, quizData } from '../quiz';
 import { createQuizPanel, type QuizPanel } from './quiz';
 import { createCasePanel, type CasePanel } from './case';
 import { createCaseStage, type CaseStage } from './case-stage';
@@ -354,16 +354,15 @@ export function mountShell(root: HTMLElement, options: ShellOptions = {}): Shell
       display.setQuiz(phase);
     },
     show(condition) {
+      root.removeAttribute('data-held');
       display.setHighlight(null);
       display.setMain('echo');
       caseStage.show(condition.conditions);
       echoView.setOptions(echoOptions(display.state()));
     },
     placeProbe(seed) {
-      const rand = seededRandom(seed);
-      const either = (from: number, to: number): number => (rand() < 0.5 ? -1 : 1) * Math.round(from + rand() * (to - from));
       // each window button lands off its standard view too: finding it is the exercise
-      controls.setLanding(() => ({ rotationDeg: either(35, 60), tiltDeg: either(8, 14) }));
+      controls.setLanding(landings(seed));
       controls.setWindow('parasternal');
     },
     pose: controls.pose,

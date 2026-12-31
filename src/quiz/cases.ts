@@ -3,7 +3,7 @@
  * answers. The truth comes from the condition (src/pathology), whether it
  * could be judged from the images she found. No DOM here.
  */
-import { FINDINGS, NAMED_CONDITIONS, type Finding, type NamedCondition, type Span } from '../pathology';
+import { FINDINGS, NAMED_CONDITIONS, type Finding, type NamedCondition } from '../pathology';
 import type { Slice } from '../slice/geometry';
 import { CASE_VIEWS, type CaseViewId } from './case-views';
 import { FINDING_INFO } from './findings';
@@ -11,6 +11,16 @@ import { seededRandom } from './questions';
 
 /** Share of cases with a normal heart: knowing normal is the core of it. */
 export const NORMAL_SHARE = 0.4;
+
+/** How far off its standard view the probe lands at a window, degrees either way: far enough that no view is found before she moves it. */
+export const LANDING = Object.freeze({ rotation: [45, 55], tilt: [8, 14] } as const);
+
+/** Where the probe lands, a new place each time. */
+export function landings(seed: number): () => { readonly rotationDeg: number; readonly tiltDeg: number } {
+  const rand = seededRandom(seed);
+  const either = ([from, to]: readonly [number, number]): number => (rand() < 0.5 ? -1 : 1) * Math.round(from + rand() * (to - from));
+  return () => ({ rotationDeg: either(LANDING.rotation), tiltDeg: either(LANDING.tilt) });
+}
 
 /** The hidden heart of a case. Each case is drawn afresh, so the last one says nothing about the next. */
 export function drawCase(seed: number, pool: readonly NamedCondition[] = NAMED_CONDITIONS): NamedCondition {
@@ -28,7 +38,8 @@ export type FoundViews = ReadonlyMap<CaseViewId, Slice>;
 /**
  * `right`: a point. `wrong`: the images could answer it and the answer was
  * not that. `fair`: "unable to assess", and the images indeed could not.
- * `unsupported`: yes or no without an image that shows it.
+ * `unsupported`: yes or no without an image that shows it. When a sign is only
+ * partly in sight, yes is right, but she need not have dared to say so.
  */
 export type Mark = 'right' | 'wrong' | 'fair' | 'unsupported';
 
@@ -52,15 +63,25 @@ export interface CaseResult {
 
 const isCaseView = (id: string): id is CaseViewId => (CASE_VIEWS as readonly string[]).includes(id);
 
-/** The found views that show the sign, best first. */
-function showing(finding: Finding, found: FoundViews): CaseViewId[] {
-  const { locate } = FINDING_INFO[finding];
-  if (!locate) return [];
-  return [...found]
-    .map(([view, slice]): [CaseViewId, Span | null] => [view, locate(slice, view)])
-    .filter((x): x is [CaseViewId, Span] => x[1] !== null)
-    .sort(([a], [b]) => CASE_VIEWS.indexOf(a) - CASE_VIEWS.indexOf(b))
-    .map(([view]) => view);
+/** Area of a sign in sight that nobody should miss, and that is enough to call it seen, mm². A measured sign is clear at any size. */
+const CLEAR_MM2 = 1500;
+const SOME_MM2 = 500;
+
+/** The found views that show the sign: measured, clear without that, or partly in sight. */
+function showing(finding: Finding, found: FoundViews): readonly [measured: CaseViewId[], clear: CaseViewId[], some: CaseViewId[]] {
+  const { locate, inSight } = FINDING_INFO[finding];
+  const by: [CaseViewId[], CaseViewId[], CaseViewId[]] = [[], [], []];
+  for (const view of CASE_VIEWS) {
+    const slice = found.get(view);
+    if (!slice) continue;
+    if (locate?.(slice, view)) by[0].push(view);
+    else {
+      const area = inSight?.(slice) ?? 0;
+      if (area >= CLEAR_MM2) by[1].push(view);
+      else if (area >= SOME_MM2) by[2].push(view);
+    }
+  }
+  return by;
 }
 
 export function markCase(condition: NamedCondition, found: FoundViews, answers: Readonly<Record<Finding, CaseAnswer>>): CaseResult {
@@ -69,12 +90,14 @@ export function markCase(condition: NamedCondition, found: FoundViews, answers: 
     const truth = condition.findings.includes(finding) ? 'yes' : 'no';
     const given = answers[finding];
     // a measured sign counts from the images that show it; anything else takes the views the reference names
-    const visible = truth === 'yes' && locate ? showing(finding, found) : needs.flat().filter((v) => found.has(v));
-    const assessable = truth === 'yes' && locate ? visible.length > 0 : needs.every((group) => group.some((v) => found.has(v)));
-    const mark: Mark = assessable ? (given === truth ? 'right' : 'wrong') : given === 'unable' ? 'fair' : 'unsupported';
+    const [measured, clear, some] = truth === 'yes' && locate ? showing(finding, found) : [needs.flat().filter((v) => found.has(v)), [], []];
+    const assessable = truth === 'yes' && locate ? measured.length + clear.length > 0 : needs.every((group) => group.some((v) => found.has(v)));
+    const spotted = !assessable && given === 'yes' && some.length > 0;
+    const mark: Mark = assessable || spotted ? (given === truth ? 'right' : 'wrong') : given === 'unable' ? 'fair' : 'unsupported';
+    const visible = [measured, clear, spotted ? some : []].find((v) => v.length > 0) ?? [];
     const listed = truth === 'yes' ? condition.shownIn.map((s) => s.view).filter(isCaseView) : [];
     // of her own views, one the condition lists first
-    const best = listed.find((v) => visible.includes(v)) ?? (truth === 'yes' && !assessable ? listed[0] : undefined) ?? visible[0] ?? needs[0]![0]!;
+    const best = listed.find((v) => visible.includes(v)) ?? (truth === 'yes' && !assessable && !spotted ? listed[0] : undefined) ?? visible[0] ?? needs[0]![0]!;
     return { finding, truth, given, mark, view: best, own: found.has(best) && (truth === 'no' || visible.includes(best)) };
   });
   return {

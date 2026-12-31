@@ -332,7 +332,9 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
     the standard view, and the nearest view is not named.
   - *Scoring.* A question scores one point if the images she found can answer
     it and her answer is right. "Can answer" means, for fluid that is there,
-    that one of her own images shows it at case size; for everything else,
+    that one of her own images shows it: at case size where it can be measured,
+    or at least 15 cm² of it in plain sight. With 5 to 15 cm² in sight (a
+    corner of it), yes is right and unable is fair. For everything else,
     that she found the views the reference names (no pleural fluid takes both
     sides of the chest, low preload the IVC and the LV). "Unable to assess" is
     fair, without a point, when her images cannot answer, and wrong when they

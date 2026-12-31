@@ -112,7 +112,7 @@ export function markText(r: FindingResult): string {
     case 'fair':
       return 'Unable to assess was fair: the views you found do not answer it.';
     case 'unsupported':
-      return `You said ${said}, but the views you found do not show it, so it does not count.`;
+      return `You said ${said}, but the views you found ${r.given === 'yes' ? 'do not show it' : 'cannot rule it out'}, so it does not count.`;
   }
 }
 

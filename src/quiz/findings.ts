@@ -7,6 +7,7 @@
 import { PERICARDIAL_CASE_MM, PLEURAL_CASE_MM, atDescendingAorta, pericardialDepth, pleuralBesideHeart, pleuralPart, type Finding, type PleuralSide, type Span } from '../pathology';
 import type { Slice } from '../slice/geometry';
 import type { CaseViewId } from './case-views';
+import { visibleArea } from './visible';
 
 export interface FindingInfo {
   readonly question: string;
@@ -25,6 +26,8 @@ export interface FindingInfo {
   readonly no: string;
   /** Where the sign is on a slice, if it can be measured there. `null`: this slice does not show it. */
   readonly locate?: (slice: Slice, view: CaseViewId) => Span | null;
+  /** How much of the sign can be seen on a slice, mm², wherever it lies: an image may show it plainly where it cannot be measured. */
+  readonly inSight?: (slice: Slice) => number;
   /** Where the measured sign lies, in words. */
   readonly where?: (slice: Slice, view: CaseViewId) => string;
 }
@@ -97,6 +100,7 @@ export const FINDING_INFO: Readonly<Record<Finding, FindingInfo>> = {
     yes: 'A black layer separates the heart from the pericardium.',
     no: 'The pericardium lies close against the heart, with no black layer between them.',
     locate: (slice) => atLeast(pericardialDepth(slice), PERICARDIAL_CASE_MM),
+    inSight: (slice) => visibleArea(slice, ['pericardial-fluid']),
     where: (_, view) => (view === 'plax' ? 'It lies in front of the descending aorta, so it is not pleural.' : 'It follows the outline of the heart, inside the pericardium.'),
   },
   'pleural-fluid': {
@@ -108,6 +112,7 @@ export const FINDING_INFO: Readonly<Record<Finding, FindingInfo>> = {
     yes: 'A black space lies outside the pericardium.',
     no: 'There is no black space outside the pericardium on either side.',
     locate: (slice, view) => atLeast(pleural(slice, view)?.span ?? null, PLEURAL_CASE_MM),
+    inSight: (slice) => visibleArea(slice, ['pleural-fluid-left', 'pleural-fluid-right']),
     where: (slice, view) =>
       view === 'plax' ? 'It lies behind the descending aorta, so it is left-sided and not pericardial.' : `Here it is beside the ${pleural(slice, view)?.side === 'right' ? 'right' : 'left'} side of the heart.`,
   },

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildHeartModel, createHeartModel } from '../../src/anatomy';
-import { heartState, planeFromPose, rotatePose, withConditions } from '../../src/core';
+import { heartState, planeFromPose, rockPose, rotatePose, tiltPose, withConditions } from '../../src/core';
 import { FINDINGS, NAMED_CONDITIONS, namedCondition, type Finding, type NamedCondition } from '../../src/pathology';
-import { ANSWERS, CASE_SECTOR, CASE_VIEWS, FINDING_INFO, NORMAL_SHARE, checkCaseView, drawCase, markCase, type CaseAnswer, type CaseViewId } from '../../src/quiz';
+import { ANSWERS, CASE_SECTOR, CASE_VIEWS, FINDING_INFO, LANDING, NORMAL_SHARE, checkCaseView, drawCase, markCase, type CaseAnswer, type CaseViewId } from '../../src/quiz';
 import { sliceParts, type Slice } from '../../src/slice/geometry';
 import { VIEW_IDS, viewPresets } from '../../src/views';
 import { ProbeControlModel, createSkin } from '../../src/controls';
@@ -126,6 +126,32 @@ describe('marking', () => {
     expect(markOf(c, ['plax', 'subcostal-4c'], 'pleural-fluid', 'no').mark).toBe('wrong');
   });
 
+  it('fluid in plain sight counts where it cannot be measured, and a corner of it is enough for yes', () => {
+    const off = (id: string, view: CaseViewId, rotate: number, tilt: number, rock: number) => {
+      const c = namedCondition(id);
+      const slice = sliceParts(partsOf(c), planeFromPose(rockPose(tiltPose(rotatePose(pose(view), rotate), tilt), rock)));
+      expect(checkCaseView(view, slice).found, `${id} ${view}`).toBe(true);
+      const f = c.findings[0]!;
+      expect(FINDING_INFO[f].locate!(slice, view), `${id} ${view}`).toBeNull();
+      return (a: CaseAnswer) => markCase(c, new Map([[view, slice]]), { ...truth(c), [f]: a }).findings.find((x) => x.finding === f)!;
+    };
+    for (const mark of [
+      off('pleural-effusion-right', 'plax', -24, -3, 0),
+      off('pericardial-effusion-large', 'subcostal-ivc', -24, 3, 0),
+      off('pleural-effusion-right', 'subcostal-4c', 16, 3, 0),
+    ]) {
+      expect(mark('yes')).toMatchObject({ mark: 'right', own: true });
+      expect(mark('no').mark).toBe('wrong');
+      expect(mark('unable').mark).toBe('wrong');
+    }
+    const corner = off('pleural-effusion-right', 'plax', 0, 0, 0);
+    expect(corner('yes')).toMatchObject({ mark: 'right', view: 'plax', own: true });
+    expect(corner('no')).toMatchObject({ mark: 'unsupported', view: 'subcostal-4c', own: false });
+    expect(corner('unable').mark).toBe('fair');
+    // out of sight: nothing to go by
+    expect(off('pleural-effusion-right', 'psax-pm', 0, 0, 0)('yes').mark).toBe('unsupported');
+  });
+
   it('no pleural fluid takes both sides of the chest, low preload the IVC and the left ventricle', () => {
     expect(markOf(normal, ['plax'], 'pleural-fluid', 'no').mark).toBe('unsupported');
     expect(markOf(normal, ['plax', 'subcostal-4c'], 'pleural-fluid', 'no').mark).toBe('right');
@@ -151,6 +177,21 @@ describe('marking', () => {
       expect(needs.length).toBeGreaterThan(0);
       for (const v of needs.flat()) expect(CASE_VIEWS).toContain(v);
       expect(parts.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('where the probe lands', () => {
+  it('no view is found before the probe is moved', () => {
+    const controls = new ProbeControlModel(presets, 'plax', createSkin(rest.find((p) => p.id === 'chest')!.mesh));
+    const at: Record<CaseViewId, EchoWindow> = { plax: 'parasternal', 'psax-pm': 'parasternal', a4c: 'apical', 'subcostal-4c': 'subcostal', 'subcostal-ivc': 'subcostal' };
+    for (const v of CASE_VIEWS) {
+      for (const turn of [-1, 1]) for (const lean of [-1, 1]) for (const r of [45, 50, 55]) for (const t of LANDING.tilt) {
+        controls.setWindow(at[v]);
+        controls.setRotation(controls.state().rotationDeg + turn * r);
+        controls.setTilt(controls.state().tiltDeg + lean * t);
+        expect(checkCaseView(v, sliceParts(rest, planeFromPose(controls.pose()))).found, `${v} ${turn * r}/${lean * t}`).toBe(false);
+      }
     }
   });
 });
