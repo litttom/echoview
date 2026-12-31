@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildHeartModel, createHeartModel } from '../../src/anatomy';
 import { heartState, planeFromPose, rockPose, rotatePose, tiltPose, withConditions } from '../../src/core';
 import { FINDINGS, NAMED_CONDITIONS, namedCondition, type Finding, type NamedCondition } from '../../src/pathology';
-import { ANSWERS, CASE_SECTOR, CASE_VIEWS, FINDING_INFO, LANDING, NORMAL_SHARE, checkCaseView, drawCase, landings, markCase, seededRandom, type CaseAnswer, type CaseViewId } from '../../src/quiz';
+import { ANSWERS, CASE_SECTOR, CASE_VIEWS, FINDING_INFO, LANDING, NORMAL_SHARE, adviseCaseView, checkCaseView, drawCase, landings, markCase, seededRandom, type CaseAnswer, type CaseViewId } from '../../src/quiz';
 import { sliceParts, type Slice } from '../../src/slice/geometry';
 import { VIEW_IDS, viewPresets } from '../../src/views';
 import { ProbeControlModel, createSkin } from '../../src/controls';
@@ -45,6 +45,10 @@ describe('a view counts as found when its slice shows what it must', () => {
     }
   });
 
+  it('a subcostal image is no apical one in any heart, however large a chamber is', () => {
+    for (const c of NAMED_CONDITIONS) expect(checkCaseView('a4c', standard(c, 'subcostal-4c')), c.id).toEqual({ found: false, missing: ['apex at the top'] });
+  });
+
   it('a pose off the preset still counts while the slice shows it all', () => {
     expect(checkCaseView('a4c', sliceParts(rest, planeFromPose(rotatePose(pose('a4c'), 12)))).found).toBe(true);
   });
@@ -72,6 +76,34 @@ describe('a view counts as found when its slice shows what it must', () => {
       }
     }
   });
+
+  it('where the probe lands, and wherever a view is not found, the hint is the same for every heart', () => {
+    const controls = new ProbeControlModel(presets, 'plax', createSkin(rest.find((p) => p.id === 'chest')!.mesh));
+    const poses = (['parasternal', 'apical', 'subcostal'] as const).flatMap((w) =>
+      [-50, 50].flatMap((turn) => [-12, 12].map((lean) => {
+        controls.setWindow(w);
+        controls.setRotation(controls.state().rotationDeg + turn);
+        controls.setTilt(controls.state().tiltDeg + lean);
+        return controls.pose();
+      })));
+    let differed = 0;
+    for (const p of poses) {
+      const usual = sliceParts(rest, planeFromPose(p));
+      // one heart of each kind that changes the shapes: the largest and the smallest chambers, and fluid
+      for (const c of ['lv-dilated', 'rv-dilated', 'low-preload', 'pericardial-effusion-large'].map(namedCondition)) {
+        const own = sliceParts(partsOf(c), planeFromPose(p));
+        for (const v of CASE_VIEWS) {
+          const [mine, normals, told] = [checkCaseView(v, own), checkCaseView(v, usual), adviseCaseView(v, own, usual)];
+          expect(told.found).toBe(mine.found);
+          if (!mine.found && !normals.found) expect(told.missing, `${v}, ${c.id}`).toEqual(normals.missing);
+          if (!mine.found) expect(told.missing.length).toBeGreaterThan(0);
+          if (mine.missing.join() !== normals.missing.join()) differed++;
+        }
+      }
+    }
+    // the hearts do differ at these poses, so the test has something to catch
+    expect(differed).toBeGreaterThan(10);
+  }, 90_000);
 
   it('every view can be found with the panel alone: a window button, the sliders and the angle buttons', () => {
     const controls = new ProbeControlModel(presets, 'plax', createSkin(rest.find((p) => p.id === 'chest')!.mesh));
@@ -157,6 +189,15 @@ describe('marking', () => {
     expect(markOf(normal, ['plax', 'subcostal-4c'], 'pleural-fluid', 'no').mark).toBe('right');
     expect(markOf(normal, ['subcostal-ivc'], 'low-preload', 'no').mark).toBe('unsupported');
     expect(markOf(normal, ['subcostal-ivc', 'psax-pm'], 'low-preload', 'no').mark).toBe('right');
+  });
+
+  it('the size of the RV is judged in A4C only: the subcostal view makes a normal one look large', () => {
+    for (const c of [normal, namedCondition('rv-dilated')]) {
+      const right = c === normal ? 'no' : 'yes';
+      expect(markOf(c, ['subcostal-4c'], 'rv-dilated', 'unable').mark).toBe('fair');
+      for (const a of ['yes', 'no'] as const) expect(markOf(c, ['subcostal-4c'], 'rv-dilated', a)).toMatchObject({ mark: 'unsupported', view: 'a4c', own: false });
+      expect(markOf(c, ['a4c'], 'rv-dilated', right)).toMatchObject({ mark: 'right', view: 'a4c', own: true });
+    }
   });
 
   it('a new condition needs only data: several findings at once are marked and explained', () => {

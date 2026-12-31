@@ -98,6 +98,8 @@ const NEEDS: Readonly<Record<CaseViewId, readonly Need[]>> = {
     any(MITRAL, 'mitral valve'),
     all(['tricuspid-valve'], 'tricuspid valve'),
     lies('apex at the top', (l) => {
+      // from below the ribs the right ventricle comes first, however large either is
+      if (l.top('lv-cavity') >= l.top('rv-cavity')) return false;
       const [a, v] = [l.middle('la-cavity'), l.middle('lv-cavity')];
       return !!a && !!v && (Math.atan2(Math.abs(a.lateral - v.lateral), a.depth - v.depth) * 180) / Math.PI <= UPRIGHT_DEG;
     }),
@@ -116,7 +118,8 @@ const NEEDS: Readonly<Record<CaseViewId, readonly Need[]>> = {
   ],
   'subcostal-ivc': [
     part('liver', 'liver'),
-    part('ivc-lumen', 'inferior vena cava'),
+    // a small one counts as seen too: its length is asked for below
+    any(['ivc-lumen'], 'inferior vena cava'),
     part('ra-cavity', 'right atrium, where the vein joins it'),
     LIVER_FIRST,
     lies('vena cava cut along its length', (l) => l.size('ivc-lumen').length >= ALONG_MM),
@@ -125,7 +128,7 @@ const NEEDS: Readonly<Record<CaseViewId, readonly Need[]>> = {
 
 export interface ViewCheck {
   readonly found: boolean;
-  /** What the image still lacks, in the reference's order; empty when found. */
+  /** What the image still lacks, in the reference's order: structures, or else the first fault in how it lies. Empty when found. */
   readonly missing: readonly string[];
 }
 
@@ -148,8 +151,23 @@ export function checkCaseView(view: CaseViewId, slice: Slice, sector: SectorSett
     size: (id) => rings(id).map(extent).reduce((a, b) => (b.length > a.length ? b : a), { length: 0, width: 0 }),
   };
   const structures = needs.filter((n) => !n.lie && !n.met(look));
-  const missing = structures.length > 0 ? structures : needs.filter((n) => !n.met(look));
+  // one fault in how the picture lies at a time: which others there are can depend on the size of a chamber
+  const missing = structures.length > 0 ? structures : needs.filter((n) => !n.met(look)).slice(0, 1);
   return { found: missing.length === 0, missing: missing.map((n) => n.text) };
+}
+
+/**
+ * What she is told of an image: found or not by the slice of the case's own
+ * heart, but what it still needs by a normal heart cut at the same pose. A
+ * large chamber reaches into images a normal one does not, so her own heart's
+ * list would tell the two apart. Its own words are left for the rare image
+ * that only a normal heart would pass.
+ */
+export function adviseCaseView(view: CaseViewId, own: Slice, normal: Slice): ViewCheck {
+  const mine = checkCaseView(view, own);
+  if (mine.found) return mine;
+  const usual = checkCaseView(view, normal);
+  return usual.found ? mine : usual;
 }
 
 const mean = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;

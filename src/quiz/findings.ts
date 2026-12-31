@@ -53,7 +53,7 @@ export const FINDING_INFO: Readonly<Record<Finding, FindingInfo>> = {
     needs: [['plax', 'a4c']],
     parts: ['lv-cavity'],
     yes: 'The left ventricle is wider than 6 cm at the end of filling.',
-    no: 'The left ventricle is of normal width, well under 6 cm.',
+    no: 'The left ventricle is well under 6 cm wide at the end of filling.',
   },
   'lv-impaired': {
     question: 'LV significantly impaired?',
@@ -68,7 +68,8 @@ export const FINDING_INFO: Readonly<Record<Finding, FindingInfo>> = {
     question: 'RV dilated?',
     sign: 'A right ventricle that looks nearly as large as the left.',
     criterion: 'RV area more than two-thirds of the LV in A4C (FUSIC).',
-    needs: [['a4c', 'subcostal-4c']],
+    // not the subcostal view: its slant makes a normal RV look nearly as large as the LV
+    needs: [['a4c']],
     parts: ['rv-cavity'],
     yes: 'The right ventricle is more than two-thirds the size of the left.',
     no: 'The right ventricle is clearly smaller than the left.',
@@ -89,7 +90,7 @@ export const FINDING_INFO: Readonly<Record<Finding, FindingInfo>> = {
     needs: [['subcostal-ivc'], ['plax', 'psax-pm']],
     parts: ['ivc-lumen', 'lv-cavity'],
     yes: 'The IVC is small and collapses on breathing in, and the left ventricle is small and nearly empties.',
-    no: 'The IVC and the left ventricle are of normal size. A normal IVC narrows on breathing in too.',
+    no: 'The IVC is not small, and the left ventricle does not nearly empty. A normal IVC narrows on breathing in too.',
   },
   'pericardial-fluid': {
     question: 'Pericardial fluid?',

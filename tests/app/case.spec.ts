@@ -116,7 +116,7 @@ for (const { id } of NAMED_CONDITIONS) {
     // nothing is found where the probe lands
     await expect.poll(async () => (await state(page)).checked).toBe(true);
     expect((await state(page)).found).toEqual([]);
-    await expect(page.locator('#case-text')).toContainText('Still missing');
+    await expect(page.locator('#case-text')).toContainText('Still needed');
     await page.evaluate(() => (window as unknown as W).__echoview.caseStage.ready());
     sameForEveryHeart('looking', await givesNothingAway(page));
 
@@ -282,12 +282,14 @@ test('with the heartbeat paused, or less motion asked for, the case still shows 
   expect(echo.parts).toContain('pericardial-fluid');
 });
 
-test('two beating hearts side by side keep the frame and memory budgets under 4x CPU throttle', async ({ page }, info) => {
+/** The most memory, and the most work a frame, of all conditions there are. */
+const BENCH = ['pericardial-effusion-large', 'rv-dilated'] as const;
+for (const id of BENCH) test(`${id}: two beating hearts side by side keep the frame and memory budgets under 4x CPU throttle`, async ({ page }, info) => {
   await timeLook(page);
   const errors = await open(page);
-  await begin(page, 'pericardial-effusion-large');
+  await begin(page, id);
   await page.locator('#case-answer').tap();
-  for (const f of FINDINGS) await page.locator(`#case-choices [data-value="${f === 'pericardial-fluid' ? 'yes' : 'no'}"]`).tap();
+  for (const f of FINDINGS) await page.locator(`#case-choices [data-value="${namedCondition(id).findings.includes(f) ? 'yes' : 'no'}"]`).tap();
   await page.locator('#case-check').tap();
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
@@ -330,7 +332,7 @@ test('two beating hearts side by side keep the frame and memory budgets under 4x
     frame.sort((a, b) => a - b);
     return { median: frame[48]!, p90: frame[86]!, bytes: caseStage.bytes(), frames: [echo.loop().frames, normal.loop().frames] };
   });
-  console.log('case bench', JSON.stringify(f));
+  console.log('case bench', id, JSON.stringify(f));
   await info.attach('case-bench.json', { body: JSON.stringify(f), contentType: 'application/json' });
   expect(Math.min(...f.frames)).toBeGreaterThanOrEqual(BUDGET.phases);
   expect(f.median).toBeLessThanOrEqual(BUDGET.frameMs);

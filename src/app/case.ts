@@ -5,7 +5,7 @@ import {
   ANSWERS,
   CASE_VIEWS,
   FINDING_INFO,
-  checkCaseView,
+  adviseCaseView,
   drawCase,
   markCase,
   type CaseAnswer,
@@ -54,6 +54,8 @@ export interface CasePanel {
   /** Plain-data snapshot for tests. */
   state(): { step: CaseStep | null; target: CaseViewId; found: CaseViewId[]; missing: readonly string[]; checked: boolean; question: number; result: CaseResult | null };
 }
+
+const NORMAL = namedCondition('normal');
 
 const SHORT: Readonly<Record<CaseViewId, string>> = { plax: 'PLAX', 'psax-pm': 'PSAX', a4c: 'A4C', 'subcostal-4c': 'SC 4C', 'subcostal-ivc': 'IVC' };
 const FULL: Readonly<Record<CaseViewId, string>> = {
@@ -155,7 +157,7 @@ export function createCasePanel(host: CaseHost): CasePanel {
     const lines = [el('p', {}, found.has(target) ? `Saved: ${FULL[target]}.` : `Look for the ${FULL[target]}.`)];
     if (!checked) lines.push(el('p', { class: 'case-quiet' }, 'Checking the image…'));
     else if (here) lines.push(el('p', { class: 'case-good' }, 'It shows everything it should. You can still improve it.'));
-    else lines.push(el('p', { class: 'case-quiet' }, `${found.has(target) ? 'This image is not saved. ' : ''}Still missing: ${listed(missing)}.`));
+    else lines.push(el('p', { class: 'case-quiet' }, `${found.has(target) ? 'This image is not saved. ' : ''}Still needed: ${listed(missing)}.`));
     text.replaceChildren(...lines);
     choices.replaceChildren();
     const next = left.find((v) => CASE_VIEWS.indexOf(v) > CASE_VIEWS.indexOf(target)) ?? left[0];
@@ -163,7 +165,7 @@ export function createCasePanel(host: CaseHost): CasePanel {
     redraw(actions, go, ...(found.has(target) && next ? [button(`Next: ${SHORT[next]}`, () => aim(next), { id: 'case-next', class: 'case-primary' })] : []));
   };
 
-  /** Judge the image at the probe once it rests: on the slice of this very heart. */
+  /** Judge the image at the probe once it rests: on the slice of this very heart, in words that hold for any. */
   const check = (delay = REST_MS): void => {
     if (step !== 'find') return;
     const mine = ++run;
@@ -171,9 +173,9 @@ export function createCasePanel(host: CaseHost): CasePanel {
     timer = window.setTimeout(() => {
       const pose = host.pose();
       const view = target;
-      void host.cut(condition, pose).then((slice) => {
+      void Promise.all([host.cut(condition, pose), host.cut(NORMAL, pose)]).then(([slice, normal]) => {
         if (mine !== run || step !== 'find') return;
-        const r = slice ? checkCaseView(view, slice) : { found: false, missing: ['an image: move the probe a little'] };
+        const r = slice && normal ? adviseCaseView(view, slice, normal) : { found: false, missing: ['an image: move the probe a little'] };
         checked = true;
         missing = r.missing;
         if (slice && r.found) found.set(view, { pose, slice });

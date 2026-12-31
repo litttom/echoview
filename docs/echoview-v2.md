@@ -328,7 +328,9 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
     muscles, A4C, SC4C, IVC) at the same 200 mm depth. What each must show is
     `src/quiz/case-views.ts`, from the reference's section 3; PLAX also takes
     the descending aorta, which separates pericardial from pleural fluid.
-    The image is judged at end-diastole. The window buttons land the probe off
+    The image is judged at end-diastole, on the case's own heart; what it
+    still needs is worded from a normal heart at the same pose, because a
+    large chamber reaches into images a normal one does not. The window buttons land the probe off
     the standard view, and the nearest view is not named.
   - *Scoring.* A question scores one point if the images she found can answer
     it and her answer is right. "Can answer" means, for fluid that is there,
@@ -336,7 +338,8 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
     or at least 15 cm² of it in plain sight. With 5 to 15 cm² in sight (a
     corner of it), yes is right and unable is fair. For everything else,
     that she found the views the reference names (no pleural fluid takes both
-    sides of the chest, low preload the IVC and the LV). "Unable to assess" is
+    sides of the chest, low preload the IVC and the LV, the size of the RV
+    A4C: a normal one looks large in the subcostal view). "Unable to assess" is
     fair, without a point, when her images cannot answer, and wrong when they
     can. Yes or no without such an image does not count, right or wrong. So
     skipping views never raises the score.
