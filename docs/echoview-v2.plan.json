@@ -1386,7 +1386,14 @@
         "risk_reviewed": [
           "1404 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: docs/anatomy.md, docs/fusic-reference.md"
-        ]
+        ],
+        "audit": {
+          "on": "2026-12-31 03:05",
+          "ok": false,
+          "gaps": [
+            "round 2: reviewer a980d74a: cannot tell where `> $TMPDIR/out.txt` wrote; cannot tell where `> $TMPDIR/out.txt` wrote"
+          ]
+        }
       },
       "outcome": "Seven new conditions: dilated and impaired LV, three dilated RVs, impaired RV, low preload; each measured on its slices",
       "outcome_detail": "Merged to main (branch p3-ventricles, reviewed at 671995c). In src/pathology/conditions.ts with P2's data shape unchanged; still hidden from users. src/pathology/ventricles.ts measures the signs over the beat (measureVentricles, ventricleFindings, CRITERIA); the motion now also models LV size and a flat septum with its own timing. Normal values re-measured in the reference, section 4. Budgets on a throttled phone: 31 to 32 draw calls, under 35k triangles, first loop under 2 s. Three review rounds: round 1 found one Important fault (the dilated LV stretched the mitral valve, so it looked stenosed in A4C), fixed; round 2 and the risk round passed. Open Nits: the impaired LV clears the TAPSE limit by a hair (18.01 against 18 mm), and docs/anatomy.md does not say that leaflets keep their size in a larger ventricle. Compare RV and LV in A4C only: the subcostal view cuts the model at a slant (normal reads 0.9, low preload 1.16)."
