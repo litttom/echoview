@@ -436,9 +436,10 @@
       "area": ["src/anatomy/", "src/scene/", "src/slice/", "src/app/", "tests/"],
       "views": ["motion-budget"],
       "notes": [
-        "Found on the live site (30 Dec, busy computer): the first echo image takes 1 to 2 s and the screen is black until then. Make it quicker if cheap, and say that it is drawing."
+        "Found on the live site (30 Dec, busy computer): the first echo image takes 1 to 2 s and the screen is black until then. Make it quicker if cheap, and say that it is drawing.",
+        "Audit INCOMPLETE for a tool reason, accepted by the coordinator: reviewers of rounds 2 and 4 wrote only a test log to the temp folder, outside every repository."
       ],
-      "status": "active",
+      "status": "done",
       "sessions": ["local_ea32647c-f256-4d0c-882e-b74faa561b1b"],
       "review": {
         "rounds": [
@@ -573,8 +574,18 @@
           "2234 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: CHANGELOG.md, docs/anatomy.md, docs/echoview-v2.md, playwright.config.ts, src/core/state.ts",
           "removes more test lines than it adds in: tests/scene/motion.spec.ts"
-        ]
-      }
+        ],
+        "audit": {
+          "on": "2026-12-31 02:06",
+          "ok": false,
+          "gaps": [
+            "round 2: reviewer ab6a5da1: cannot tell where `> $TMPDIR/check.log` wrote; cannot tell where `> $TMPDIR/check.log` wrote",
+            "round 4: reviewer a285840e: cannot tell where `> $TMPDIR/check.log` wrote; cannot tell where `> $TMPDIR/check.log` wrote"
+          ]
+        }
+      },
+      "outcome": "The whole normal heart beats in the echo image and in 3D, with play and pause; live on the site",
+      "outcome_detail": "Merged to main as 43c6055 and checked on the live site. Measured from the model: EF 58 %, MAPSE 14 mm, TAPSE 22 mm, IVC 19 mm narrowing by 35 % on breathing in; valves open and close at the right times, and the joins hold through the beat. The heart starts paused for reduced motion and is still during quizzes. The loop is one breath of four beats (96 frames). CI, at simulated phone speed: first loop 1.8 to 2.8 s of 3 depending on the runner, about 5 ms a frame of 33, 34 MB of 48. With pericardial fluid the first loop took up to 2.8 s, so new conditions have little room. No real phone was measured. lv.size and septum.* are still refused."
     },
     "R3": {
       "title": "Ultrasound-like image",
@@ -1212,7 +1223,8 @@
       "sessions": ["local_e4734d31-5474-4f54-9e1e-64a7fc9baf32"],
       "notes": [
         "From P2: add conditions in src/pathology/conditions.ts. Pericardial depths under 15 mm, and pleural depths in general, do not read as set; fix that before adding small or graded cases."
-      ]
+      ],
+      "status": "active"
     },
     "P4": {
       "title": "Case quiz: find the views, name the finding",
@@ -1229,7 +1241,68 @@
         "From P2: 200 mm depth in PLAX for every case; hide fluid labels, captions and tap names while asking; fix the caption and 3D highlight disagreeing when fluid appears or goes (P2-7)."
       ],
       "sessions": ["local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392"],
-      "status": "active"
+      "status": "active",
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-31 02:12",
+            "head": "f5190f4c4da0",
+            "verdict": "not ready",
+            "summary": "The quiz plays end to end for normal and all four conditions, lint, typecheck, 730 unit tests and the 9 case browser tests pass, and I found nothing that gives the answer away: over 147 poses per view the 'still missing' hint was identical in every heart. Two defects remain, both reproduced: after a fluid case the play/pause button is missing in the next case, and a correct 'yes' to a fluid question can be marked 'the views you found do not show it' when the saved view plainly shows it.",
+            "open_important": 2,
+            "report": "/private/tmp/claude-501/s/786207427370/scratchpad/review/P4/r1.json",
+            "report_sha": "110dfed6596c8272",
+            "agent": "a7e4ef42d9657a9b5",
+            "in_session": "d3374ade-f92f-47ab-810c-7983b06dd7e5",
+            "head_time": "2026-12-31T02:03:08+01:00",
+            "branch": "p4-case-quiz",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/awesome-borg-fb965d",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "P4-1",
+            "severity": "Important",
+            "path": "src/app/shell.ts",
+            "line": 356,
+            "defect": "`data-held` is set on the root in `compare` (line 379) when a measured sign is explained, and removed only by a later `compare` without a span or by `close`. Starting a new case (`show`) does not clear it, and style.css hides #beat-toggle under `#app[data-case][data-held]`.",
+            "failure": "Reproduced on port 4391 with reduced motion: begin pericardial-effusion-large, answer, Check answers (the fluid explanation opens first), New case. In both the find and answer steps of case 2, data-held is still true and #beat-toggle has display none. With reduced motion, or if she paused earlier, the second heart stays frozen and cannot be played, so the two 'impaired' questions and preload cann…",
+            "requirement": "P4: she reviews the loops and answers; every case can be played end to end. The beat toggle is meant to be hidden only for held images and the intro (style.css comment).",
+            "note": "Clear the attribute when a case's heart is shown. No test starts a second case and checks the toggle; the 'New case' test does not look at it.",
+            "plain": "After a case with fluid, the play/pause button is usually missing for the next case. Anyone whose phone reduces motion, or who paused the heart, then gets a frozen heart and cannot judge how well it pumps.",
+            "status": "new"
+          },
+          {
+            "id": "P4-2",
+            "severity": "Important",
+            "path": "src/quiz/cases.ts",
+            "line": 56,
+            "defect": "For a finding that is present, 'her images can answer it' is decided only by `locate`, a strict caliper measure (pleural fluid within 4 mm of the pericardium; in PLAX only left fluid behind the descending aorta; pericardial depth only at a ventricle wall). It returns null on accepted views where a large area of the fluid is in plain sight, so a correct 'yes' becomes 'unsupported' and 'unable' bec…",
+            "failure": "Run with the real model through checkCaseView and markCase, one found view at a time, counting only fluid not behind lung; offsets are rotation/tilt/rock in degrees from the preset. Right pleural effusion, SC4C (the view the reference names) at 16/3/0: view found, 22 cm2 of fluid visible, 'yes' marked unsupported. Right pleural effusion, PLAX at -24/-3/0: found, 36 cm2, unsupported. Right pleural…",
+            "requirement": "docs/echoview-v2.md P4 Scoring: 'can answer' means that one of her own images shows it at case size; 'unable' is fair only when her images cannot answer.",
+            "note": "Separate 'visible in this image' (for example unshadowed visible area) from 'can be measured here' (whether to draw the line). At the least, the message must not claim that the views do not show it. The marking tests use only exact preset poses, so they cannot catch this.",
+            "plain": "A learner who sees a large pool of fluid in her own image and correctly answers yes can be told that her views do not show it, and gets no point. It happens only when she goes to the questions without finding all five views, mostly in the right-sided chest fluid case, and it teaches her to distrust a correct reading.",
+            "status": "new"
+          },
+          {
+            "id": "P4-3",
+            "severity": "Nit",
+            "path": "src/app/shell.ts",
+            "line": 366,
+            "defect": "The random landing offset is not checked against the views, although CaseHost.placeProbe promises 'off every view'.",
+            "failure": "Of 150 random landings at the parasternal window, 3 already pass as PLAX, so about 2% of cases may start with the first view found without moving the probe. The browser test checks only seed 7.",
+            "requirement": "P4 Views: the window buttons land the probe off the standard view; finding it is the exercise.",
+            "note": "Sampled on the normal heart with the same offset ranges as placeProbe.",
+            "status": "new"
+          }
+        ],
+        "state": "open",
+        "head": "f5190f4c4da0"
+      }
     },
     "M1": {
       "title": "Join everything",
@@ -1244,7 +1317,8 @@
       "sessions": ["local_4912a2f8-5c83-44c9-b609-1bcab43cc483"],
       "notes": [
         "From R4: where a worker cannot draw, the page traces the tissue itself; measure it at phone speed. Watch the beat play in real time with the look on, in Safari too if possible.",
-        "From P2: check on screen whether the scan look's grain slides inside the still lung while the heart beats (P2-8)."
+        "From P2: check on screen whether the scan look's grain slides inside the still lung while the heart beats (P2-8).",
+        "From R2: the first loop takes 1.8 to 2.8 s of the 3 s budget on CI; re-measure with every condition."
       ]
     },
     "G2": {
@@ -1423,9 +1497,9 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-31 01:57",
+  "updated": "2026-12-31 02:09",
   "hours": {
-    "updated": "2026-12-31 01:15",
+    "updated": "2026-12-31 02:07",
     "days": {
       "2026-12-30": {
         "core": {"active": 0.86, "background": 0.46},
@@ -1434,9 +1508,9 @@
         "path": {"active": 0.11, "background": 0.0}
       },
       "2026-12-31": {
-        "core": {"active": 0.13, "background": 0.0},
-        "real": {"active": 1.2, "background": 1.12},
-        "path": {"active": 0.6, "background": 0.57}
+        "core": {"active": 0.16, "background": 0.0},
+        "real": {"active": 1.34, "background": 1.83},
+        "path": {"active": 1.04, "background": 1.01}
       }
     }
   },
