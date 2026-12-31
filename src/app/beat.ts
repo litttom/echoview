@@ -43,7 +43,7 @@ export const BEATS_PER_BREATH = 4;
 
 const LATER_BEATS_AT_ONCE = 8;
 
-export function createBeat({ echo, scene, source }: { echo: EchoView; scene: SceneView; source: HeartSource }, conditions: Conditions = NORMAL_CONDITIONS): Beat {
+export function createBeat({ echo, scene, source }: { echo: EchoView; scene: Pick<SceneView, 'playback'>; source: HeartSource }, conditions: Conditions = NORMAL_CONDITIONS): Beat {
   const { phases } = MOTION_BUDGET;
   const states = loopStates(conditions, { phases, beatsPerBreath: BEATS_PER_BREATH });
   const loopMs = BEAT_MS * BEATS_PER_BREATH;

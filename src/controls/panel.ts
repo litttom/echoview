@@ -21,6 +21,10 @@ export interface ProbeControls {
   state(): ControlState;
   /** Jump to a standard view (the view presets row, M1). */
   setPreset(id: ViewId): void;
+  /** Slide the probe to a window, as its button does. */
+  setWindow(w: EchoWindow): void;
+  /** P4: how far off its standard view the probe lands at a window; `null`: on it. */
+  setLanding(at: ((w: EchoWindow) => { readonly rotationDeg: number; readonly tiltDeg: number }) | null): void;
   /** Slide, turn or lean the probe by touch (H1); see `ProbeControlModel`. */
   slideTo(to: Vec3): void;
   turnBy(deg: number): void;
@@ -57,13 +61,23 @@ export function createProbeControls(model: ProbeControlModel, presets: readonly 
   const rotation = range('slider-rotation', 'Rotation', RANGES.rotation);
   const tilt = range('slider-tilt', 'Tilt', RANGES.tilt, 'vertical');
 
+  let landing: Parameters<ProbeControls['setLanding']>[0] = null;
+  const toWindow = (w: EchoWindow): void => {
+    model.setWindow(w);
+    if (landing) {
+      const off = landing(w);
+      model.setRotation(model.state().rotationDeg + off.rotationDeg);
+      model.setTilt(model.state().tiltDeg + off.tiltDeg);
+    }
+    update();
+  };
+
   const windows = el('div', { class: 'seg windows', role: 'radiogroup', 'aria-label': 'Window' });
   const windowButtons = new Map<EchoWindow, HTMLButtonElement>();
   for (const w of model.windows()) {
     const b = el('button', { type: 'button', role: 'radio', 'data-window': w, 'aria-label': `${w} window` }, WINDOW_SHORT[w]);
     b.addEventListener('click', () => {
-      model.setWindow(w);
-      update();
+      toWindow(w);
     });
     windowButtons.set(w, b);
     windows.append(b);
@@ -152,6 +166,10 @@ export function createProbeControls(model: ProbeControlModel, presets: readonly 
     setPreset(id) {
       model.setPreset(id);
       update();
+    },
+    setWindow: toWindow,
+    setLanding(at) {
+      landing = at;
     },
     slideTo: (to) => moved(model.slideTo(to)),
     turnBy: (deg) => moved(model.turnBy(deg)),

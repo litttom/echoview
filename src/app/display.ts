@@ -9,8 +9,12 @@ import type { Content } from './gestures';
  * owns that, and `view` only says which View button is lit for it.
  */
 
-/** `asking`: a question is open, so nothing on screen may name the answer; `revealed`: answered, or the final score; `off`: no quiz. */
-export type QuizPhase = 'off' | 'asking' | 'revealed';
+/**
+ * `asking`: a question is open, so nothing on screen may name the answer;
+ * `finding`: the same, with the probe in reach (the case quiz, P4);
+ * `revealed`: answered, or the final score; `off`: no quiz.
+ */
+export type QuizPhase = 'off' | 'finding' | 'asking' | 'revealed';
 
 /** A highlighted structure. `named: false` is a quiz question's: outlined on the echo image only, without its name. */
 export interface Highlight {
@@ -106,8 +110,11 @@ export function createDisplay(initial: DisplayState = INITIAL_DISPLAY): Display 
   };
 }
 
-/** Whether the probe and its handles can be dragged: the 3D view is the main one and no quiz is running. */
-export const probeInReach = (s: DisplayState): boolean => s.main === 'scene' && s.quiz === 'off';
+/** Whether the probe and its handles can be dragged: the 3D view is the main one, and no quiz is running or one that asks for a view. */
+export const probeInReach = (s: DisplayState): boolean => s.main === 'scene' && (s.quiz === 'off' || s.quiz === 'finding');
+
+/** Whether an answer is still open: nothing on screen may name or colour a structure. */
+export const answerOpen = (s: DisplayState): boolean => s.quiz === 'asking' || s.quiz === 'finding';
 
 /** What the heart does: it beats, is held in the phase it is in, or lies still at end-diastole, which the quiz asks about. */
 export const heartbeat = (s: DisplayState): 'beats' | 'held' | 'still' => (s.quiz !== 'off' ? 'still' : s.playing ? 'beats' : 'held');
@@ -121,7 +128,7 @@ export const namedHighlight = (s: DisplayState): string | null => (s.highlight?.
  * colour tell structures apart.
  */
 export function echoOptions(s: DisplayState): Partial<PaintOptions> {
-  const asking = s.quiz === 'asking';
+  const asking = answerOpen(s);
   return {
     labels: s.labels && !asking,
     colour: s.colour && !asking,

@@ -79,7 +79,7 @@ export interface SceneContent {
   /**
    * Highlight one part (M1), or none: drawn in its own colour, glowing and on
    * top of everything (also a cavity, normally hidden inside its walls).
-   * Unknown ids clear the highlight.
+   * An id that is not there clears the highlight until its part is added.
    */
   setHighlight(partId: string | null): void;
   highlight(): string | null;
@@ -265,10 +265,11 @@ export function createSceneContent(parts: readonly Part[], initialPose: ProbePos
   patient.add(probe, fan, fanOutline);
 
   let highlighted: string | null = null;
+  let wanted: string | null = null; // asked for, though the part may not be there yet or any more
   let colourOn = true;
   let hiMaterial: MeshLambertMaterial | null = null;
   const restore = new Map<string, { material: Mesh['material']; visible: boolean; renderOrder: number }>();
-  const setHighlight = (partId: string | null): void => {
+  const highlight = (partId: string | null): void => {
     const id = partId !== null && meshes.has(partId) ? partId : null;
     if (id === highlighted) return;
     if (highlighted !== null) {
@@ -351,7 +352,10 @@ export function createSceneContent(parts: readonly Part[], initialPose: ProbePos
     setPose,
     pose: () => current,
     sector: () => currentSector,
-    setHighlight,
+    setHighlight(partId) {
+      wanted = partId;
+      highlight(partId);
+    },
     highlight: () => highlighted,
     setColour,
     colour: () => colourOn,
@@ -360,12 +364,13 @@ export function createSceneContent(parts: readonly Part[], initialPose: ProbePos
       if (there) return there;
       const mesh = makeMesh(part);
       if (!colourOn) (mesh.material as MeshLambertMaterial).color.set(greyOf(part.colour));
+      if (part.id === wanted) highlight(wanted);
       return mesh;
     },
     removePart(partId) {
       const mesh = meshes.get(partId);
       if (!mesh) return;
-      if (highlighted === partId) setHighlight(null);
+      if (highlighted === partId) highlight(null);
       patient.remove(mesh);
       mesh.geometry.dispose();
       (mesh.material as MeshLambertMaterial).dispose();

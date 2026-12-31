@@ -105,10 +105,10 @@ export const FINDING_INFO: Readonly<Record<Finding, FindingInfo>> = {
     criterion: 'Left: behind the descending aorta in PLAX. Right: beside the right heart in the subcostal view (not FUSIC, which gives no sign).',
     needs: [['plax', 'a4c'], ['subcostal-4c']],
     parts: ['pleural-fluid-left', 'pleural-fluid-right'],
-    yes: 'A black space lies outside the pericardium, in the chest beside the lung.',
+    yes: 'A black space lies outside the pericardium.',
     no: 'There is no black space outside the pericardium on either side.',
     locate: (slice, view) => atLeast(pleural(slice, view)?.span ?? null, PLEURAL_CASE_MM),
     where: (slice, view) =>
-      view === 'plax' ? 'It lies behind the descending aorta, so it is left-sided and not pericardial.' : `It lies beside the ${pleural(slice, view)?.side === 'right' ? 'right' : 'left'} side of the heart, outside the pericardium.`,
+      view === 'plax' ? 'It lies behind the descending aorta, so it is left-sided and not pericardial.' : `Here it is beside the ${pleural(slice, view)?.side === 'right' ? 'right' : 'left'} side of the heart.`,
   },
 };

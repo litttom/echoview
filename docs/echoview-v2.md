@@ -324,6 +324,26 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
   existing condition and normal can be played end to end at 390x844, answers come
   only from the state and P1's criteria, and nothing on screen gives the
   answer away. Track standard.
+  - *Views.* Every case asks for the same five (PLAX, PSAX at the papillary
+    muscles, A4C, SC4C, IVC) at the same 200 mm depth. What each must show is
+    `src/quiz/case-views.ts`, from the reference's section 3; PLAX also takes
+    the descending aorta, which separates pericardial from pleural fluid.
+    The image is judged at end-diastole. The window buttons land the probe off
+    the standard view, and the nearest view is not named.
+  - *Scoring.* A question scores one point if the images she found can answer
+    it and her answer is right. "Can answer" means, for fluid that is there,
+    that one of her own images shows it at case size; for everything else,
+    that she found the views the reference names (no pleural fluid takes both
+    sides of the chest, low preload the IVC and the LV). "Unable to assess" is
+    fair, without a point, when her images cannot answer, and wrong when they
+    can. Yes or no without such an image does not count, right or wrong. So
+    skipping views never raises the score.
+  - *Not given away.* The 3D picture stays the normal heart; the echo image is
+    grey and unnamed; the page's text and address are the same for every heart
+    (tested). Four cases in ten are normal, each drawn afresh.
+  - *A new condition* is an entry in `src/pathology/conditions.ts`. If its sign
+    can be measured on a slice, `locate` in `src/quiz/findings.ts` can draw the
+    measure in; without it the structure is outlined on two beating hearts.
 
 ### Spine
 
