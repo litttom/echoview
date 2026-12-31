@@ -1241,7 +1241,68 @@
         "From P2: 200 mm depth in PLAX for every case; hide fluid labels, captions and tap names while asking; fix the caption and 3D highlight disagreeing when fluid appears or goes (P2-7)."
       ],
       "sessions": ["local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392"],
-      "status": "active"
+      "status": "active",
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2026-12-31 02:12",
+            "head": "f5190f4c4da0",
+            "verdict": "not ready",
+            "summary": "The quiz plays end to end for normal and all four conditions, lint, typecheck, 730 unit tests and the 9 case browser tests pass, and I found nothing that gives the answer away: over 147 poses per view the 'still missing' hint was identical in every heart. Two defects remain, both reproduced: after a fluid case the play/pause button is missing in the next case, and a correct 'yes' to a fluid question can be marked 'the views you found do not show it' when the saved view plainly shows it.",
+            "open_important": 2,
+            "report": "/private/tmp/claude-501/s/786207427370/scratchpad/review/P4/r1.json",
+            "report_sha": "110dfed6596c8272",
+            "agent": "a7e4ef42d9657a9b5",
+            "in_session": "d3374ade-f92f-47ab-810c-7983b06dd7e5",
+            "head_time": "2026-12-31T02:03:08+01:00",
+            "branch": "p4-case-quiz",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/awesome-borg-fb965d",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "P4-1",
+            "severity": "Important",
+            "path": "src/app/shell.ts",
+            "line": 356,
+            "defect": "`data-held` is set on the root in `compare` (line 379) when a measured sign is explained, and removed only by a later `compare` without a span or by `close`. Starting a new case (`show`) does not clear it, and style.css hides #beat-toggle under `#app[data-case][data-held]`.",
+            "failure": "Reproduced on port 4391 with reduced motion: begin pericardial-effusion-large, answer, Check answers (the fluid explanation opens first), New case. In both the find and answer steps of case 2, data-held is still true and #beat-toggle has display none. With reduced motion, or if she paused earlier, the second heart stays frozen and cannot be played, so the two 'impaired' questions and preload cann…",
+            "requirement": "P4: she reviews the loops and answers; every case can be played end to end. The beat toggle is meant to be hidden only for held images and the intro (style.css comment).",
+            "note": "Clear the attribute when a case's heart is shown. No test starts a second case and checks the toggle; the 'New case' test does not look at it.",
+            "plain": "After a case with fluid, the play/pause button is usually missing for the next case. Anyone whose phone reduces motion, or who paused the heart, then gets a frozen heart and cannot judge how well it pumps.",
+            "status": "new"
+          },
+          {
+            "id": "P4-2",
+            "severity": "Important",
+            "path": "src/quiz/cases.ts",
+            "line": 56,
+            "defect": "For a finding that is present, 'her images can answer it' is decided only by `locate`, a strict caliper measure (pleural fluid within 4 mm of the pericardium; in PLAX only left fluid behind the descending aorta; pericardial depth only at a ventricle wall). It returns null on accepted views where a large area of the fluid is in plain sight, so a correct 'yes' becomes 'unsupported' and 'unable' bec…",
+            "failure": "Run with the real model through checkCaseView and markCase, one found view at a time, counting only fluid not behind lung; offsets are rotation/tilt/rock in degrees from the preset. Right pleural effusion, SC4C (the view the reference names) at 16/3/0: view found, 22 cm2 of fluid visible, 'yes' marked unsupported. Right pleural effusion, PLAX at -24/-3/0: found, 36 cm2, unsupported. Right pleural…",
+            "requirement": "docs/echoview-v2.md P4 Scoring: 'can answer' means that one of her own images shows it at case size; 'unable' is fair only when her images cannot answer.",
+            "note": "Separate 'visible in this image' (for example unshadowed visible area) from 'can be measured here' (whether to draw the line). At the least, the message must not claim that the views do not show it. The marking tests use only exact preset poses, so they cannot catch this.",
+            "plain": "A learner who sees a large pool of fluid in her own image and correctly answers yes can be told that her views do not show it, and gets no point. It happens only when she goes to the questions without finding all five views, mostly in the right-sided chest fluid case, and it teaches her to distrust a correct reading.",
+            "status": "new"
+          },
+          {
+            "id": "P4-3",
+            "severity": "Nit",
+            "path": "src/app/shell.ts",
+            "line": 366,
+            "defect": "The random landing offset is not checked against the views, although CaseHost.placeProbe promises 'off every view'.",
+            "failure": "Of 150 random landings at the parasternal window, 3 already pass as PLAX, so about 2% of cases may start with the first view found without moving the probe. The browser test checks only seed 7.",
+            "requirement": "P4 Views: the window buttons land the probe off the standard view; finding it is the exercise.",
+            "note": "Sampled on the normal heart with the same offset ranges as placeProbe.",
+            "status": "new"
+          }
+        ],
+        "state": "open",
+        "head": "f5190f4c4da0"
+      }
     },
     "M1": {
       "title": "Join everything",
