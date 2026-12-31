@@ -19,19 +19,21 @@ export interface PartCoverage {
 
 export interface ViewCoverage {
   readonly slice: Slice;
-  /** Every cut part, in the slice's painting order. */
+  /** Every cut part (or those asked for), in the slice's painting order. */
   readonly parts: readonly PartCoverage[];
 }
 
 /** Grid step for the sampled areas, mm. */
 export const COVERAGE_STEP_MM = 1;
 
-export function coverageOf(slice: Slice, sector: SectorSettings = DEFAULT_SECTOR, step = COVERAGE_STEP_MM): ViewCoverage {
+/** `only`: measure just these parts, which is much quicker; the others are left out of `parts`. */
+export function coverageOf(slice: Slice, sector: SectorSettings = DEFAULT_SECTOR, step = COVERAGE_STEP_MM, only?: readonly string[]): ViewCoverage {
+  const wanted = only ? slice.regions.filter((r) => only.includes(r.partId)) : slice.regions;
   const half = (sector.angleDeg / 2) * (Math.PI / 180);
   const maxLat = sector.depthMm * Math.sin(half);
   const cut = new Map<string, number>();
   const vis = new Map<string, number>();
-  const boxes = slice.regions.map((r) => {
+  const boxes = wanted.map((r) => {
     let l0 = Infinity, l1 = -Infinity, d0 = Infinity, d1 = -Infinity;
     for (const p of r.polygons) for (const q of p.outer) {
       l0 = Math.min(l0, q.lateral); l1 = Math.max(l1, q.lateral);
@@ -44,15 +46,18 @@ export function coverageOf(slice: Slice, sector: SectorSettings = DEFAULT_SECTOR
     for (let l = -maxLat + step / 2; l < maxLat; l += step) {
       const q: PlanePoint = { lateral: l, depth: d };
       if (!isInSector(q, sector)) continue;
+      let near = !only;
       for (const b of boxes) {
         if (l < b.l0 || l > b.l1 || d < b.d0 || d > b.d1) continue;
+        near = true;
         if (b.r.polygons.some((poly) => pointInPolygon(q, poly))) cut.set(b.r.partId, (cut.get(b.r.partId) ?? 0) + cell);
       }
+      if (!near) continue;
       const top = pickRegion(slice, q);
       if (top) vis.set(top.partId, (vis.get(top.partId) ?? 0) + cell);
     }
   }
-  const parts = slice.regions.map((r) => ({
+  const parts = wanted.map((r) => ({
     partId: r.partId,
     cutMm2: cut.get(r.partId) ?? 0,
     visibleMm2: vis.get(r.partId) ?? 0,
