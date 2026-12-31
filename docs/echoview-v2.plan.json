@@ -1058,7 +1058,8 @@
         "risk_reviewed": [
           "1811 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: docs/anatomy.md, src/app/main.ts, src/app/shell.ts, src/scene/content.ts, src/scene/playback.ts, src/scene/view.ts, src/slice/geometry/slice.ts"
-        ]
+        ],
+        "audit": {"on": "2026-12-31 01:11", "ok": true}
       },
       "outcome": "Pericardial and pleural fluid are named states of the heart, measured in each view that shows them; behind ?debug",
       "outcome_detail": "Merged to main as 7fb3db5 (branch p2-effusions). Moderate and large pericardial effusion and left and right pleural effusion are data in src/pathology (id, settings, findings, views with the depth each needs); shapes in src/anatomy/effusions.ts. Every listed view reads at least 15.5 mm against 10 mm, all through the beat; the normal heart reads none. Pericardial fluid lies in front of the descending aorta in PLAX, left pleural fluid behind it, at 20 cm depth. Budgets with fluid on CI: first loop 2.0 s of 3, 34,644 triangles, 32 draw calls. Three review rounds: round 1 found lung hiding the left fluid in A4C, fixed (the base of the left lung floats up on the fluid); rounds 2 and 3 passed. The budget test's set-up was corrected twice, judged a correction by the reviewer; no limit changed. Left open, before P4 shows conditions to users: the 3D highlight and the caption can disagree when fluid appears or goes while highlighted (P2-7). Follow-ups: small pericardial and graded pleural depths do not read as set (docs/anatomy.md); the scan look's grain may slide inside the still lung (P2-8, from R4)."
