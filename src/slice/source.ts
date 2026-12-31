@@ -24,7 +24,7 @@ export interface HeartSourceOptions {
 }
 
 /** Without a worker: how long to go on answering before the page gets its turn, ms. */
-const TURN_MS = 8;
+const TURN_MS = 16;
 
 export function createHeartSource({ rest, local = () => createHeartModel(rest).parts }: HeartSourceOptions = {}): HeartSource {
   let seq = 0;
