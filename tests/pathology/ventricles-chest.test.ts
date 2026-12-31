@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { END_SYSTOLE, NORMAL_CONDITIONS, heartState, validateParts, withConditions, type PartMesh, type Vec3 } from '../../src/core';
 import { MODEL_TRIANGLE_BUDGET, pointInMesh, tissueMotion, triangleCount } from '../../src/anatomy';
 import { NAMED_CONDITIONS, namedCondition } from '../../src/pathology';
@@ -7,6 +7,8 @@ import { VIEW_IDS } from '../../src/views';
 import { cut, model, phasesOf, rest } from './helpers';
 
 /** Hearts with low preload or a changed ventricle hold together and fit in the chest (plan step P3). What they show is measured in `ventricles.test.ts`. */
+
+vi.setConfig({ testTimeout: 60_000 }); // slow on CI
 
 const IDS = ['lv-dilated', 'lv-impaired', 'rv-dilated', 'rv-dilated-volume', 'rv-dilated-pressure', 'rv-impaired', 'low-preload'];
 

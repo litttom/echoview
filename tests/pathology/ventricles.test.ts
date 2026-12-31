@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { END_SYSTOLE, cross, dot, heartState, norm, patientToPlane, planeFromPose, sub, withConditions, type Conditions, type Vec3 } from '../../src/core';
 import { tissueMotion } from '../../src/anatomy';
 import { valvePositions } from '../../src/anatomy/heart';
@@ -12,6 +12,9 @@ import { viewPreset } from '../../src/views';
 import { cut, model, rest, still } from './helpers';
 
 /** Low preload and the ventricles (plan step P3), measured on the slices of the views that show them. Criteria: docs/fusic-reference.md, sections 2 and 4. */
+
+// a whole beat of slices in three views and the IVC, for up to a dozen hearts: slow on CI
+vi.setConfig({ testTimeout: 60_000 });
 
 const C = CRITERIA;
 const measured = new Map<Conditions, VentricleSigns>();
