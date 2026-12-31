@@ -1661,7 +1661,8 @@
         "From P2: check on screen whether the scan look's grain slides inside the still lung while the heart beats (P2-8).",
         "From R2: the first loop takes 1.8 to 2.8 s of the 3 s budget on CI; re-measure with every condition.",
         "From P3: lv-impaired only just clears our TAPSE limit (18.01 mm against 18); docs/anatomy.md does not yet say that leaflets keep their size in a larger ventricle.",
-        "From P4: check the scan look deeper than 160 mm, the outline around pleural fluid, the play button beside Quiz, and memory (44.9 of 48 MB with two hearts on screen)."
+        "From P4: check the scan look deeper than 160 mm, the outline around pleural fluid, the play button beside Quiz, and memory (44.9 of 48 MB with two hearts on screen).",
+        "CI, 2026-12-31: the first 3D loop with a condition has too little room under its 3 s budget. The same code measured 2673 ms and then 3289 ms for the large pericardial effusion (tests/app/pathology.spec.ts:101), and failed once; the other conditions sit at 2.3 to 2.8 s. Make building the loop faster; do not raise the budget."
       ]
     },
     "G2": {
