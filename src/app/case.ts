@@ -310,7 +310,7 @@ export function createCasePanel(host: CaseHost): CasePanel {
     text.replaceChildren(
       el('p', {}, 'The heart may be normal or not. Find five views with the probe: tap the small 3D picture to move it by touch, or use the sliders.'),
       el('p', {}, 'Then answer the seven FUSIC Heart questions from your loops, and see each one explained beside a normal heart.'),
-      el('p', { class: 'case-quiet' }, 'The 3D picture always shows a normal heart. “Unable to assess” is fair only when you did not find the view for it.'),
+      el('p', { class: 'case-quiet' }, 'The 3D picture always shows a normal heart. “Unable to assess” is fair only when your images cannot answer it.'),
     );
     choices.replaceChildren();
     actions.replaceChildren(button('Start', () => panel.begin(), { id: 'case-start', class: 'case-primary' }));
