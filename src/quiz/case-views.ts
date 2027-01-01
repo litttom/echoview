@@ -6,7 +6,7 @@
  */
 import type { PlanePoint, SectorSettings } from '../core';
 import { DEFAULT_SECTOR, isInSector } from '../core';
-import { CRITERIA, descendingAorta, ivcDiameter, rvToLv } from '../pathology';
+import { chamberArea, descendingAorta, ivcDiameter, lvDiameter, rvToLv } from '../pathology';
 import type { Slice } from '../slice/geometry';
 import { coverageOf, type ViewId } from '../views';
 
@@ -132,26 +132,36 @@ const NEEDS: Readonly<Record<CaseViewId, readonly Need[]>> = {
 
 /** The width of the vena cava near the right atrium, mm; `null` where its long cut does not pass there. */
 function veinMm(slice: Slice): number | null {
-  try {
-    return ivcDiameter(slice).mm;
-  } catch {
-    return null;
+  let mm = veins.get(slice);
+  if (mm === undefined) {
+    try {
+      mm = ivcDiameter(slice).mm;
+    } catch {
+      mm = null;
+    }
+    veins.set(slice, mm);
   }
+  return mm;
 }
+/** Asked for more than once a check, and slow for a phone. */
+const veins = new WeakMap<Slice, number | null>();
 
-/** What a normal heart's right ventricle may measure of the left, by area, in an A4C image fit to compare them: it is 0.48. */
-const TRUE_RATIO = [0.4, 0.56] as const;
 /**
  * Asked of a normal heart at the same pose, so it is the same for every case:
  * a few degrees further on, a normal right ventricle looks large and a large
- * one normal, and a normal vena cava cut near its side looks small.
+ * one normal, a wide left ventricle narrow, a weak one vigorous because it
+ * moves through the plane, and a normal vena cava small or collapsing.
+ * The limits are from a sweep of every image that counts, for every condition
+ * (docs/echoview-v2.md, P4): inside them each sign measures on its own side.
+ * A short-axis image needs none.
  */
+const lvArea = (s: Slice): number => chamberArea(s, 'lv-cavity');
 const TRUE_TO_SIZE: Partial<Record<CaseViewId, { readonly text: string; met(normal: Slice): boolean }>> = {
-  a4c: {
-    text: 'both ventricles cut through their middle',
-    met: (s) => rvToLv(s) >= TRUE_RATIO[0] && rvToLv(s) <= TRUE_RATIO[1],
-  },
-  'subcostal-ivc': { text: 'vena cava cut through its middle', met: (s) => (veinMm(s) ?? 0) >= CRITERIA.ivcSmall.no },
+  // in the standard views: 3100 mm² and 46 mm; 0.48; 19 mm
+  plax: { text: 'left ventricle cut through its middle', met: (s) => lvArea(s) >= 2000 && lvDiameter(s).mm >= 41 },
+  a4c: { text: 'both ventricles cut through their middle', met: (s) => rvToLv(s) >= 0.42 && rvToLv(s) <= 0.54 },
+  'subcostal-4c': { text: 'left ventricle cut through its middle', met: (s) => lvArea(s) >= 1800 },
+  'subcostal-ivc': { text: 'vena cava cut through its middle', met: (s) => (veinMm(s) ?? 0) >= 17 },
 };
 
 export interface ViewCheck {
@@ -188,6 +198,14 @@ export function checkCaseView(view: CaseViewId, slice: Slice, sector: SectorSett
   return { found: missing.length === 0, missing: missing.map((n) => n.text) };
 }
 
+function trueToSize(view: CaseViewId, normal: Slice): boolean {
+  try {
+    return TRUE_TO_SIZE[view]?.met(normal) ?? true;
+  } catch {
+    return false; // what is measured is not in the image
+  }
+}
+
 /**
  * What she is told of an image: found or not by the slice of the case's own
  * heart, but what it still needs by a normal heart cut at the same pose. A
@@ -198,7 +216,7 @@ export function checkCaseView(view: CaseViewId, slice: Slice, sector: SectorSett
  */
 export function adviseCaseView(view: CaseViewId, own: Slice, normal: Slice): ViewCheck {
   const mine = checkCaseView(view, own);
-  const askew = TRUE_TO_SIZE[view]?.met(normal) === false;
+  const askew = !trueToSize(view, normal);
   if (mine.found && !askew) return mine;
   const usual = checkCaseView(view, normal);
   if (!usual.found) return usual;

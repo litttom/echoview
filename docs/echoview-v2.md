@@ -330,10 +330,15 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
     the descending aorta, which separates pericardial from pleural fluid.
     The image is judged at end-diastole, on the case's own heart; what it
     still needs is worded from a normal heart at the same pose, because a
-    large chamber reaches into images a normal one does not. An A4C must
-    also cut a normal heart so that RV over LV is 0.40 to 0.56 (it is 0.48):
-    further off, a normal RV looks large and a dilated one normal. The IVC view must
-    show the vein where it is measured, 15 mm or wider in a normal heart. The window buttons land the probe off
+    large chamber reaches into images a normal one does not. Where a
+    size or a movement is judged by eye, the image must also cut a normal
+    heart at the same pose near its middle (`TRUE_TO_SIZE`). The limits come
+    from a sweep of every image that counts, over windows, slides, turns and
+    tilts, for normal and every condition: inside them the LV's width and
+    squeeze, the RV's share and squeeze and the IVC's width never read on the
+    wrong side. In about one low-preload IVC image in ten the vein, though
+    small, narrows by less than half. `tests/quiz/true-to-size.test.ts` keeps
+    a small version of the sweep. The window buttons land the probe off
     the standard view, and the nearest view is not named.
   - *Scoring.* A question scores one point if the images she found can answer
     it and her answer is right. "Can answer" means, for fluid that is there,
