@@ -37,7 +37,7 @@ interface Sign {
 }
 const WIDE: Sign = { name: 'width of the LV', finding: 'lv-dilated', measure: (d) => lvDiameter(d).mm, above: 60 };
 const LV: Sign = { name: 'squeeze of the LV', finding: 'lv-impaired', measure: squeeze('lv-cavity'), below: 0.31 };
-const RV: Sign = { name: 'squeeze of the RV', finding: 'rv-impaired', measure: squeeze('rv-cavity'), below: 0.22 };
+const RV: Sign = { name: 'squeeze of the RV', finding: 'rv-impaired', measure: squeeze('rv-cavity'), below: 0.236 };
 const SHARE: Sign = { name: 'RV over LV', finding: 'rv-dilated', measure: rvToLv, above: 2 / 3 };
 
 /** Window, and the angles at which the panel finds the view. */

@@ -38,7 +38,10 @@ const markOf = (c: NamedCondition, views: readonly CaseViewId[], f: Finding, a: 
 describe('a view counts as found when its slice shows what it must', () => {
   for (const c of NAMED_CONDITIONS) {
     it(`${c.id}: every view asked for can be found`, () => {
-      for (const v of CASE_VIEWS) expect(checkCaseView(v, standard(c, v)), v).toEqual({ found: true, missing: [] });
+      for (const v of CASE_VIEWS) {
+        expect(checkCaseView(v, standard(c, v)), v).toEqual({ found: true, missing: [] });
+        expect(adviseCaseView(v, standard(c, v), standard(normal, v)), v).toEqual({ found: true, missing: [] });
+      }
     });
   }
 
@@ -122,7 +125,8 @@ describe('a view counts as found when its slice shows what it must', () => {
       controls.setRotation(rotation);
       controls.setTilt(tilt);
       controls.setRock(rock);
-      expect(checkCaseView(v, sliceParts(rest, planeFromPose(controls.pose()))).missing, v).toEqual([]);
+      const slice = sliceParts(rest, planeFromPose(controls.pose()));
+      expect(adviseCaseView(v, slice, slice).missing, v).toEqual([]);
     }
   });
 });

@@ -157,10 +157,10 @@ const veins = new WeakMap<Slice, number | null>();
  */
 const lvArea = (s: Slice): number => chamberArea(s, 'lv-cavity');
 const TRUE_TO_SIZE: Partial<Record<CaseViewId, { readonly text: string; met(normal: Slice): boolean }>> = {
-  // in the standard views: 3100 mm² and 46 mm; 0.48; 19 mm
+  // in the standard views: 3100 mm² and 46 mm; 0.48; 1300 and 1200 mm²; 19 mm
   plax: { text: 'left ventricle cut through its middle', met: (s) => lvArea(s) >= 2000 && lvDiameter(s).mm >= 41 },
   a4c: { text: 'both ventricles cut through their middle', met: (s) => rvToLv(s) >= 0.42 && rvToLv(s) <= 0.54 },
-  'subcostal-4c': { text: 'left ventricle cut through its middle', met: (s) => lvArea(s) >= 1800 },
+  'subcostal-4c': { text: 'both ventricles cut through their middle', met: (s) => lvArea(s) >= 900 && chamberArea(s, 'rv-cavity') <= 1300 },
   'subcostal-ivc': { text: 'vena cava cut through its middle', met: (s) => (veinMm(s) ?? 0) >= 17 },
 };
 
