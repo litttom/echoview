@@ -1413,7 +1413,8 @@
         "From H1: the probe is out of reach during any quiz. Change probeInReach in src/app/display.ts and the quiz CSS that hides the controls and inset. Read the pose from controls.pose().",
         "From P2: 200 mm depth in PLAX for every case; hide fluid labels, captions and tap names while asking; fix the caption and 3D highlight disagreeing when fluid appears or goes (P2-7).",
         "From P3 (e208ebb): seven more conditions are on main, data shape unchanged. measureVentricles and CRITERIA in src/pathology/ventricles.ts can supply numbers for explanations. Compare RV with LV only in A4C; the subcostal view cuts at a slant.",
-        "Decisions answered on the page 2026-12-31; forwarded to local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392."
+        "Decisions answered on the page 2026-12-31; forwarded to local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392.",
+        "Decisions answered on the page 2027-01-02; forwarded to local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392."
       ],
       "sessions": ["local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392"],
       "status": "active",
@@ -1510,6 +1511,79 @@
             "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
             "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/awesome-borg-fb965d",
             "tree": "unchanged"
+          },
+          {
+            "n": 6,
+            "on": "2026-12-31 11:41",
+            "head": "d06ce5197c06",
+            "verdict": "not ready",
+            "summary": "The leak through the probe's starting angle is fixed, and P3's hearts play end to end with hints that hold for any heart. One new Important problem: the apical view is accepted and saved at angles where a normal right ventricle measures over two-thirds of the left, or a dilated one under 0.6, so reading her own accepted image by the stated criterion is marked wrong. Lint, typecheck, 929 unit tests, all app browser tests (including every condition, and the v1 quiz) and both benchmarks pass.",
+            "open_important": 1,
+            "report": "/private/tmp/claude-501/s/786207427370/scratchpad/review/P4/r6.json",
+            "report_sha": "1922ce12d309b7dd",
+            "agent": "aa91658d0a72e4131",
+            "in_session": "d3374ade-f92f-47ab-810c-7983b06dd7e5",
+            "head_time": "2026-12-31T11:30:37+01:00",
+            "branch": "p4-case-quiz",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/awesome-borg-fb965d",
+            "tree": "unchanged"
+          },
+          {
+            "n": 7,
+            "on": "2026-12-31 12:00",
+            "head": "4a39bf01f5bd",
+            "verdict": "ready",
+            "summary": "The A4C defect from the last round is gone: at every off-standard pose I tried that the app accepts, slides of the probe included, the right ventricle measures on its true side of the criterion (two low-preload images fall in the narrow band between the two FUSIC limits and are marked fairly). Lint, typecheck, 932 unit tests, all 19 case browser tests (two throttled benchmarks included) and the 9 browser tests that touch the v1 quiz pass on this HEAD. One new nit about the intro wording; nothing blocks.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/786207427370/scratchpad/review/P4/r7.json",
+            "report_sha": "9bf0efbeab292026",
+            "agent": "ab33a1850ff07bc7f",
+            "in_session": "d3374ade-f92f-47ab-810c-7983b06dd7e5",
+            "head_time": "2026-12-31T11:46:54+01:00",
+            "branch": "p4-case-quiz",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/awesome-borg-fb965d",
+            "tree": "unchanged"
+          },
+          {
+            "n": 8,
+            "on": "2026-12-31 12:12",
+            "head": "d8e9e78eafb0",
+            "verdict": "not ready",
+            "kind": "risk",
+            "summary": "I read the whole change for the size risk: every part outside the quiz (lung lift, deep-image contrast, highlight memory, sector restore, coverage filter) is needed by the step, and I found no fault in any of them. Lint, type checks, 932 unit tests, the case, quiz and app browser tests and both throttled benchmarks pass. One defect holds the step: the IVC view counts as found on images where the vein does not reach the right atrium, although the reference and the app's own wording ask for that junction.",
+            "open_important": 1,
+            "report": "/private/tmp/claude-501/s/786207427370/scratchpad/review/P4/r8.json",
+            "report_sha": "757368ab5cbb3ef2",
+            "agent": "a7914bd27d7ab68df",
+            "in_session": "d3374ade-f92f-47ab-810c-7983b06dd7e5",
+            "head_time": "2026-12-31T12:01:57+01:00",
+            "branch": "p4-case-quiz",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/awesome-borg-fb965d",
+            "tree": "unchanged"
+          },
+          {
+            "n": 9,
+            "on": "2026-12-31 12:30",
+            "head": "3b244bcfe4ff",
+            "verdict": "not ready",
+            "summary": "The new commit refuses the images reported in P4-11, and all checks pass (933 unit tests, lint, types, 17 case browser tests, 2 throttled benchmarks). But at the edges of the accepted range, an IVC image still counts when only a short stub of vein touches the atrium and the long piece lies elsewhere, or when a normal IVC measures 5 to 10 mm. The new sweep test cannot see this: of its tilts (0, 6 and 12 degrees either way) only 0 is ever accepted, while the accepted band runs from -4 to +4.",
+            "open_important": 1,
+            "report": "/private/tmp/claude-501/s/786207427370/scratchpad/review/P4/r9.json",
+            "report_sha": "cfa326d6a1276e4a",
+            "agent": "a705bbf27e94aa783",
+            "in_session": "d3374ade-f92f-47ab-810c-7983b06dd7e5",
+            "head_time": "2026-12-31T12:18:46+01:00",
+            "branch": "p4-case-quiz",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/awesome-borg-fb965d",
+            "tree": "unchanged"
           }
         ],
         "findings": [
@@ -1518,11 +1592,11 @@
             "severity": "Important",
             "path": "src/app/shell.ts",
             "line": 362,
-            "defect": "`data-held` stayed set after a held explanation, which hid the play/pause button in the next case.",
-            "failure": "No longer occurs: `show` and `close` both remove `data-held`.",
+            "defect": "`data-held` stayed set after a held explanation and hid play/pause in the next case.",
+            "failure": "No longer occurs.",
             "requirement": "Every case can be played end to end.",
-            "note": "Code read; the browser test for the next case after a held explanation passes.",
-            "plain": "Fixed: the play button is there again in the next case.",
+            "note": "The mark is removed in `show`; the browser test for the next case passes.",
+            "plain": "The play/pause button used to vanish in the next case; it now stays.",
             "status": "fixed",
             "answer": "fixed",
             "answered_round": 1,
@@ -1533,11 +1607,11 @@
             "severity": "Important",
             "path": "src/quiz/cases.ts",
             "line": 71,
-            "defect": "A correct 'yes' to a fluid question was marked unsupported when the fluid was in plain sight but could not be measured.",
-            "failure": "No longer occurs: `showing` also counts the unshadowed area in sight.",
+            "defect": "A correct 'yes' to a fluid question was marked unsupported when fluid was in plain sight but not measurable.",
+            "failure": "No longer occurs.",
             "requirement": "Answers come only from the state and the reference's criteria.",
-            "note": "Code read; the unit tests at off-preset poses pass.",
-            "plain": "Fixed: a right answer about fluid that can be seen now counts.",
+            "note": "Code read again; the unit test passes with its replaced sample image (right pleural fluid in the IVC view).",
+            "plain": "A correct answer about visible fluid used to be refused; it now counts.",
             "status": "fixed",
             "answer": "fixed",
             "answered_round": 1,
@@ -1549,9 +1623,9 @@
             "path": "src/quiz/cases.ts",
             "line": 16,
             "defect": "A random landing could already pass as the first view.",
-            "failure": "No longer occurs: landings are 45 to 55 degrees of rotation and 8 to 14 of tilt off.",
+            "failure": "No longer occurs.",
             "requirement": "The user finds the views with the probe.",
-            "note": "The unit test 'no view is found before the probe is moved' passes. How the landing is drawn is the subject of P4-6.",
+            "note": "The unit test over all windows and views passes.",
             "status": "fixed"
           },
           {
@@ -1560,9 +1634,9 @@
             "path": "src/app/case-stage.ts",
             "line": 183,
             "defect": "`bytes()` left out the builder's mesh cache and its notes on the rest heart.",
-            "failure": "No longer occurs: both are counted at their most.",
-            "requirement": "48 MB memory budget.",
-            "note": "Bench rerun: 44,860,680 bytes, median frame 2.8 ms and p90 3.8 ms under 4x throttle.",
+            "failure": "No longer occurs.",
+            "requirement": "Budgets in src/slice/budget.ts hold.",
+            "note": "Benchmarks run alone under 4x throttle: large pericardial effusion 44,860,680 bytes, median 2.3 ms, p90 3.2 ms; dilated RV 43,799,760 bytes, median 2.2 ms, p90 3.5 ms. Both budget tests pass.",
             "status": "fixed"
           },
           {
@@ -1571,10 +1645,10 @@
             "path": "src/app/shell.ts",
             "line": 392,
             "defect": "Leaving a case did not put the image depth back.",
-            "failure": "No longer occurs: the sector in use is remembered at the first `show` and given back in `close`.",
-            "requirement": "No state left behind by a case.",
-            "note": "Code read; the browser test for both views' depth (160 and 180 mm) passes.",
-            "plain": "Fixed: after leaving a case the images have their earlier depth again.",
+            "failure": "No longer occurs.",
+            "requirement": "The rest of the app is unchanged by a case.",
+            "note": "The browser test for the depth of the images passes.",
+            "plain": "Images stayed at the wrong depth after leaving a case; they now go back.",
             "status": "fixed",
             "answer": "fixed",
             "answered_round": 3,
@@ -1585,12 +1659,12 @@
             "severity": "Important",
             "path": "src/app/shell.ts",
             "line": 370,
-            "defect": "`begin` passes one seed to both `drawCase(seed)` (src/app/case.ts:328) and, through `placeProbe(seed)`, `landings(seed)`. Both start a fresh `seededRandom(seed)`, so they consume the same first two numbers. The first decides normal (< 0.4) and the direction of the rotation offset (< 0.5); the second picks the condition and the size of that offset (45-55 degrees).",
-            "failure": "Start a random case and read the rotation readout before touching anything. Simulated over 20,000 random seeds with the real functions: an offset of +45 to +55 degrees was never a normal heart (about 10,000 cases); +45..47 was always the moderate pericardial effusion, +48..49 always the large one, +51..52 always left pleural, +53..55 always right pleural (+50 is large pericardial or left pleural)…",
-            "requirement": "Done when: nothing on screen gives the answer away; docs/echoview-v2.md P4, 'Not given away'.",
-            "note": "Draw the landing from numbers independent of the case (its own random seed, or a properly separated stream), and add a unit test over many seeds, using the path `begin` uses, that the landing's direction and size do not depend on the drawn condition. The current tests miss it: every browser comparison calls `begin({ seed: 7, condition })`, which fixes the landing and bypasses `drawCase`, and the …",
-            "plain": "The angle the probe starts at, shown as a number on screen, reveals the hidden diagnosis: in half of all cases it means the heart is certainly not normal, and it nearly always says which condition it is. Anyone who plays a few cases could notice the pattern and answer without looking at the images.",
-            "status": "new",
+            "defect": "Case and landing were drawn from the same random numbers, so the starting angle gave the diagnosis away.",
+            "failure": "No longer occurs.",
+            "requirement": "Nothing on screen gives the answer away.",
+            "note": "The landing has its own random stream; the unit test over 40,000 seeds passes.",
+            "plain": "The starting position of the probe used to hint at the diagnosis; it no longer does.",
+            "status": "fixed",
             "answer": "fixed",
             "answered_round": 5,
             "reply": "The landing draws from its own stream of random numbers; a unit test over 40,000 seeds checks that no landing is more common for any condition, and fails without the fix."
@@ -1599,26 +1673,94 @@
             "id": "P4-7",
             "severity": "Nit",
             "path": "tests/quiz/cases.test.ts",
-            "line": 164,
-            "defect": "The 'a new condition needs only data' test uses a made-up condition whose data contradict each other: 25 mm of right pleural fluid without the finding 'pleural-fluid', and 'lv-impaired' with normal pump settings.",
-            "failure": "The test expects 'no pleural fluid' to be marked right for a heart that has it, so it would not notice a new condition whose findings do not match its state.",
+            "line": 274,
+            "defect": "The made-up condition listed 'lv-impaired' while its LV settings were normal.",
+            "failure": "No longer occurs.",
+            "requirement": "A new condition needs only data.",
+            "note": "It carries impaired LV values.",
+            "status": "fixed"
+          },
+          {
+            "id": "P4-8",
+            "severity": "Important",
+            "path": "src/quiz/case-views.ts",
+            "line": 134,
+            "defect": "The A4C check accepted images in which the RV:LV ratio did not reflect the heart, and 'RV dilated?' was judged from them.",
+            "failure": "No longer occurs.",
             "requirement": "Answers come only from the state and the reference's criteria.",
-            "note": "List 'pleural-fluid' among its findings, which also tests two kinds of fluid at once. The conditions that ship today are consistent.",
-            "status": "new"
+            "note": "Code read again; the unit test over off-preset poses in six hearts passes.",
+            "plain": "A normal right heart could look enlarged in an accepted image; such images are now refused.",
+            "status": "fixed",
+            "answer": "fixed",
+            "answered_round": 6,
+            "reply": "An A4C is accepted only where a normal heart at the same pose measures RV/LV 0.40 to 0.56, so the rule cannot differ between hearts; marking also ignores images whose LV width or RV share reads on the wrong side. Tested over off-preset poses in six hearts. P4-7 and P4-9 fixed too."
+          },
+          {
+            "id": "P4-9",
+            "severity": "Nit",
+            "path": "tests/quiz/cases.test.ts",
+            "line": 322,
+            "defect": "The landing test tried each view only at its own window and only in the normal heart.",
+            "failure": "No longer occurs.",
+            "requirement": "Tests cover the behaviour they name.",
+            "note": "It tries every view at every window, for the normal and the dilated-LV heart.",
+            "status": "fixed"
+          },
+          {
+            "id": "P4-10",
+            "severity": "Nit",
+            "path": "src/app/case.ts",
+            "line": 313,
+            "defect": "The intro said 'Unable to assess' is fair only when she did not find the view, which was narrower than the marking.",
+            "failure": "No longer occurs.",
+            "requirement": "The text matches the marking.",
+            "note": "It now reads 'fair only when your images cannot answer it', which matches markCase.",
+            "status": "fixed"
+          },
+          {
+            "id": "P4-11",
+            "severity": "Important",
+            "path": "src/quiz/case-views.ts",
+            "line": 127,
+            "defect": "The IVC view's need 'right atrium, where the vein joins it' only checked that the atrium was visible, not that the vein's cut reaches it.",
+            "failure": "The reported images, with no part of the vein near the atrium, are now refused.",
+            "requirement": "Reference section 3: IVC along its length, where it joins the RA.",
+            "note": "In sweeps round the preset, every accepted image has some vein within 5 mm of the atrium (largest gap 4.3 mm), and nothing at a tilt of 6 degrees is accepted any more. My earlier note that the distance separates good and bad images cleanly was wrong: finer sampling also gives gaps of 5 to 25 mm, and a small gap can come from a stub. That remainder is P4-12.",
+            "plain": "Pictures in which the vein did not reach the heart at all used to count; they are now refused. A related gap is reported separately.",
+            "status": "fixed",
+            "answer": "fixed",
+            "answered_round": 8,
+            "reply": "The IVC view now needs the cuts of the vein and the right atrium to meet (within 5 mm). A sweep over 105 poses checks that every accepted image, normal and low preload, can be measured near the atrium and reads on its true side. One older test used an image without the junction; it now uses an accepted one with the same trait."
+          },
+          {
+            "id": "P4-12",
+            "severity": "Important",
+            "path": "src/quiz/case-views.ts",
+            "line": 127,
+            "defect": "The IVC view's two checks can be met by different pieces of the vein, and nothing checks that the vein is cut near its middle close to the atrium, where it is measured. `gap` takes the nearest point of any ivc-lumen polygon, while the 40 mm length takes the largest polygon.",
+            "failure": "Offsets are from the IVC preset (rotatePose, then tiltPose). (1) Vein leaves the plane: low preload at rotation 0, tilt -4 is accepted with a 14 mm stub at the atrium and a separate 45 mm piece that starts 102 mm from it; normal at rotation -2, tilt -4 has a 36 mm stub and a 66 mm piece 80 mm away. `ivcDiameter` throws on both. (2) Normal vein reads small: rotation 2, tilt 4 is accepted at 7.5 mm…",
+            "requirement": "Reference section 3: IVC along its length, where it joins the RA, with the first 1-2 cm from the RA, where it is measured. Step: answers come only from the state and the reference's criteria.",
+            "note": "What remains of P4-11's problem, plus the IVC counterpart of P4-8. One possible rule covers both: accept only if the vein can be measured near the atrium in her own image, and a normal heart at the same pose measures at least CRITERIA.ivcSmall.no there (as adviseCaseView does for the A4C). Asking the length and the junction of the same polygon fixes only (1). The test at tests/quiz/cases.test.ts:…",
+            "plain": "The app can accept a slightly off-centre picture of the main vein in which a normal vein looks abnormally narrow, then tell her beside that same picture that it is not small. This affects roughly one in thirty of the accepted normal pictures I sampled, and in about one in five of the low-volume ones the stretch she should judge is partly missing, so it can teach her the wrong impression of a key …",
+            "status": "new",
+            "answer": "fixed",
+            "answered_round": 9,
+            "reply": "The IVC view now needs the vein's long cut to be measurable near the atrium in her own image, and a normal heart at the same pose to measure 15 mm or more there. The sweep tests every degree of tilt in the accepted band, for a normal heart and low preload."
           }
         ],
         "state": "escalated",
-        "head": "24d00cc45694",
+        "head": "3b244bcfe4ff",
         "risk": [
-          {"rule": "diff_size", "text": "2133 lines changed, over the 800 a change may bring in unseen"}
+          {"rule": "diff_size", "text": "2313 lines changed, over the 800 a change may bring in unseen"}
         ],
         "risk_reviewed": [
           "2074 lines changed, over the 800 a change may bring in unseen",
           "2133 lines changed, over the 800 a change may bring in unseen",
+          "2313 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: CHANGELOG.md, docs/anatomy.md, docs/echoview-v2.md, src/anatomy/effusions.ts, src/anatomy/model.ts, src/controls/panel.ts, src/look/beam-map.ts, src/look/shaders.ts, …"
         ],
-        "cap_from": 5,
-        "decision": "review-rounds-r5"
+        "cap_from": 9,
+        "decision": "review-rounds-r9"
       },
       "decisions": [
         {
@@ -1642,6 +1784,28 @@
           "asked_by": "local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392",
           "send_to": "local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392",
           "answer": {"choice": "Keep fixing", "by": "page", "on": "2026-12-31"}
+        },
+        {
+          "id": "review-rounds-r9",
+          "accepts": ["Accept as is"],
+          "question": "After 3 review rounds the reviewer still will not sign this step off (1 serious problem open). Keep fixing, or accept it as is?",
+          "why": "The technical detail is in this card's Code review section.",
+          "brief": {
+            "reviewer": "The app can accept a slightly off-centre picture of the main vein in which a normal vein looks abnormally narrow, then tell her beside that same picture that it is not small. This affects roughly one in thirty of the accepted normal pictures I sampled, and in about one in five of the low-volume ones the stretch she sho",
+            "task": "The new case quiz: she scans a hidden heart, answers the seven FUSIC questions and sees each answer explained.",
+            "problem": "Since your last answer, three more reviews each found a slanted picture that the app accepted although it can show a chamber or vein at the wrong size. Left alone, that could teach her a wrong impression.",
+            "coder": "I agreed with all three findings and fixed them. The last fix, for the main vein, passes every automatic test but no reviewer has seen it. I suggest one more review, then release."
+          },
+          "options": [
+            {"label": "Keep fixing", "detail": "the coding agent keeps going until the reviewer agrees; this takes longer"},
+            {"label": "Accept as is", "detail": "the step counts as done with the problem left open; its outcome says so"}
+          ],
+          "recommended": "Keep fixing",
+          "other": true,
+          "asked": "2026-12-31 12:30",
+          "asked_by": "local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392",
+          "send_to": "local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392",
+          "answer": {"choice": "Keep fixing", "by": "page", "on": "2027-01-02 00:05"}
         }
       ]
     },
@@ -1661,7 +1825,8 @@
         "From P2: check on screen whether the scan look's grain slides inside the still lung while the heart beats (P2-8).",
         "From R2: the first loop takes 1.8 to 2.8 s of the 3 s budget on CI; re-measure with every condition.",
         "From P3: lv-impaired only just clears our TAPSE limit (18.01 mm against 18); docs/anatomy.md does not yet say that leaflets keep their size in a larger ventricle.",
-        "From P4: check the scan look deeper than 160 mm, the outline around pleural fluid, the play button beside Quiz, and memory (44.9 of 48 MB with two hearts on screen)."
+        "From P4: check the scan look deeper than 160 mm, the outline around pleural fluid, the play button beside Quiz, and memory (44.9 of 48 MB with two hearts on screen).",
+        "CI, 2026-12-31: the first 3D loop with a condition has too little room under its 3 s budget. The same code measured 2673 ms and then 3289 ms for the large pericardial effusion (tests/app/pathology.spec.ts:101), and failed once; the other conditions sit at 2.3 to 2.8 s. Make building the loop faster; do not raise the budget."
       ]
     },
     "G2": {
@@ -1840,9 +2005,9 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2026-12-31 11:12",
+  "updated": "2027-01-02 00:06",
   "hours": {
-    "updated": "2026-12-31 11:12",
+    "updated": "2027-01-02 00:06",
     "days": {
       "2026-12-30": {
         "core": {"active": 0.86, "background": 0.46},
@@ -1851,9 +2016,12 @@
         "path": {"active": 0.11, "background": 0.0}
       },
       "2026-12-31": {
-        "core": {"active": 0.2, "background": 0.0},
+        "core": {"active": 0.22, "background": 0.0},
         "real": {"active": 1.34, "background": 1.83},
-        "path": {"active": 1.85, "background": 2.06}
+        "path": {"active": 2.1, "background": 8.22}
+      },
+      "2027-01-02": {
+        "core": {"active": 0.01, "background": 0.0}
       }
     }
   },
