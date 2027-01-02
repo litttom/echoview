@@ -1910,7 +1910,7 @@
         "CI, 2026-12-31: the first 3D loop with a condition has too little room under its 3 s budget. The same code measured 2673 ms and then 3289 ms for the large pericardial effusion (tests/app/pathology.spec.ts:101), and failed once; the other conditions sit at 2.3 to 2.8 s. Make building the loop faster; do not raise the budget.",
         "From P4 (merged aad5ba4): the limits on accepted views are tighter now, so check that each view is still easy enough to find by touch, and that nothing stalls when the probe comes to rest in the IVC view (about 40 ms of checking on a Mac). Also look at the lifted right lung. The timing test in tests/scene/motion-worker.spec.ts can fail when other browser tests run beside it. One nit about a limit in the sweep test is on P4's card. Known limits for the release notes: in some low-preload IVC images the small vein narrows by less than half, and in rare edge images the hint can still differ between hearts."
       ],
-      "status": "active",
+      "status": "done",
       "review": {
         "rounds": [
           {
@@ -2039,7 +2039,9 @@
           "846 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: CHANGELOG.md, README.md, docs/anatomy.md, docs/echoview-v2.md, index.html"
         ]
-      }
+      },
+      "outcome": "Everything joined and live: all 12 hearts play through by touch, every budget holds, first loop about 40% faster",
+      "outcome_detail": "Merged as d504ab3, live at litttom.github.io/echoview. On the live site at 390x844 every condition and the normal heart was played through the case quiz by touch. CI green on the reviewed commit 3cbb176 (run 53227810430). The large pericardial effusion's first loop went from 2.7-3.3 s on CI to 1.4-2.1 s of 3 s, with identical meshes and cuts; frame about 5 ms of 33, memory 45 MB of 48 with two hearts, 34,644 triangles, 32 draw calls. First image after 3.3 s at phone speed on slow 4G. Also new: one-degree tilt buttons in a case, a loading message, still grain in the lungs, steadier timing tests, README, and What's new as one summary. Four review rounds, no Important finding; one Nit left (M1-3: the closing control in a test in pathology.spec.ts proves little). Left as is: the impaired LV clears our TAPSE limit by 0.01 mm (more travel opens a gap between the septa); P4's sweep-test limit (P4-14). NOT checked: Safari and any real phone (no simulator was available), so smoothness, touch and the scan look on an iPhone are for G1. Where a worker cannot draw, the beat runs at about 24 frames a second at phone speed."
     },
     "G2": {
       "title": "A FUSIC mentor checks the pathology teaching",
@@ -2217,7 +2219,7 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2027-01-02 02:24",
+  "updated": "2027-01-02 02:29",
   "hours": {
     "updated": "2027-01-02 01:22",
     "days": {
