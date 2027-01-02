@@ -75,6 +75,7 @@ precision highp sampler3D;
 uniform sampler2D uEcho;
 uniform sampler3D uNoise;
 uniform sampler2D uShift; // from each point back to where its tissue is in the rest heart, mm
+uniform sampler2D uTint; // its opacity: 1 = the grain moves with the tissue, 0 = it lies still
 uniform vec3 uOrigin; // the scan plane in the patient frame, mm
 uniform vec3 uLateral;
 uniform vec3 uDepth;
@@ -88,7 +89,7 @@ const mat3 TURN = mat3(0.62, 0.55, -0.56, -0.77, 0.32, -0.55, -0.12, 0.77, 0.62)
  */
 vec4 grain(vec2 plane) {
   const vec2 GRID = vec2(${f(SHIFT_SAMPLES)}, ${f(SHIFT_BEAMS)});
-  vec3 shift = texture(uShift, (gl_FragCoord.xy / vec2(SAMPLES, BEAMS) * (GRID - 1.0) + 0.5) / GRID).xyz;
+  vec3 shift = texture(uShift, (gl_FragCoord.xy / vec2(SAMPLES, BEAMS) * (GRID - 1.0) + 0.5) / GRID).xyz * texelFetch(uTint, ivec2(gl_FragCoord.xy), 0).a;
   vec3 across = cross(uLateral, uDepth);
   shift -= ${f(1 - k.grainMm / k.slideMm)} * dot(shift, across) * across;
   vec3 tissue = uOrigin + plane.x * uLateral + plane.y * uDepth + shift;

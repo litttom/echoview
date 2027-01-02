@@ -40,29 +40,45 @@ interface Hit {
   /** Cosine of the angle between the ray and the surface's normal. */
   readonly cos: number;
 }
+/** Belts of equal width in latitude round a point, so a ray meets only the triangles of its own. */
+const BELTS = 36;
+const beltOf = (latitude: number): number => Math.min(BELTS - 1, Math.max(0, Math.floor((latitude / Math.PI + 0.5) * BELTS)));
+const latitudeOf = (z: number): number => Math.asin(Math.min(1, Math.max(-1, z)));
+
 /** Where rays from one point meet a mesh. `level`: only horizontal rays are asked for, so only triangles at that height count. */
 function rays(from: Vec3, m: PartMesh, level = false): (d: Vec3) => { readonly first: Hit | undefined; readonly last: Hit | undefined } {
   const tris: { a: Vec3; e1: Vec3; e2: Vec3 }[] = [];
   // the cone round each triangle (axis, cosine of its half angle), to pass over nearly all of them quickly
   const cones: number[] = [];
-  for (let t = 0; t < m.indices.length; t += 3) {
+  const belts: number[][] = Array.from({ length: BELTS }, () => []);
+  const { positions: p, indices: ix } = m;
+  for (let t = 0; t < ix.length; t += 3) {
     if (level) {
-      const [z0, z1, z2] = [0, 1, 2].map((k) => m.positions[3 * m.indices[t + k]! + 2]!) as [number, number, number];
-      if (Math.min(z0, z1, z2) > from[2] || Math.max(z0, z1, z2) < from[2]) continue;
+      const z0 = p[3 * ix[t]! + 2]!;
+      const z1 = p[3 * ix[t + 1]! + 2]!;
+      const z2 = p[3 * ix[t + 2]! + 2]!;
+      if ((z0 > from[2] && z1 > from[2] && z2 > from[2]) || (z0 < from[2] && z1 < from[2] && z2 < from[2])) continue;
     }
-    const [a, b, c] = [0, 1, 2].map((k) => sub(vertex(m, m.indices[t + k]!), from)) as [Vec3, Vec3, Vec3];
+    const a = sub(vertex(m, ix[t]!), from);
+    const b = sub(vertex(m, ix[t + 1]!), from);
+    const c = sub(vertex(m, ix[t + 2]!), from);
     const centre = scale(add(add(a, b), c), 1 / 3);
     const far = Math.hypot(...centre) || 1e-9;
-    const size = Math.max(...[a, b, c].map((p) => Math.hypot(...sub(p, centre))));
+    const size = Math.max(Math.hypot(...sub(a, centre)), Math.hypot(...sub(b, centre)), Math.hypot(...sub(c, centre)));
+    const cos = size >= far ? -1 : Math.sqrt(1 - (size / far) ** 2) - 1e-6;
+    // its cone reaches this far to either side of its axis in latitude; a little more, for rounding
+    const half = Math.acos(Math.max(-1, cos)) + 1e-6;
+    const middle = latitudeOf(centre[2] / far);
+    for (let k = beltOf(middle - half); k <= beltOf(middle + half); k++) belts[k]!.push(tris.length);
     tris.push({ a, e1: sub(b, a), e2: sub(c, a) });
-    cones.push(centre[0] / far, centre[1] / far, centre[2] / far, size >= far ? -1 : Math.sqrt(1 - (size / far) ** 2) - 1e-6);
+    cones.push(centre[0] / far, centre[1] / far, centre[2] / far, cos);
   }
   const cone = Float64Array.from(cones);
   return (d) => {
     const [dx, dy, dz] = d;
     let first: Hit | undefined;
     let last: Hit | undefined;
-    for (let i = 0; i < tris.length; i++) {
+    for (const i of belts[beltOf(latitudeOf(dz))]!) {
       if (cone[4 * i]! * dx + cone[4 * i + 1]! * dy + cone[4 * i + 2]! * dz < cone[4 * i + 3]!) continue;
       const { a, e1, e2 } = tris[i]!;
       const h = cross(d, e2);
@@ -149,14 +165,18 @@ const sac = keep((rest, posterior = 0, anterior = 0): Sac => {
 
   const heart = HEART.map((id) => partOf(rest, id).mesh);
   // [x, y, z, squared distance, squared depth] of each point of the heart's surface, about the centre
-  const balls = Float64Array.from(
-    heart.flatMap(vertices).flatMap((p) => {
+  // and how far out its depth reaches; the furthest first, so the search below can stop early
+  const reaching = heart
+    .flatMap(vertices)
+    .map((p) => {
       const v = sub(p, c);
       const l2 = dot(v, v);
       const mm = depthAt(scale(v, 1 / Math.sqrt(l2)));
-      return mm > 0 ? [...v, l2, mm * mm] : [];
-    }),
-  );
+      return { ball: [...v, l2, mm * mm], mm, out: Math.sqrt(l2) + mm + 1e-6 };
+    })
+    .filter((b) => b.mm > 0)
+    .sort((a, b) => b.out - a.out);
+  const balls = Float64Array.from(reaching.flatMap((b) => b.ball));
   const toHeart = heart.map((m) => rays(c, m));
   const surface = dirs.map((d) => Math.max(20, ...toHeart.map((ray) => ray(d).last?.r ?? 0)));
   const toSkin = rays(c, partOf(rest, 'chest').mesh);
@@ -167,7 +187,7 @@ const sac = keep((rest, posterior = 0, anterior = 0): Sac => {
     const mm = depthAt(d);
     if (mm <= 0) return was[i]!;
     let r = surface[i]! + mm;
-    for (let b = 0; b < balls.length; b += 5) {
+    for (let b = 0; b < balls.length && reaching[b / 5]!.out > r; b += 5) {
       const along = balls[b]! * d[0] + balls[b + 1]! * d[1] + balls[b + 2]! * d[2];
       const off2 = balls[b + 3]! - along * along;
       if (along > 0 && off2 < balls[b + 4]!) r = Math.max(r, along + Math.sqrt(balls[b + 4]! - off2));

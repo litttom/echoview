@@ -40,6 +40,9 @@ export function createHeartSource({ rest, local = () => createHeartModel(rest).p
   // a timer of its own for each request would cost more waiting (browsers make it 4 ms) than most answers take
   const queue: WorkerRequest[] = [];
   let turn = false;
+  // a message and not a timer: a timer set by a timer waits 4 ms before it goes off
+  const turns = new MessageChannel();
+  turns.port1.onmessage = () => work();
   const work = (): void => {
     const until = performance.now() + TURN_MS;
     try {
@@ -56,7 +59,7 @@ export function createHeartSource({ rest, local = () => createHeartModel(rest).p
     } finally {
       // even if a listener throws, the others get their answers
       turn = queue.length > 0;
-      if (turn) setTimeout(work, 0);
+      if (turn) turns.port2.postMessage(0);
     }
   };
   const here = (req: WorkerRequest): void => {

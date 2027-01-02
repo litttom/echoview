@@ -54,6 +54,8 @@ export interface SliceOptions {
   readonly memo?: SliceMemo;
   /** Leave a label where the memo's last slice had it while that point still shows its structure (a loop's labels must not hop). */
   readonly steady?: boolean;
+  /** Give the regions of these parts only, for a caller that has the others. */
+  readonly only?: ReadonlySet<string>;
 }
 
 /** Results kept between slices at one plane. Never reuse it for another plane. */
@@ -81,21 +83,71 @@ export function ringArea(ring: readonly PlanePoint[]): number {
 
 /** Even-odd point-in-ring test (points exactly on the boundary may go either way). */
 export function pointInRing(p: PlanePoint, ring: readonly PlanePoint[]): boolean {
+  const { lateral, depth } = p;
   let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+  let b = ring[ring.length - 1]!;
+  let bDeeper = ring.length > 0 && b.depth > depth;
+  for (let i = 0; i < ring.length; i++) {
     const a = ring[i]!;
-    const b = ring[j]!;
-    if (a.depth > p.depth !== b.depth > p.depth) {
-      const x = a.lateral + ((p.depth - a.depth) / (b.depth - a.depth)) * (b.lateral - a.lateral);
-      if (p.lateral < x) inside = !inside;
+    const aDeeper = a.depth > depth;
+    if (aDeeper !== bDeeper) {
+      const x = a.lateral + ((depth - a.depth) / (b.depth - a.depth)) * (b.lateral - a.lateral);
+      if (lateral < x) inside = !inside;
     }
+    b = a;
+    bDeeper = aDeeper;
   }
   return inside;
 }
 
+/** The box round a polygon, a hair wider than it: most points asked about lie outside it. */
+const boxes = new WeakMap<SlicePolygon, readonly [number, number, number, number]>();
+function boxOf(poly: SlicePolygon): readonly [number, number, number, number] {
+  let box = boxes.get(poly);
+  if (!box) {
+    let [l0, l1, d0, d1] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (const { lateral, depth } of poly.outer) {
+      l0 = Math.min(l0, lateral);
+      l1 = Math.max(l1, lateral);
+      d0 = Math.min(d0, depth);
+      d1 = Math.max(d1, depth);
+    }
+    boxes.set(poly, (box = [l0 - 1e-6, l1 + 1e-6, d0, d1]));
+  }
+  return box;
+}
+
 /** Inside the outer ring and in none of its holes. */
 export function pointInPolygon(p: PlanePoint, poly: SlicePolygon): boolean {
+  const box = boxOf(poly);
+  if (p.lateral < box[0] || p.lateral > box[1] || p.depth < box[2] || p.depth > box[3]) return false;
   return pointInRing(p, poly.outer) && !poly.holes.some((h) => pointInRing(p, h));
+}
+
+/**
+ * Which regions of a slice lie at points of one depth, for going over an
+ * image row by row: each outline is walked once a row, not once a point. The
+ * same answers as `pointInPolygon`.
+ */
+export function rowAt(regions: readonly SliceRegion[], depth: number): readonly { readonly region: SliceRegion; has(lateral: number): boolean }[] {
+  const crossings = (ring: readonly PlanePoint[]): number[] => {
+    const xs: number[] = [];
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const a = ring[i]!;
+      const b = ring[j]!;
+      if (a.depth > depth !== b.depth > depth) xs.push(a.lateral + ((depth - a.depth) / (b.depth - a.depth)) * (b.lateral - a.lateral));
+    }
+    return xs;
+  };
+  const inside = (xs: readonly number[], lateral: number): boolean => {
+    let odd = false;
+    for (const x of xs) if (lateral < x) odd = !odd;
+    return odd;
+  };
+  return regions.flatMap((region) => {
+    const cuts = region.polygons.map((p) => ({ outer: crossings(p.outer), holes: p.holes.map(crossings) })).filter((c) => c.outer.length > 0);
+    return cuts.length === 0 ? [] : [{ region, has: (lateral) => cuts.some((c) => inside(c.outer, lateral) && !c.holes.some((h) => inside(h, lateral))) }];
+  });
 }
 
 /** The region drawn on top at `p` (the last in painting order that contains it), if any. */
@@ -153,20 +205,21 @@ export function sliceMesh(mesh: PartMesh, plane: ScanPlane, options: SliceOption
   const segA: number[] = [];
   const segB: number[] = [];
   for (let t = 0; t + 2 < ix.length; t += 3) {
-    const v = [ix[t]!, ix[t + 1]!, ix[t + 2]!];
-    if (v.some((i) => !(i >= 0 && i < n))) continue;
-    const ends: number[] = [];
-    for (let e = 0; e < 3; e++) {
-      const a = v[e]!;
-      const b = v[(e + 1) % 3]!;
-      if (below[a] !== below[b]) ends.push(node(a, b));
-    }
-    if (ends.length !== 2) continue;
+    const a = ix[t]!;
+    const b = ix[t + 1]!;
+    const c = ix[t + 2]!;
+    const ab = below[a] !== below[b];
+    const bc = below[b] !== below[c];
+    if (!ab && !bc) continue; // nearly all triangles lie on one side
+    if (!(a >= 0 && a < n && b >= 0 && b < n && c >= 0 && c < n)) continue;
+    // the plane crosses two of its three sides
+    const from = ab ? node(a, b) : node(b, c);
+    const to = ab && bc ? node(b, c) : node(c, a);
     const s = segA.length;
-    segA.push(ends[0]!);
-    segB.push(ends[1]!);
-    nodeSegs[ends[0]!]!.push(s);
-    nodeSegs[ends[1]!]!.push(s);
+    segA.push(from);
+    segB.push(to);
+    nodeSegs[from]!.push(s);
+    nodeSegs[to]!.push(s);
   }
 
   // Walk the segments into chains; a chain closes when it returns to its start node.
@@ -283,7 +336,7 @@ export function sliceParts(parts: readonly Part[], plane: ScanPlane, options: Sl
   const warnings: string[] = [];
   const cut = new Map<string, SlicePolygon[]>();
   const order = drawOrder(parts);
-  const { memo, steady } = options;
+  const { memo, steady, only } = options;
   for (const id of order) {
     const part = byId.get(id)!;
     let r = memo?.cuts.get(part.mesh);
@@ -305,7 +358,7 @@ export function sliceParts(parts: readonly Part[], plane: ScanPlane, options: Sl
   const regions: SliceRegion[] = [];
   for (const id of order) {
     const polygons = cut.get(id);
-    if (!polygons) continue;
+    if (!polygons || (only && !only.has(id))) continue;
     const part = byId.get(id)!;
     // fluid runs on a little under what it lies against: all that is painted over it hides it
     const over = part.kind === 'fluid' ? order.slice(order.indexOf(id) + 1) : parts.filter((p) => isInsideOf(p, id)).map((p) => p.id);
@@ -324,6 +377,12 @@ export function sliceParts(parts: readonly Part[], plane: ScanPlane, options: Sl
     });
   }
   return { plane, regions, warnings };
+}
+
+/** The ids of all parts the plane cut, in painting order, from the memo of a slice of them. */
+export function cutOrder(parts: readonly Part[], { cuts }: SliceMemo): string[] {
+  const shown = new Set(parts.filter((p) => cuts.get(p.mesh)!.polygons.length > 0).map((p) => p.id));
+  return drawOrder(parts).filter((id) => shown.has(id));
 }
 
 /** Squared distance from p to segment ab. */

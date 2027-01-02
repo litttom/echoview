@@ -42,8 +42,28 @@ test('a condition in the address does nothing without ?debug', async ({ page }) 
   const errors = await open(page, '?condition=pericardial-effusion-large');
   await page.waitForTimeout(1000);
   expect(await page.evaluate(() => '__echoview' in window)).toBe(false);
-  await expect(page.getByText(/fluid|effusion/i)).toHaveCount(0);
+  // the release notes, which may speak of it, aside
+  await expect(page.locator(':text-matches("fluid|effusion", "i"):not(#notes *)')).toHaveCount(0);
   expect(errors).toEqual([]);
+
+  // the names in the image are drawn, not text: held still, the picture is the normal heart's, which the condition would change
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const still = async (query: string): Promise<string> => {
+    await open(page, query);
+    await expect(page.locator('#view-main .look-canvas')).toBeVisible();
+    let shot = '';
+    await expect(async () => {
+      const was = shot;
+      shot = (await page.locator('#view-main').screenshot()).toString('base64');
+      expect(shot === was).toBe(true);
+    }).toPass({ intervals: [300], timeout: 10_000 });
+    return shot;
+  };
+  const normal = await still('');
+  expect((await still('?condition=pericardial-effusion-large')) === normal).toBe(true);
+  await open(page, '?debug&condition=pericardial-effusion-large');
+  await ready(page);
+  expect((await page.locator('#view-main').screenshot()).toString('base64') === normal).toBe(false);
 });
 
 for (const [id, part, name, view] of [

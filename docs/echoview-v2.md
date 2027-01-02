@@ -432,6 +432,25 @@ little time and memory.
 | Memory a loop holds: builder, echo image, 3D scene | 48 MB | safe on an older phone; the builder's own cache is capped at 20 MB |
 | While the probe moves | one phase per pose, the one the beat is at; at least 12 different phases in 2 s | the heart keeps beating under a moving probe |
 
+**All together (M1).** Measured again with every heart that moves
+differently (the large pericardial effusion stands for the other effusions), the
+scan look, and two hearts side by side (that effusion and a dilated right
+ventricle). The builder was made faster without changing what it
+makes: for all 12 hearts the meshes and cuts are bit for bit those of before,
+and the slowest first loop (the large pericardial effusion) went from 2.7
+to 3.3 s on CI to 1.4 to 2.1 s (CI machines differ that much). The frame time is the page's own work; what the
+graphics chip adds is not in it. The timing tests by the clock take the best of
+up to three tries, because other work on the machine can only make a try slower.
+Where a worker cannot draw, the page draws the look itself: about 24 frames a
+second at phone speed instead of 60. No real phone and no Safari was measured;
+G1 is the first time the app runs on her phone.
+
+**Left as they are (M1).** The impaired left ventricle clears our TAPSE limit by
+a hair (18.01 mm against 18): any more travel of the right ventricle and the
+septa part where they meet, which `tests/anatomy/joins.test.ts` rejects. The
+accepted limits of the five case views stay as P4 measured them; the IVC takes
+the tilt to about one degree, so a case has one-degree tilt buttons.
+
 ## 5. Decisions
 
 - **AR1·C8 who vouches for the pathology teaching (2026-12-30):** a

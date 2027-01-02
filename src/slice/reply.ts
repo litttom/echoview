@@ -1,6 +1,6 @@
 import { vertexNormals } from '../anatomy';
 import { REST_STATE, type HeartState, type Part, type ScanPlane } from '../core';
-import { sliceMemo, sliceParts, type Slice, type SliceMemo } from './geometry';
+import { cutOrder, sliceMemo, sliceParts, type Slice, type SliceMemo } from './geometry';
 
 /**
  * What the views ask the one builder of moving meshes for, and the function
@@ -106,11 +106,9 @@ export function answerer(partsAt: PartsAt): Answer {
       const there = req.like && new Map(partsAt(req.like).map((p) => [p.id, p.mesh]));
       const parts = partsAt(req.state ?? REST_STATE);
       if (!memo || !samePlane(memo.plane, req.plane)) memo = { plane: req.plane, at: sliceMemo() };
-      const slice = sliceParts(parts, req.plane, { memo: memo.at, steady: req.steady ?? false });
-      if (!there) return { seq: req.seq, slice, ms: performance.now() - t0 };
-      const differs = new Set(parts.filter((p) => there.get(p.id) !== p.mesh).map((p) => p.id));
-      const regions = slice.regions.filter((r) => differs.has(r.partId));
-      return { seq: req.seq, slice: { ...slice, regions }, order: slice.regions.map((r) => r.partId), ms: performance.now() - t0 };
+      const only = there && new Set(parts.filter((p) => there.get(p.id) !== p.mesh).map((p) => p.id));
+      const slice = sliceParts(parts, req.plane, { memo: memo.at, steady: req.steady ?? false, ...(only ? { only } : {}) });
+      return { seq: req.seq, slice, ...(only ? { order: cutOrder(parts, memo.at) } : {}), ms: performance.now() - t0 };
     } catch (e) {
       memo = undefined; // whatever broke must not reach the next request
       return { seq: req.seq, error: e instanceof Error ? e.message : String(e) };

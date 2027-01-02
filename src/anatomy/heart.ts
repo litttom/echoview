@@ -95,7 +95,7 @@ export const lvCentre = (t: number): Plane2 => [BASE_CENTRE[0] * (1 - lvRound(t)
 // the last direction is remembered: a moving vertex asks for the same one several times (`motion.ts`)
 let ovalAt = NaN;
 let oval = 0;
-const baseOval = (th: number) => {
+export const baseOval = (th: number) => {
   if (th === ovalAt) return oval;
   const c = Math.abs(Math.cos(th - AORTIC_ANGLE)) / BASE_HALF[0];
   const s = Math.abs(Math.sin(th - AORTIC_ANGLE)) / BASE_HALF[1];
@@ -104,9 +104,12 @@ const baseOval = (th: number) => {
 };
 const endoRound = prolate(LV_R_ENDO, 16, LV_LENGTH_ENDO);
 const epiRound = prolate(LV_R_EPI, 16, LV_LENGTH_EPI);
-/** LV endocardium and epicardium: radius at axial t in direction θ, about `lvCentre(t)`. */
-export const lvEndo = (t: number, th: number) => (t >= LV_ROUND_FROM ? endoRound(t) : mix(baseOval(th), endoRound(t), lvRound(t)));
-export const lvEpi = (t: number, th: number) => (t >= LV_ROUND_FROM ? epiRound(t) : mix(baseOval(th) + 5.5, epiRound(t), lvRound(t)));
+/**
+ * LV endocardium and epicardium: radius at axial t in direction θ, about
+ * `lvCentre(t)`. `oval`: `baseOval(th)`, from a caller that has kept it.
+ */
+export const lvEndo = (t: number, th: number, oval?: number) => (t >= LV_ROUND_FROM ? endoRound(t) : mix(oval ?? baseOval(th), endoRound(t), lvRound(t)));
+export const lvEpi = (t: number, th: number, oval?: number) => (t >= LV_ROUND_FROM ? epiRound(t) : mix((oval ?? baseOval(th)) + 5.5, epiRound(t), lvRound(t)));
 /** The LV wall's outer surface: the epicardium, rounded in towards the atrial walls at the base. */
 const LV_T_WALL = LV_T_BASE - 2.5;
 const lvWallOuter = (t: number, th: number) => lvEpi(t, th) - 4 * Math.pow(Math.max(0, (4 - t) / (4 - LV_T_WALL)), 2);

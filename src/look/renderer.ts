@@ -135,6 +135,7 @@ function setUp(gl: WebGL2RenderingContext): Gpu | null {
   sampler(echo, 'uEcho', UNIT.echo);
   sampler(echo, 'uNoise', UNIT.noise);
   sampler(echo, 'uShift', UNIT.shift);
+  sampler(echo, 'uTint', UNIT.tint);
   sampler(along, 'uField', UNIT.raw);
   sampler(across, 'uField', UNIT.along);
   sampler(across, 'uTint', UNIT.tint);

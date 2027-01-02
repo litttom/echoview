@@ -214,10 +214,11 @@ export function ivcDiameter(slice: Slice): Span {
   for (let lateral = Math.min(...xs); lateral <= Math.max(...xs); lateral += 1) {
     for (let depth = Math.min(...ys); depth <= Math.max(...ys); depth += 1) {
       const p = { lateral, depth };
+      if (!pointInPolygon(p, lumen)) continue;
       let near2 = Infinity;
       for (const q of atrium) near2 = Math.min(near2, (q.lateral - lateral) ** 2 + (q.depth - depth) ** 2);
       const from = Math.sqrt(near2);
-      if (from < IVC_AT_MM[0] || from > IVC_AT_MM[1] || !pointInPolygon(p, lumen)) continue;
+      if (from < IVC_AT_MM[0] || from > IVC_AT_MM[1]) continue;
       let least: Span | null = null;
       for (let deg = 0; deg < 180; deg += 5) {
         const c = chord(lumen.outer, p, { lateral: Math.cos((deg * Math.PI) / 180), depth: Math.sin((deg * Math.PI) / 180) });

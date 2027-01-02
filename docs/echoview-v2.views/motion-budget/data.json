@@ -196,6 +196,173 @@
     "poseMs": 0.40000000002328306,
     "settledFrames": 96
    }
+  },
+  {
+   "step": "M1",
+   "source": "CI run 53224561218",
+   "date": "2027-01-02",
+   "playback": {
+    "echoInMain": {
+     "echoMs": {
+      "median": 0,
+      "p90": 0.7999999999301508
+     },
+     "sceneMs": {
+      "median": 0.9000000000232831,
+      "p90": 2.099999999976717
+     },
+     "lookMs": {
+      "median": 1.8000000000465661,
+      "p90": 2.6000000000931323
+     },
+     "frameMs": {
+      "median": 2.7000000001862645,
+      "p90": 5.799999999930151
+     },
+     "drawCalls": 31,
+     "triangles": 31620
+    },
+    "sceneInMain": {
+     "echoMs": {
+      "median": 0,
+      "p90": 1
+     },
+     "sceneMs": {
+      "median": 2.099999999976717,
+      "p90": 3.900000000023283
+     },
+     "lookMs": {
+      "median": 2.199999999953434,
+      "p90": 3.5
+     },
+     "frameMs": {
+      "median": 4.699999999953434,
+      "p90": 7.599999999976717
+     },
+     "drawCalls": 31,
+     "triangles": 31620
+    }
+   },
+   "loop": {
+    "throttle": 4,
+    "phases": 24,
+    "firstLoopMs": 863.199999999837,
+    "firstMeshesMs": 1348.1999999999534,
+    "nextPoseLoopMs": 161.2000000004191,
+    "bytes": {
+     "echo": 5510760,
+     "scene": 12466896,
+     "builder": 15988828
+    },
+    "jsHeap": 10313432
+   },
+   "moving": {
+    "phasesSeen": 22,
+    "poseMs": 0.09999999997671694,
+    "settledFrames": 96
+   },
+   "conditions": {
+    "pericardial-effusion-large": {
+     "firstLoopMs": 1446.2000000000116,
+     "nextPoseLoopMs": 179.59999999997672,
+     "frameMs": {
+      "median": 1.2000000000116415,
+      "p90": 3.699999999953434
+     },
+     "triangles": 34644,
+     "drawCalls": 32
+    },
+    "lv-dilated": {
+     "firstLoopMs": 1316.5999999999767,
+     "nextPoseLoopMs": 165.60000000009313,
+     "frameMs": {
+      "median": 1.2000000000116415,
+      "p90": 4.100000000034925
+     },
+     "triangles": 31620,
+     "drawCalls": 31
+    },
+    "lv-impaired": {
+     "firstLoopMs": 1265.4000000000233,
+     "nextPoseLoopMs": 169.9999999999418,
+     "frameMs": {
+      "median": 1.099999999976717,
+      "p90": 3.8999999999650754
+     },
+     "triangles": 31620,
+     "drawCalls": 31
+    },
+    "rv-dilated": {
+     "firstLoopMs": 1264.7000000000116,
+     "nextPoseLoopMs": 189.39999999996508,
+     "frameMs": {
+      "median": 1,
+      "p90": 2.8999999999650754
+     },
+     "triangles": 31620,
+     "drawCalls": 31
+    },
+    "rv-dilated-volume": {
+     "firstLoopMs": 1355.5,
+     "nextPoseLoopMs": 150.79999999987194,
+     "frameMs": {
+      "median": 1.1000000000349246,
+      "p90": 2.7000000000116415
+     },
+     "triangles": 31620,
+     "drawCalls": 31
+    },
+    "rv-dilated-pressure": {
+     "firstLoopMs": 1350.9000000000233,
+     "nextPoseLoopMs": 173.79999999987194,
+     "frameMs": {
+      "median": 1,
+      "p90": 2.400000000023283
+     },
+     "triangles": 31620,
+     "drawCalls": 31
+    },
+    "rv-impaired": {
+     "firstLoopMs": 1330.0999999999767,
+     "nextPoseLoopMs": 166.19999999989523,
+     "frameMs": {
+      "median": 1.099999999976717,
+      "p90": 3.7999999999883585
+     },
+     "triangles": 31620,
+     "drawCalls": 31
+    },
+    "low-preload": {
+     "firstLoopMs": 1296.4000000000233,
+     "nextPoseLoopMs": 184.3000000002794,
+     "frameMs": {
+      "median": 1.1000000000349246,
+      "p90": 4.099999999976717
+     },
+     "triangles": 31620,
+     "drawCalls": 31
+    }
+   },
+   "twoHearts": {
+    "pericardial-effusion-large": {
+     "median": 2.800000000046566,
+     "p90": 4.300000000104774,
+     "bytes": 44860680,
+     "frames": [
+      96,
+      96
+     ]
+    },
+    "rv-dilated": {
+     "median": 2.5,
+     "p90": 3.8999999999650754,
+     "bytes": 43799760,
+     "frames": [
+      96,
+      96
+     ]
+    }
+   }
   }
  ]
 }
