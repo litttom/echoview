@@ -19,7 +19,7 @@
  * muscles) is a state part (`beating-parts.ts`).
  */
 import { END_SYSTOLE, add, dot, scale, sub, type HeartState, type Vec3 } from '../core';
-import { IVC_CENTRELINE, IVC_RADIUS, IVC_WALL_MM, LV_FRAME, LV_LENGTH_ENDO, lvCentre, lvEndo, lvEpi, rvFree } from './heart';
+import { IVC_CENTRELINE, IVC_RADIUS, IVC_WALL_MM, LV_FRAME, LV_LENGTH_ENDO, baseOval, lvCentre, lvEndo, lvEpi, rvFree } from './heart';
 import { smoothstep } from './mesh';
 import { centreline } from './primitives';
 
@@ -108,6 +108,8 @@ interface Place {
   t: number;
   r: number;
   readonly th: number;
+  /** `baseOval(th)`: it costs more than the rest of a step, and the direction stays. */
+  readonly oval: number;
 }
 /**
  * A step in the heart's own coordinates: changes `at` and leaves its direction.
@@ -145,12 +147,13 @@ interface ByLeft {
   readonly flat: number;
   readonly room: number;
 }
-function byLeft(t: number, r: number, th: number): ByLeft {
-  const endo = lvEndo(t, th);
-  const epi = Math.max(endo, lvEpi(t, th));
+/** `bends`, `grows`: whether the septum is flat and the LV large in any state asked about; if not, `flat` and `room` are not worked out. */
+function byLeft({ t, r, th, oval }: Place, bends = true, grows = true): ByLeft {
+  const endo = lvEndo(t, th, oval);
+  const epi = Math.max(endo, lvEpi(t, th, oval));
   const outside = Math.max(0, r - epi);
   if (outside >= REACH_MM) return FAR;
-  return { endo, epi, outside, near: near(outside), squeeze: squeeze(t), shortening: shorteningAt(t), slide: slide(t) * nearAlong(outside, th), flat: flatten(t, th), room: lvRoom(th) };
+  return { endo, epi, outside, near: near(outside), squeeze: squeeze(t), shortening: shorteningAt(t), slide: slide(t) * nearAlong(outside, th), flat: bends ? flatten(t, th) : 0, room: grows ? lvRoom(th) : 1 };
 }
 const FAR: ByLeft = Object.freeze({ endo: 0, epi: 0, outside: Infinity, near: 0, squeeze: 0, shortening: 0, slide: 0, flat: 0, room: 1 });
 
@@ -179,8 +182,8 @@ function lvMotion(size: number, inward: number, travel: number, flat: number): S
   return {
     // it moves away from the axis at `t`, not from the one where it ends up
     shift(at, known) {
-      const { t, r, th } = at;
-      const l = known ? (known.left ??= byLeft(t, r, th)) : byLeft(t, r, th);
+      const { t, r } = at;
+      const l = known ? (known.left ??= byLeft(at)) : byLeft(at, flat !== 0, size > 1);
       if (l.outside >= REACH_MM) return;
       const { endo, epi } = l;
       const k = (1 + grown(l.room) * l.squeeze) * (1 - inward * l.squeeze);
@@ -267,19 +270,15 @@ const rvShortening = (t: number): number => {
   const up = x < soft ? soft * ramp(x / soft) : x - soft / 2;
   return (x <= len - soft ? up : up - soft * ramp((x - len + soft) / soft)) / (len - soft);
 };
-const rvBeside = (th: number): number => {
-  const off = Math.abs(Math.atan2(Math.sin(th - RV_MIDDLE), Math.cos(th - RV_MIDDLE)));
-  return 1 - smoothstep(...RV_BESIDE, off);
-};
+/** How far the direction θ lies above the middle of the free wall, radians. */
+const rvUp = (th: number): number => Math.atan2(Math.sin(th - RV_MIDDLE), Math.cos(th - RV_MIDDLE));
+const rvBeside = (up: number): number => 1 - smoothstep(RV_BESIDE[0], RV_BESIDE[1], Math.abs(up));
 /** The RV narrows below its ring; the ring itself a little, the atrium not. */
 const rvSqueeze = (t: number): number => smoothstep(-7, 24, t);
 
-/** Share of an enlargement there is room for in direction θ: the breastbone lies in front of the RV, so a large RV grows downwards and to the right. */
+/** Share of an enlargement there is room for, `up` from the middle: the breastbone lies in front of the RV, so a large RV grows downwards and to the right. */
 const RV_ROOM = 0;
-const rvRoom = (th: number): number => {
-  const up = Math.atan2(Math.sin(th - RV_MIDDLE), Math.cos(th - RV_MIDDLE));
-  return up < 0 ? 1 : 1 - (1 - RV_ROOM) * smoothstep(0.25, 0.95, up);
-};
+const rvRoom = (up: number): number => (up < 0 ? 1 : 1 - (1 - RV_ROOM) * smoothstep(0.25, 0.95, up));
 
 /** What the RV's motion depends on at a place, whatever the state. */
 interface ByRight {
@@ -291,17 +290,18 @@ interface ByRight {
   readonly slide: number;
   readonly room: number;
 }
-function byRight(t: number, d: number, th: number): ByRight {
+function byRight(t: number, d: number, th: number, oval?: number): ByRight {
   const squeeze = rvSqueeze(t);
+  const up = rvUp(th);
   const end = rvSlideEnd(t);
   const g = d <= 0 || d >= end ? 0 : smoothstep(0, RV_SLIDE_FULL, d) * (1 - smoothstep(end - RV_SLIDE_OUT, end, d));
   return {
-    epi: lvEpi(t, th),
+    epi: lvEpi(t, th, oval),
     free: rvFree(Math.min(Math.max(t, 4), 74), th),
     squeeze,
     narrow: squeeze * (1 - smoothstep(66, 80, t)),
-    slide: g === 0 ? 0 : rvSlide(t) * g * rvBeside(th),
-    room: rvRoom(th),
+    slide: g === 0 ? 0 : rvSlide(t) * g * rvBeside(up),
+    room: rvRoom(up),
   };
 }
 /** Inside the LV, behind the atria, past the apex, or too far out for a wall that has moved. */
@@ -339,17 +339,17 @@ function rvMotion(size: number, inward: number, travel: number): Step {
   };
   return {
     shift(at, known) {
-      const { t, r, th } = at;
       if (known?.right === null) return;
-      const d = r - (known?.right?.epi ?? lvEpi(t, th));
+      const { t, r, th, oval } = at;
+      const d = r - (known?.right?.epi ?? lvEpi(t, th, oval));
       if (untouched(t, d)) {
         if (known) known.right = null;
         return;
       }
-      const [tTo, dTo] = move(t, d, th, known ? (known.right ??= byRight(t, d, th)) : undefined);
+      const [tTo, dTo] = move(t, d, th, known ? (known.right ??= byRight(t, d, th, oval)) : undefined);
       if (tTo === t && dTo === d) return;
       at.t = tTo;
-      at.r = lvEpi(tTo, th) + dTo;
+      at.r = lvEpi(tTo, th, oval) + dTo;
     },
     toRest(q) {
       const [tTo, dTo, th] = chart(q);
@@ -487,11 +487,13 @@ export function tissueMotion(state: HeartState): TissueMotion {
     const c = lvCentre(t);
     const a = x * u[0] + y * u[1] + z * u[2] - c[0];
     const b = x * v[0] + y * v[1] + z * v[2] - c[1];
-    return { t, r: Math.sqrt(a * a + b * b), th: Math.atan2(b, a), a, b, c };
+    const th = Math.atan2(b, a);
+    return { t, r: Math.sqrt(a * a + b * b), th, oval: baseOval(th), a, b, c };
   };
   const beatTo = (p: Vec3, known?: RestPoint): Vec3 => {
-    const { t, r, th, a, b, c } = known ? (known.place ??= placeOf(p)) : placeOf(p);
-    const at: Place = { t, r, th };
+    if (known?.left === FAR && known.right === null) return p; // out of reach of both, in every state
+    const { t, r, th, oval, a, b, c } = known ? (known.place ??= placeOf(p)) : placeOf(p);
+    const at: Place = { t, r, th, oval };
     right?.shift(at, known);
     const same = at.t === t && at.r === r;
     const [ca, cb] = at.t === t ? c : lvCentre(at.t);

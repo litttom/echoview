@@ -78,9 +78,11 @@ const RANGE: Readonly<Record<ConditionPath, { readonly min: number; readonly max
 /** Every parameter's path, in a fixed order. */
 export const CONDITION_PATHS = Object.freeze(Object.keys(RANGE)) as readonly ConditionPath[];
 
+const SPLIT = new Map(CONDITION_PATHS.map((p) => [p, p.split('.') as [keyof Conditions, string]] as const));
+
 /** The value at a path. */
 export function conditionAt(c: Conditions, path: ConditionPath): number {
-  const [group, key] = path.split('.') as [keyof Conditions, string];
+  const [group, key] = SPLIT.get(path)!;
   return (c[group] as unknown as Record<string, number>)[key]!;
 }
 
