@@ -20,7 +20,7 @@
     },
     "motion-budget": {
       "title": "Does the beating heart fit on a phone?",
-      "takeaway": "Yes, also with the conditions and two hearts on screen: at simulated phone speed a frame, scan look included, takes about 5 ms of 33, the slowest first loop 1.4 to 2.1 s of 3, and memory is 45 MB of 48.",
+      "takeaway": "Yes, also with the conditions and two hearts on screen: at simulated phone speed a frame, scan look included, takes 5 ms of 33, the slowest first loop 1.4 to 2.1 s of 3, and memory is 45 MB of 48.",
       "section": "data",
       "status": "current",
       "caveats": [
