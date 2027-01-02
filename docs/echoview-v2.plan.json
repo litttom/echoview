@@ -1024,7 +1024,10 @@
       "what": "She uses the finished app on her phone: the look, the beating heart, the touch probe and the pathology cases, with the findings list beside them.",
       "done_when": "Her findings are in the plan doc.",
       "source": "Plan §3 G1",
-      "notes": ["The findings list: https://github.com/litttom/echoview/blob/main/docs/fusic-reference.md"]
+      "notes": [
+        "The findings list: https://github.com/litttom/echoview/blob/main/docs/fusic-reference.md",
+        "Look most closely at the IVC view (the hardest to find, tilt within about 1 degree), and at how smooth the beat and the touch probe are on a real phone. Safari and real phones have not been tested. What to look at again is in the app under \"What's new\"."
+      ]
     },
     "P2": {
       "title": "Pericardial and pleural effusion",
@@ -1908,7 +1911,8 @@
         "From P3: lv-impaired only just clears our TAPSE limit (18.01 mm against 18); docs/anatomy.md does not yet say that leaflets keep their size in a larger ventricle.",
         "From P4: check the scan look deeper than 160 mm, the outline around pleural fluid, the play button beside Quiz, and memory (44.9 of 48 MB with two hearts on screen).",
         "CI, 2026-12-31: the first 3D loop with a condition has too little room under its 3 s budget. The same code measured 2673 ms and then 3289 ms for the large pericardial effusion (tests/app/pathology.spec.ts:101), and failed once; the other conditions sit at 2.3 to 2.8 s. Make building the loop faster; do not raise the budget.",
-        "From P4 (merged aad5ba4): the limits on accepted views are tighter now, so check that each view is still easy enough to find by touch, and that nothing stalls when the probe comes to rest in the IVC view (about 40 ms of checking on a Mac). Also look at the lifted right lung. The timing test in tests/scene/motion-worker.spec.ts can fail when other browser tests run beside it. One nit about a limit in the sweep test is on P4's card. Known limits for the release notes: in some low-preload IVC images the small vein narrows by less than half, and in rare edge images the hint can still differ between hearts."
+        "From P4 (merged aad5ba4): the limits on accepted views are tighter now, so check that each view is still easy enough to find by touch, and that nothing stalls when the probe comes to rest in the IVC view (about 40 ms of checking on a Mac). Also look at the lifted right lung. The timing test in tests/scene/motion-worker.spec.ts can fail when other browser tests run beside it. One nit about a limit in the sweep test is on P4's card. Known limits for the release notes: in some low-preload IVC images the small vein narrows by less than half, and in rare edge images the hint can still differ between hearts.",
+        "Audit FAILED for round 1, checked by the coordinator: a false alarm in the audit tool. It reads `=>` in the reviewer's inline JavaScript (`x=>eq(...)`, `p=>p.pose`, `r=>r.partId`) as writing files. No such files exist in the worktree or in git. The other lines are writes to the temp folder. The tool needs the fix; the recorded result stays."
       ],
       "status": "done",
       "review": {
@@ -2040,7 +2044,7 @@
           "changes files outside the step's area: CHANGELOG.md, README.md, docs/anatomy.md, docs/echoview-v2.md, index.html"
         ],
         "audit": {
-          "on": "2027-01-02 02:29",
+          "on": "2027-01-02 02:34",
           "ok": false,
           "problems": [
             "round 1: reviewer a0754c4f: wrote /Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/competent-poitras-606b42/eq with `> eq` (in the repository /Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/competent-poitras-606b42); wrote /Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/competent-poitras-606b42/p.pose with `> p.pose` (in the repository /Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/competent-poitras-606b42); wrote /Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/competent-poitras-606b42/r.partId with `> r.partId` (in the repository /Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/competent-poitras-606b42); wrote /Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/competent-poitras-606b42/eq with `> eq` (in the repository /Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/competent-poitras-606b42)"
@@ -2233,7 +2237,7 @@
   "asana": {"ticket": null, "notified": "2026-12-30"},
   "updated": "2027-01-02 02:29",
   "hours": {
-    "updated": "2027-01-02 01:22",
+    "updated": "2027-01-02 02:35",
     "days": {
       "2026-12-30": {
         "core": {"active": 0.86, "background": 0.46},
@@ -2247,7 +2251,7 @@
         "path": {"active": 2.1, "background": 8.22}
       },
       "2027-01-02": {
-        "core": {"active": 0.04, "background": 0.0},
+        "core": {"active": 0.47, "background": 0.78},
         "path": {"active": 0.14, "background": 1.1}
       }
     }
