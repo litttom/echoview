@@ -1910,7 +1910,136 @@
         "CI, 2026-12-31: the first 3D loop with a condition has too little room under its 3 s budget. The same code measured 2673 ms and then 3289 ms for the large pericardial effusion (tests/app/pathology.spec.ts:101), and failed once; the other conditions sit at 2.3 to 2.8 s. Make building the loop faster; do not raise the budget.",
         "From P4 (merged aad5ba4): the limits on accepted views are tighter now, so check that each view is still easy enough to find by touch, and that nothing stalls when the probe comes to rest in the IVC view (about 40 ms of checking on a Mac). Also look at the lifted right lung. The timing test in tests/scene/motion-worker.spec.ts can fail when other browser tests run beside it. One nit about a limit in the sweep test is on P4's card. Known limits for the release notes: in some low-preload IVC images the small vein narrows by less than half, and in rare edge images the hint can still differ between hearts."
       ],
-      "status": "active"
+      "status": "active",
+      "review": {
+        "rounds": [
+          {
+            "n": 1,
+            "on": "2027-01-02 01:59",
+            "head": "b4dca4076954",
+            "verdict": "ready",
+            "summary": "The faster builder is what it claims: for all 12 hearts at 4 phases and 12 standard views, meshes, cuts, worker answers, coverage and IVC diameters are identical to main when compared in one process. Lint, types, 941 unit tests and the 61 browser tests run for this review (fine tilt, timing, conditions, cases, look) pass, including every case played by touch at 390x844 and every motion budget those tests check. Only two nits; no Safari or real phone was checked, as the plan itself says.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/711456069327/scratchpad/review/M1/r1.json",
+            "report_sha": "0e1e9f29503c3073",
+            "agent": "a0754c4fcce85564d",
+            "in_session": "380a2462-eddf-4201-9f6a-5a5534a938a1",
+            "head_time": "2027-01-02T01:52:05+01:00",
+            "branch": "m1-join",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/competent-poitras-606b42",
+            "tree": "unchanged"
+          },
+          {
+            "n": 2,
+            "on": "2027-01-02 02:05",
+            "head": "8f13c8d93662",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "The size and the files outside the step's area are justified: README.md and CHANGELOG.md were asked for by the brief, docs/anatomy.md answers a note from P3, docs/echoview-v2.md records the re-measured budgets, and index.html only adds a loading line that the app replaces (tested). Since the last round only two docs files and one unit test changed. Lint, types, 965 unit tests and the 42 browser tests run for this review pass, including all 12 hearts played by touch at 390x844 and the motion budgets; the first-loop, two-heart and memory figures in the docs match the two CI logs they cite. CI o…",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/711456069327/scratchpad/review/M1/r2.json",
+            "report_sha": "be73d31b7f927402",
+            "agent": "a054a9d4aa48e2043",
+            "in_session": "380a2462-eddf-4201-9f6a-5a5534a938a1",
+            "head_time": "2027-01-02T02:00:35+01:00",
+            "branch": "m1-join",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/competent-poitras-606b42",
+            "tree": "unchanged"
+          },
+          {
+            "n": 3,
+            "on": "2027-01-02 02:17",
+            "head": "3cbb176ed0dc",
+            "verdict": "ready",
+            "summary": "The new commit fixes the CI failure (the word 'fluid' in the closed release notes) and makes the condition test stronger than before: without ?debug the picture must settle and be byte-identical to the normal heart's. It looks stable: the picture was the same from its first appearance on every load at 1x, 6x and 15x CPU throttle, and the test passed 6 of 6 runs here. Lint, typecheck, 965 unit tests and all 12 condition browser tests pass; the full browser suite was not run here and CI on this commit was still running when last checked. One Nit: the test's closing control cannot fail for the r…",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/711456069327/scratchpad/review/M1/r3.json",
+            "report_sha": "2abbaa0f60a3ba55",
+            "agent": "a1946a311eeba9e43",
+            "in_session": "380a2462-eddf-4201-9f6a-5a5534a938a1",
+            "head_time": "2027-01-02T02:12:11+01:00",
+            "branch": "m1-join",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/competent-poitras-606b42",
+            "tree": "unchanged"
+          },
+          {
+            "n": 4,
+            "on": "2027-01-02 02:24",
+            "head": "3cbb176ed0dc",
+            "verdict": "ready",
+            "kind": "risk",
+            "summary": "I read all source changes as a whole for the risk of size. Each serves the step: a faster builder, one-degree tilt buttons in a case, still lung grain, a loading message. I compared old and new code for all 12 hearts at 5 phases and 3 views: vertices, cuts, painting order, label points and coverage were identical. Lint, typecheck, 965 unit tests and the 33 case, condition and fine-tilt browser tests pass, and the measured budgets hold. Only one earlier Nit, about a test, stays open.",
+            "open_important": 0,
+            "report": "/private/tmp/claude-501/s/711456069327/scratchpad/review/M1/r4.json",
+            "report_sha": "f690ca8da79e845f",
+            "agent": "a5e8f64dbb3805c87",
+            "in_session": "380a2462-eddf-4201-9f6a-5a5534a938a1",
+            "head_time": "2027-01-02T02:12:11+01:00",
+            "branch": "m1-join",
+            "base": "origin/main",
+            "git_dir": "/Users/tommanford/Documents/git_repos/echoview/.git",
+            "repo": "/Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/competent-poitras-606b42",
+            "tree": "unchanged"
+          }
+        ],
+        "findings": [
+          {
+            "id": "M1-1",
+            "severity": "Nit",
+            "path": "src/look/beam-map.ts",
+            "line": 175,
+            "defect": "No test covered the still grain in the lungs.",
+            "failure": "A later change to the tint could bring the sliding lung grain back with all tests green.",
+            "requirement": "Tests cover the behaviour the step adds.",
+            "note": "tests/look/beam-map.test.ts checks the tint's opacity for every region of each slice, and passes.",
+            "status": "fixed",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "tests/look/beam-map.test.ts checks the tint's opacity for every region in all 24 slices"
+          },
+          {
+            "id": "M1-2",
+            "severity": "Nit",
+            "path": "docs/echoview-v2.md",
+            "line": 435,
+            "defect": "The text said the budgets were measured again with every condition, while 8 of the 11 are measured.",
+            "failure": "A reader takes the three other effusions as measured.",
+            "requirement": "Budgets re-measured, and reported accurately.",
+            "note": "The plan text and the budget view's caveats both say that the large pericardial effusion stands for the other effusions.",
+            "status": "fixed",
+            "answer": "fixed",
+            "answered_round": 1,
+            "reply": "Both texts now say which hearts were measured"
+          },
+          {
+            "id": "M1-3",
+            "severity": "Nit",
+            "path": "tests/app/pathology.spec.ts",
+            "line": 66,
+            "defect": "The closing control does not show that the condition changes the picture: with ?debug and a condition the app starts the beat, even with reduced motion, so the picture can differ just because the heart moves.",
+            "failure": "The control would pass even if the condition changed nothing. The main assertion above it is unaffected.",
+            "requirement": "A control should fail when what it controls for is absent.",
+            "note": "The code is unchanged and there is no answer. Drop the control, or compare frames of the same phase. Does not hold the step.",
+            "status": "open"
+          }
+        ],
+        "state": "passed",
+        "head": "3cbb176ed0dc",
+        "risk": [
+          {"rule": "diff_size", "text": "846 lines changed, over the 800 a change may bring in unseen"}
+        ],
+        "risk_reviewed": [
+          "809 lines changed, over the 800 a change may bring in unseen",
+          "846 lines changed, over the 800 a change may bring in unseen",
+          "changes files outside the step's area: CHANGELOG.md, README.md, docs/anatomy.md, docs/echoview-v2.md, index.html"
+        ]
+      }
     },
     "G2": {
       "title": "A FUSIC mentor checks the pathology teaching",
@@ -2088,7 +2217,7 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2027-01-02 01:23",
+  "updated": "2027-01-02 02:24",
   "hours": {
     "updated": "2027-01-02 01:22",
     "days": {
