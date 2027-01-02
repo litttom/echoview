@@ -1831,7 +1831,14 @@
           "2500 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: CHANGELOG.md, docs/anatomy.md, docs/echoview-v2.md, src/anatomy/effusions.ts, src/anatomy/model.ts, src/controls/panel.ts, src/look/beam-map.ts, src/look/shaders.ts, …"
         ],
-        "cap_from": 9
+        "cap_from": 9,
+        "audit": {
+          "on": "2027-01-02 01:15",
+          "ok": false,
+          "gaps": [
+            "round 10: reviewer a132ee6c: cannot tell where `> $S/o$i.jsonl` wrote; cannot tell where `> $S/e$i` wrote; cannot tell where `> $S/o$i.jsonl` wrote"
+          ]
+        }
       },
       "decisions": [
         {
