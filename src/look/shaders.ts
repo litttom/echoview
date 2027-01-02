@@ -99,7 +99,7 @@ void main() {
   float angle = uSector.x * (gl_FragCoord.y / BEAMS - 0.5);
   float r = gl_FragCoord.x * uSector.y / SAMPLES;
   vec2 e = texelFetch(uEcho, ivec2(gl_FragCoord.xy), 0).rg;
-  float strength = sqrt(power(e.r * ${f(DB_SPAN)} + ${f(DB_MIN)}) + power(${f(k.hazeDb)} - ${f(k.hazePerMm)} * r) + power(${f(k.noiseDb)} + ${f(k.noisePerMm)} * r));
+  float strength = sqrt(power(e.r * ${f(DB_SPAN)} + ${f(DB_MIN)}) + power(${f(k.hazeDb)} - ${f(k.hazePerMm)} * r) + power(${f(k.noiseDb)} + ${f(k.noisePerMm)} * r * min(1.0, ${f(k.depthSetMm)} / uSector.y)));
   // surfaces are not random: take back the gain that keeps the grain strong in the blurs that follow
   float surface = e.g * ${f(SURFACE_MAX / axial(k).gain)} / grainGain(r);
   field = strength * grain(r * vec2(sin(angle), cos(angle))) + vec4(surface, 0.0, surface, 0.0);

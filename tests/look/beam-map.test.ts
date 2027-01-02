@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { buildHeartModel } from '../../src/anatomy';
-import { DEFAULT_SECTOR, planeFromPose, rotatePose, tiltPose } from '../../src/core';
-import { BEAMS, createBeamMap, DB_MIN, DB_SPAN, fillBeamMap, samplePoint, SAMPLES, type BeamMap } from '../../src/look/beam-map';
+import { buildHeartModel, createHeartModel } from '../../src/anatomy';
+import { DEFAULT_SECTOR, REST_STATE, planeFromPose, rotatePose, tiltPose } from '../../src/core';
+import { BEAMS, createBeamMap, DB_MIN, DB_SPAN, depthScale, fillBeamMap, samplePoint, SAMPLES, type BeamMap } from '../../src/look/beam-map';
+import { LOOK } from '../../src/look/strengths';
+import { NAMED_CONDITIONS } from '../../src/pathology';
 import { pickRegion, sliceParts, type Slice } from '../../src/slice/geometry';
 import { shadeOf } from '../../src/slice/shading';
 import { viewPresets } from '../../src/views';
@@ -106,4 +108,51 @@ it('a map filled again holds nothing of the slice before', () => {
   expect(m.region).toEqual(fresh.region);
   expect(m.echo).toEqual(fresh.echo);
   expect(m.tint).toEqual(fresh.tint);
+});
+
+describe('pleural fluid in a deep image (plan v2, P4)', () => {
+  it('leaves images of the usual depth or less as they are', () => {
+    expect(depthScale(DEFAULT_SECTOR.depthMm)).toBe(1);
+    expect(depthScale(80)).toBe(1);
+    expect(depthScale(200)).toBeCloseTo(0.8);
+  });
+
+  const model = createHeartModel(parts);
+  const pleural = NAMED_CONDITIONS.filter((c) => c.findings.includes('pleural-fluid')).flatMap((c) => c.shownIn.map((v) => ({ c, v })));
+  it('is tested for both sides', () => expect(pleural.map(({ c, v }) => `${c.id} ${v.view}`)).toHaveLength(3));
+
+  for (const { c, v } of pleural) {
+    it(`${c.id}, ${v.view}: black fluid in the open, outlined, beside tissue that stands out from the noise`, () => {
+      const deep = { ...DEFAULT_SECTOR, depthMm: v.depthMm };
+      const slice = sliceParts(model.parts({ ...REST_STATE, conditions: c.conditions }), planeFromPose(presets.find((p) => p.id === v.view)!.pose));
+      const m = createBeamMap();
+      fillBeamMap(m, slice, deep);
+      const noise = (j: number): number => LOOK.noiseDb + LOOK.noisePerMm * ((((j % SAMPLES) + 0.5) * deep.depthMm) / SAMPLES) * depthScale(deep.depthMm);
+      const isFluid = (j: number): boolean => slice.regions[m.region[j]!]?.partId.startsWith('pleural-fluid') ?? false;
+      const isChest = (j: number): boolean => slice.regions[m.region[j]!]?.partId === 'chest';
+      let fluid = 0;
+      let open = 0;
+      let edges = 0;
+      let outlined = 0;
+      const beside: number[] = [];
+      for (let j = 6; j < m.region.length - 6; j++) {
+        if (!isFluid(j)) continue;
+        fluid++;
+        const depth = (((j % SAMPLES) + 0.5) * deep.depthMm) / SAMPLES;
+        const unshadowed = LOOK.bloodDb - LOOK.depthPerMm * Math.max(0, depth * depthScale(deep.depthMm) - LOOK.depthFromMm);
+        if (levelDb(m, j) > Math.max(DB_MIN, unshadowed) - 3) open++;
+        if (j % SAMPLES > 6 && !isFluid(j - 1)) {
+          edges++;
+          // the line is well above the noise
+          const line = Math.max(...[-2, -1, 0, 1, 2].map((d) => (m.echo[2 * (j + d) + 1]! / 255) * 16));
+          if (20 * Math.log10(line || 1e-6) > noise(j) + 6) outlined++;
+          if (isChest(j - 3)) beside.push(levelDb(m, j - 3) - noise(j - 3));
+        }
+      }
+      expect(fluid).toBeGreaterThan(1000);
+      expect(open / fluid).toBeGreaterThan(0.8);
+      expect(outlined / edges).toBeGreaterThan(0.8);
+      expect(mean(beside)).toBeGreaterThan(6);
+    });
+  }
 });

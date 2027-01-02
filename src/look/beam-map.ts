@@ -143,6 +143,7 @@ interface Tissue {
   readonly chest: boolean;
   readonly bone: boolean;
   readonly wall: boolean;
+  readonly fluid: boolean;
   readonly db: number;
   readonly tint: number;
 }
@@ -168,6 +169,7 @@ function tissueOf(r: SliceRegion, k: LookStrengths): Tissue {
     chest,
     bone: r.partId === 'sternum',
     wall: !chest && (shade === 'tissue' || shade === 'bright'),
+    fluid: r.kind === 'fluid',
     db: level,
     tint: tintOf(shade, r.colour),
   };
@@ -175,6 +177,9 @@ function tissueOf(r: SliceRegion, k: LookStrengths): Tissue {
 
 /** Room for a region's crossings per beam; the most found in the model is 36 (the pulmonary valve, cut lengthwise). */
 const MAX_CROSSINGS = 96;
+
+/** How far the depth rules are stretched in an image this deep: 1 = not. The shader has the same (`shaders.ts`). */
+export const depthScale = (depthMm: number, k: LookStrengths = LOOK): number => Math.min(1, k.depthSetMm / depthMm);
 
 /** Fill `map` from a slice. Cost: the slice's edges times the beams each one spans, plus one pass over the samples. */
 export function fillBeamMap(map: BeamMap, slice: Slice, s: SectorSettings, k: LookStrengths = LOOK): void {
@@ -257,7 +262,7 @@ export function fillBeamMap(map: BeamMap, slice: Slice, s: SectorSettings, k: Lo
 
   // tissue echo after losses, one run of the same region at a time
   const lossAt = new Float32Array(BEAMS * SAMPLES);
-  const depthLoss = Float32Array.from({ length: SAMPLES }, (_, i) => k.depthPerMm * Math.max(0, (i + 0.5) * dr - k.depthFromMm));
+  const depthLoss = Float32Array.from({ length: SAMPLES }, (_, i) => k.depthPerMm * Math.max(0, (i + 0.5) * dr * depthScale(s.depthMm, k) - k.depthFromMm));
   const toByte = 255 / DB_SPAN;
   const STRIDE = 8;
   for (let b = 0; b < BEAMS; b++) {
@@ -311,7 +316,8 @@ export function fillBeamMap(map: BeamMap, slice: Slice, s: SectorSettings, k: Lo
     // shared between the two samples it lies between, so a slanting line has no steps
     const i = Math.floor(at - 0.5);
     const f = at - 0.5 - i;
-    const amp = db(level - lossAt[row + i]!) * hits[h + 1]! ** k.surfaceFalloff;
+    const pleura = (tissues[before]!.fluid || tissues[after]!.fluid) && [tissues[before]!, tissues[after]!].some((t) => t.shade === 'air' || t.chest);
+    const amp = db(level - lossAt[row + i]!) * Math.max(hits[h + 1]! ** k.surfaceFalloff, pleura ? k.pleuraAtLeast : 0);
     put(row + i, amp * (1 - f));
     put(row + i + 1, amp * f);
   }

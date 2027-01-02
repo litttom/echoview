@@ -324,6 +324,41 @@ affiliated with or endorsed by the Intensive Care Society (FUSIC is its mark).
   existing condition and normal can be played end to end at 390x844, answers come
   only from the state and P1's criteria, and nothing on screen gives the
   answer away. Track standard.
+  - *Views.* Every case asks for the same five (PLAX, PSAX at the papillary
+    muscles, A4C, SC4C, IVC) at the same 200 mm depth. What each must show is
+    `src/quiz/case-views.ts`, from the reference's section 3; PLAX also takes
+    the descending aorta, which separates pericardial from pleural fluid.
+    The image is judged at end-diastole, on the case's own heart; what it
+    still needs is worded from a normal heart at the same pose, because a
+    large chamber reaches into images a normal one does not. Where a
+    size or a movement is judged by eye, the image must also cut a normal
+    heart at the same pose near its middle (`TRUE_TO_SIZE`). The limits come
+    from a sweep of every image that counts, over windows, slides, turns and
+    tilts, for normal and every condition: inside them the LV's width and
+    squeeze, the RV's share and squeeze and the IVC's width never read on the
+    wrong side. In about one low-preload IVC image in ten the vein, though
+    small, narrows by less than half. `tests/quiz/true-to-size.test.ts` keeps
+    a small version of the sweep. The window buttons land the probe off
+    the standard view, and the nearest view is not named.
+  - *Scoring.* A question scores one point if the images she found can answer
+    it and her answer is right. "Can answer" means, for fluid that is there,
+    that one of her own images shows it: at case size where it can be measured,
+    or at least 15 cm² of it in plain sight. With 5 to 15 cm² in sight (a
+    corner of it), yes is right and unable is fair. For everything else,
+    that she found the views the reference names (no pleural fluid takes both
+    sides of the chest, low preload the IVC and the LV, the size of the RV
+    A4C: a normal one looks large in the subcostal view). An image in which
+    the LV's width or the RV's share of it measures on the wrong side of the
+    criterion cannot answer that question. "Unable to assess" is
+    fair, without a point, when her images cannot answer, and wrong when they
+    can. Yes or no without such an image does not count, right or wrong. So
+    skipping views never raises the score.
+  - *Not given away.* The 3D picture stays the normal heart; the echo image is
+    grey and unnamed; the page's text and address are the same for every heart
+    (tested). Four cases in ten are normal, each drawn afresh.
+  - *A new condition* is an entry in `src/pathology/conditions.ts`. If its sign
+    can be measured on a slice, `locate` in `src/quiz/findings.ts` can draw the
+    measure in; without it the structure is outlined on two beating hearts.
 
 ### Spine
 
@@ -394,7 +429,7 @@ little time and memory.
 | 3D scene while it plays | 80,000 triangles, 60 draw calls | v1's budget |
 | First start: all phases built and cut for both views | 3 s | the still image is there meanwhile, and phases show as they arrive |
 | New pose: all phases cut again | 1 s, as work and by the clock | the phase the beat is at comes first |
-| Memory a loop holds: builder, echo image, 3D scene | 48 MB | safe on an older phone; the builder's own cache is capped at 24 MB |
+| Memory a loop holds: builder, echo image, 3D scene | 48 MB | safe on an older phone; the builder's own cache is capped at 20 MB |
 | While the probe moves | one phase per pose, the one the beat is at; at least 12 different phases in 2 s | the heart keeps beating under a moving probe |
 
 ## 5. Decisions

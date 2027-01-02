@@ -53,6 +53,19 @@ describe('fluid in the 3D scene', () => {
     expect(content.highlight()).toBeNull();
   });
 
+  it('lights up when it comes back, or first comes, while its highlight is asked for, as its caption says (P2-7)', () => {
+    const { content, playback } = setup();
+    playback.clear();
+    content.setHighlight('pericardial-fluid');
+    expect(content.highlight()).toBeNull();
+    content.addPart(model.parts(phasesOf(everything())[0]!).find((p) => p.id === 'pericardial-fluid')!);
+    expect(content.highlight()).toBe('pericardial-fluid');
+    content.removePart('pericardial-fluid');
+    content.setHighlight(null);
+    content.addPart(model.parts(phasesOf(everything())[0]!).find((p) => p.id === 'pericardial-fluid')!);
+    expect(content.highlight()).toBeNull();
+  });
+
   it('never hides the heart: it is see-through', () => {
     const { content, playback } = setup();
     playback.show(0);

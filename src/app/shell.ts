@@ -1,4 +1,4 @@
-import type { Conditions } from '../core';
+import { DEFAULT_SECTOR, type Conditions, type SectorSettings } from '../core';
 import { viewAction, type Content, type Slot } from './gestures';
 import { bindPointer } from './pointer';
 import { mountScene, type SceneView } from '../scene';
@@ -7,11 +7,13 @@ import { createProbeControls, createSkin, ProbeControlModel, type ProbeControls 
 import { viewPresets, type ViewId } from '../views';
 import { STATE_PARTS, buildHeartModel } from '../anatomy';
 import { nextHighlight, selectedView, viewButtons, type ViewButton } from './linking';
-import { quizData } from '../quiz';
+import { CASE_SECTOR, landings, quizData } from '../quiz';
 import { createQuizPanel, type QuizPanel } from './quiz';
+import { createCasePanel, type CasePanel } from './case';
+import { createCaseStage, type CaseStage } from './case-stage';
 import { createNotesSheet } from './notes';
 import { createBeat, type Beat } from './beat';
-import { INITIAL_DISPLAY, createDisplay, echoOptions, heartbeat, namedHighlight, probeInReach, type DisplayState } from './display';
+import { INITIAL_DISPLAY, answerOpen, createDisplay, echoOptions, heartbeat, namedHighlight, probeInReach, type DisplayState } from './display';
 import { mountProbeTouch, type ProbeTouch } from './probe-touch';
 
 /**
@@ -99,6 +101,9 @@ export interface Shell {
   setHighlight(partId: string | null): void;
   /** The quiz (Q1): in the controls panel's place while it runs. */
   readonly quiz: QuizPanel;
+  /** The case quiz and its images (P4). */
+  readonly cases: CasePanel;
+  readonly caseStage: CaseStage;
 }
 
 export interface ShellOptions {
@@ -141,6 +146,7 @@ export function mountShell(root: HTMLElement, options: ShellOptions = {}): Shell
     el('span', { class: 'hint' }, 'tap again to clear'),
   );
   const quizOpen = el('button', { type: 'button', id: 'quiz-open', 'aria-label': 'Start a quiz' }, 'Quiz');
+  const caseOpen = el('button', { type: 'button', id: 'case-open', 'aria-label': 'Scan a patient: the case quiz' }, 'Cases');
   const notes = createNotesSheet();
   const notesOpen = el('button', { type: 'button', id: 'notes-open', 'aria-haspopup': 'dialog' }, "What's new");
   notesOpen.addEventListener('click', () => notes.open());
@@ -153,15 +159,20 @@ export function mountShell(root: HTMLElement, options: ShellOptions = {}): Shell
   // the echo image's own notice advises moving the probe, which a quiz does not offer: this one covers it there
   const failedNote = el('p', { id: 'echo-failed', hidden: '' }, 'This image could not be drawn.');
   const drawingNote = el('p', { id: 'echo-drawing', role: 'status' }, 'Drawing the echo image…');
-  const viewArea = el('div', { id: 'view-area' }, main, failedNote, drawingNote, inset, insetHint, caption, quizOpen, beatToggle, notesOpen);
+  // P4: the normal heart beside the case's, in its explanation
+  const beside = el('section', { id: 'view-normal', class: 'view-slot', 'aria-label': 'Normal heart', hidden: '' }, el('div', { class: 'case-tag' }, 'Normal heart'));
+  const viewArea = el('div', { id: 'view-area' }, main, beside, failedNote, drawingNote, inset, insetHint, caption, quizOpen, caseOpen, beatToggle, notesOpen);
 
   const echoView = mountEcho(controls.pose(), source);
   const scene3d = mountScene(controls.pose(), rest);
   insetHint.hidden = scene3d.content === null; // without WebGL there is no probe to move
   void echoView.settled().then(() => drawingNote.remove());
+  /** How deep and wide the images are; a pose without a sector keeps it. */
+  let sectorNow = DEFAULT_SECTOR;
   const scene: SceneView = {
     ...scene3d,
     setPose(pose, sector) {
+      sectorNow = sector ?? sectorNow;
       scene3d.setPose(pose, sector);
       echoView.setPose(pose, sector);
     },
@@ -172,7 +183,7 @@ export function mountShell(root: HTMLElement, options: ShellOptions = {}): Shell
   const syncLabels = (): void => {
     const state = display.state();
     // Q1: while a quiz question is open, nothing on screen may name the answer
-    if (state.quiz === 'asking') {
+    if (answerOpen(state)) {
       scene3d.setLabels([], null);
       return;
     }
@@ -188,7 +199,7 @@ export function mountShell(root: HTMLElement, options: ShellOptions = {}): Shell
   };
   echoView.onPaint(syncLabels);
   const syncFailed = (): void => {
-    const covered = display.state().quiz !== 'off' && echoView.state().failed;
+    const covered = !['off', 'finding'].includes(display.state().quiz) && echoView.state().failed;
     failedNote.hidden = !covered;
     echo.toggleAttribute('data-covered', covered);
   };
@@ -199,10 +210,11 @@ export function mountShell(root: HTMLElement, options: ShellOptions = {}): Shell
     controls,
     skin,
     inReach: () => probeInReach(display.state()),
-    covers: () => [inset, quizOpen, beatToggle, notesOpen, ...(caption.hidden ? [] : [caption])],
+    covers: () => [inset, quizOpen, caseOpen, beatToggle, notesOpen, ...(caption.hidden ? [] : [caption])],
     onGrab: display.setProbeTouched,
   });
 
+  const caseStage = createCaseStage({ echo: echoView, source, setPose: (pose) => scene.setPose(pose, CASE_SECTOR), main, beside });
   const beat = createBeat({ echo: echoView, scene, source }, options.conditions);
   const drawBeat = (state: DisplayState): void => {
     beatToggle.dataset['state'] = state.playing ? 'playing' : 'paused';
@@ -247,6 +259,7 @@ export function mountShell(root: HTMLElement, options: ShellOptions = {}): Shell
       syncFailed();
     }
     if (changed('playing', 'quiz')) drawBeat(state);
+    if (changed('playing')) caseStage.setPlaying(state.playing);
     if (changed('probeTouched')) viewArea.toggleAttribute('data-probe-touched', state.probeTouched);
     if (changed('highlight')) {
       scene3d.setHighlight(namedHighlight(state));
@@ -276,6 +289,11 @@ export function mountShell(root: HTMLElement, options: ShellOptions = {}): Shell
   const wire = (node: HTMLElement, kind: Content): void => {
     bindPointer(node, {
       onTap(x, y) {
+        if (cases.running()) {
+          // the probe is moved in the 3D view: the small picture brings it up; no tap names anything
+          if (display.state().quiz === 'finding' && slotOf(kind) === 'inset') swap();
+          return;
+        }
         if (display.state().quiz !== 'off') {
           // in a quiz, a tap on the echo image only answers a tap question, on the image of that question
           const hit = kind === 'echo' && quiz.wantsTap() ? echoView.planeAt(x, y) : undefined;
@@ -302,11 +320,9 @@ export function mountShell(root: HTMLElement, options: ShellOptions = {}): Shell
   wire(scene.element, 'scene');
 
   const follow = (pose: ReturnType<ProbeControls['pose']>): void => {
-    scene.setPose(pose);
+    scene.setPose(pose, cases.running() ? CASE_SECTOR : undefined);
     display.setView(selectedView(pose, presets));
   };
-  follow(controls.pose());
-  controls.onChange(follow);
 
   // Q1 quiz: the deck comes from the presets and part labels only (src/quiz)
   // the pose a tap question was drawn at: a tap on any other image does not answer it
@@ -332,9 +348,62 @@ export function mountShell(root: HTMLElement, options: ShellOptions = {}): Shell
     void quiz.start(Number.isInteger(seed) && seed > 0 ? seed : undefined);
   });
 
+  // P4 case quiz: the hidden heart is on the echo image only
+  let posed = (): void => {};
+  let sectorBefore: SectorSettings | null = null; // the app's own, while a case is on
+  const cases = createCasePanel({
+    setPhase(phase) {
+      root.dataset['case'] = '';
+      if (phase === 'asking') display.setMain('echo');
+      display.setQuiz(phase);
+    },
+    show(condition) {
+      sectorBefore ??= sectorNow;
+      root.removeAttribute('data-held');
+      display.setHighlight(null);
+      display.setMain('echo');
+      caseStage.show(condition.conditions);
+      echoView.setOptions(echoOptions(display.state()));
+    },
+    placeProbe(seed) {
+      // each window button lands off its standard view too: finding it is the exercise
+      controls.setLanding(landings(seed));
+      controls.setWindow('parasternal');
+    },
+    pose: controls.pose,
+    onPose(listener) {
+      posed = listener;
+    },
+    showPose: (pose) => scene.setPose(pose ?? controls.pose(), CASE_SECTOR),
+    standardPose: (view) => presets.find((p) => p.id === view)!.pose,
+    cut: (condition, pose) => caseStage.cut(condition.conditions, pose),
+    compare({ condition, ...rest }) {
+      display.setMain('echo');
+      caseStage.compare({ conditions: condition.conditions, look: display.state().look, ...rest });
+      root.toggleAttribute('data-held', rest.span !== null);
+    },
+    close() {
+      controls.setLanding(null);
+      caseStage.stop();
+      delete root.dataset['case'];
+      root.removeAttribute('data-held');
+      display.setQuiz('off');
+      echoView.setOptions(echoOptions(display.state()));
+      scene.setPose(controls.pose(), sectorBefore ?? undefined);
+      sectorBefore = null;
+      follow(controls.pose());
+    },
+  });
+  caseOpen.addEventListener('click', () => cases.open());
+  follow(controls.pose());
+  controls.onChange((pose) => {
+    follow(pose);
+    posed();
+  });
+
   const footer = el('footer', { id: 'disclaimer', role: 'note' }, 'Educational aid only. Not for clinical use.');
 
-  root.replaceChildren(toggles, viewArea, controls.element, quiz.element, footer, notes.element);
+  root.replaceChildren(toggles, viewArea, cases.element, controls.element, quiz.element, footer, notes.element);
   return {
     mainContent: () => display.state().main,
     swap,
@@ -347,5 +416,7 @@ export function mountShell(root: HTMLElement, options: ShellOptions = {}): Shell
     highlight: () => namedHighlight(display.state()),
     setHighlight,
     quiz,
+    cases,
+    caseStage,
   };
 }

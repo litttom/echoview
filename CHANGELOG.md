@@ -10,10 +10,14 @@ only. Add to today's date if it is there, else start it at the top.
 
 ## 31 December 2026
 
+### A new quiz: cases
+
+- "Cases" gives you a patient to scan, whose heart may be normal or not. You find five views with the probe, and the app tells you what each image still lacks. Then you answer the seven FUSIC Heart questions from your own loops, and see each answer explained beside the same view of a normal heart. An accredited trainer has not checked these cases yet.
+
 ### The beating heart
 
 - The heart now beats, in the echo image and in 3D: both ventricles squeeze, the atria fill and empty, the valves open and close, and the inferior vena cava narrows as the patient breathes in. This is a normal heart at 60 beats a minute.
-- The button under "Quiz" pauses the heart and plays it again. If your phone is set to reduce motion, the heart starts paused. In the quiz it stays still.
+- The button beside "Quiz" pauses the heart and plays it again. If your phone is set to reduce motion, the heart starts paused. In the quiz it stays still.
 - The app now says so while it is drawing the first echo image.
 
 ### The echo image

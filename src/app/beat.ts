@@ -42,11 +42,11 @@ export const BEAT_MS = 1000;
 export const BEATS_PER_BREATH = 4;
 
 /** What the builder remembers of the rest heart's 24,000 vertices (`RestPoint`), bytes: measured in Node. */
-const REST_POINTS_BYTES = 7_000_000;
+export const REST_POINTS_BYTES = 7_000_000;
 
 const LATER_BEATS_AT_ONCE = 8;
 
-export function createBeat({ echo, scene, source }: { echo: EchoView; scene: SceneView; source: HeartSource }, conditions: Conditions = NORMAL_CONDITIONS): Beat {
+export function createBeat({ echo, scene, source }: { echo: Pick<EchoView, 'setLoop' | 'showFrame' | 'looped' | 'loop'>; scene: Pick<SceneView, 'playback'>; source: HeartSource }, conditions: Conditions = NORMAL_CONDITIONS): Beat {
   const { phases } = MOTION_BUDGET;
   const states = loopStates(conditions, { phases, beatsPerBreath: BEATS_PER_BREATH });
   const loopMs = BEAT_MS * BEATS_PER_BREATH;

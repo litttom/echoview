@@ -65,9 +65,9 @@ cardiac clock, a slower breathing clock, and condition parameters as data.
 - **Parts of some states only** are declared in `STATE_PARTS`
   (`src/anatomy/model.ts`): the effusions. A state part with the id of an
   existing part takes its place, vertex for vertex (`RESHAPED_PARTS`): the
-  pericardium pushed out by fluid and the left lung lifted by it.
+  pericardium pushed out by fluid and the lungs lifted by it.
 - **One builder.** The slice worker holds the only `createHeartModel()` in the
-  app. It keeps the meshes of the phases it built (at most 24 MB), cuts them
+  app. It keeps the meshes of the phases it built (at most 20 MB), cuts them
   for the echo image and sends the 3D scene what moved (`src/slice/source.ts`).
 - **In the app** (`src/app/beat.ts`) the heart beats 60 times and breathes 15
   times a minute, so the loop is one breath of four beats. The later beats hold
@@ -113,13 +113,14 @@ setting. Criteria: [fusic-reference.md](fusic-reference.md).
 - **Pleural fluid** is a layer round the back of a lung, from beside the heart
   to the outer side. On the left it also fills the recess behind the descending
   aorta: `leftMm` is its depth there. `rightMm` is its depth beside the right
-  heart. The layer does not move with the beat. The base of the left lung
-  floats up on it, so that no air lies between the apex and the fluid.
+  heart. The layer does not move with the beat. The base of that lung
+  floats up on it, so that no air lies between the probe (at the apex on the
+  left, below the ribs on the right) and the fluid.
 - **Most there is room for:** 25 mm behind and 20 mm in front of the heart,
   35 mm of pleural fluid (`MOST_FLUID_MM`). More is refused with an error.
 - **Who gives way:** fluid paints over the lung and liver, which it pushes
   aside, and under the heart and vessels, which it never covers. The lung's own
-  mesh keeps its shape, except for the lifted left base.
+  mesh keeps its shape, except for the lifted base.
 - **`posteriorMm` is accurate from 15 mm up** (within 0.5 mm in PLAX). Smaller
   settings read up to about 5 mm too deep, because the layer starts from the 3 mm gap of
   the normal heart: put that right before adding a small effusion.

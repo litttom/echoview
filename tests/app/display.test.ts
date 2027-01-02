@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  answerOpen,
   createDisplay,
   echoOptions,
   heartbeat,
   INITIAL_DISPLAY,
   namedHighlight,
+  probeInReach,
   type Display,
   type DisplayState,
 } from '../../src/app/display';
@@ -136,6 +138,15 @@ describe('what the state means on screen (K2)', () => {
       highlightColour: '#fff',
     });
     expect(echoOptions(state({ quiz: 'revealed' }))).toEqual(echoOptions(state({})));
+  });
+
+  it('while a view is to be found, the image is as bare as for a question, but the probe is in reach (P4)', () => {
+    const finding = state({ quiz: 'finding', main: 'scene' });
+    expect(answerOpen(finding)).toBe(true);
+    expect(echoOptions(finding)).toEqual(echoOptions(state({ quiz: 'asking' })));
+    expect(probeInReach(finding)).toBe(true);
+    expect(probeInReach(state({ quiz: 'finding' }))).toBe(false);
+    for (const quiz of ['asking', 'revealed'] as const) expect(probeInReach(state({ quiz, main: 'scene' })), quiz).toBe(false);
   });
 
   it("a question's outline is not a named highlight", () => {

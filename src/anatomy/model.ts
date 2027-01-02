@@ -10,7 +10,7 @@
  */
 import { changedConditions, conditionsKey, isRest, type Clock, type ConditionPath, type Conditions, type HeartState, type Part, type PartMesh, type Vec3 } from '../core';
 import { beatingParts } from './beating-parts';
-import { lungWithFluid, pericardialFluid, pericardiumWithFluid, pleuralFluidLeft, pleuralFluidRight } from './effusions';
+import { leftLungWithFluid, rightLungWithFluid, pericardialFluid, pericardiumWithFluid, pleuralFluidLeft, pleuralFluidRight } from './effusions';
 import { buildHeartModel } from './heart';
 import { tissueMotion, type RestPoint, type TissueMotion } from './motion';
 
@@ -38,10 +38,11 @@ const inSac = (c: Conditions): boolean => c.pericardialFluid.posteriorMm > 0 || 
 const fluid = (id: string, label: string, paintAfter: string, presentIn: StatePart['presentIn'], mesh: NonNullable<StatePart['mesh']>): StatePart =>
   Object.freeze({ id, label, colour: '#5b7f8c', kind: 'fluid', inside: 'chest', paintAfter, follows: [], presentIn, mesh });
 
-/** Parts of the rest heart that take another shape in some states: the pericardium, pushed out by fluid, and the left lung, whose base floats up on it. */
+/** Parts of the rest heart that take another shape in some states: the pericardium, pushed out by fluid, and the lungs, whose bases float up on it. */
 export const RESHAPED_PARTS: readonly StatePart[] = Object.freeze([
   Object.freeze({ id: 'pericardium', label: 'Pericardium', colour: '#f2dc9b', kind: 'tissue', inside: 'chest', paintAfter: 'liver', follows: [], presentIn: inSac, mesh: pericardiumWithFluid } as const),
-  Object.freeze({ id: 'lung-left', label: 'Left lung', colour: '#d9a7a9', kind: 'tissue', inside: 'chest', paintAfter: 'lung-right', follows: [], presentIn: (c: Conditions) => c.pleuralFluid.leftMm > 0, mesh: lungWithFluid } as const),
+  Object.freeze({ id: 'lung-left', label: 'Left lung', colour: '#d9a7a9', kind: 'tissue', inside: 'chest', paintAfter: 'lung-right', follows: [], presentIn: (c: Conditions) => c.pleuralFluid.leftMm > 0, mesh: leftLungWithFluid } as const),
+  Object.freeze({ id: 'lung-right', label: 'Right lung', colour: '#d9a7a9', kind: 'tissue', inside: 'chest', paintAfter: 'chest', follows: [], presentIn: (c: Conditions) => c.pleuralFluid.rightMm > 0, mesh: rightLungWithFluid } as const),
 ]);
 
 /** The parts that exist only in some states. Their meshes: `effusions.ts` (P2). */
@@ -70,8 +71,8 @@ const BEATING: readonly Clock[] = ['cardiac'];
 const BREATHING_PARTS: ReadonlySet<string> = new Set(['ivc-wall', 'ivc-lumen']);
 const BEATING_AND_BREATHING: readonly Clock[] = ['cardiac', 'breathing'];
 
-/** Most mesh data a model keeps, bytes; the phases used longest ago go first. One beat takes about 7 MB. */
-export const MESH_CACHE_BYTES = 24_000_000;
+/** Most mesh data a model keeps, bytes; the phases used longest ago go first. One beat takes about 7 MB, so a case and the normal heart beside it fit. */
+export const MESH_CACHE_BYTES = 20_000_000;
 
 /** Displacements below this are no movement, mm (the rest meshes are rounded to 0.01). */
 const MOVED_MM = 0.005;

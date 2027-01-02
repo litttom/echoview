@@ -334,11 +334,11 @@ input[type='range'].vertical {
   font: inherit;
   font-weight: 600;
 }
-/* R2: play and pause the heartbeat, under the Quiz button */
+/* R2: play and pause the heartbeat, beside the Quiz button */
 #beat-toggle {
   position: absolute;
-  top: calc(16px + var(--tap));
-  left: 8px;
+  top: 8px;
+  left: 86px;
   z-index: 2;
   width: var(--tap);
   height: var(--tap);
@@ -376,11 +376,13 @@ input[type='range'].vertical {
   display: none;
 }
 #app[data-quiz] #quiz-open,
-#app[data-quiz] #beat-toggle,
+#app[data-quiz]:not([data-case]) #beat-toggle,
 #app[data-quiz] #notes-open,
 #app[data-quiz] #toggles,
-#app[data-quiz] #controls,
+#app[data-quiz]:not([data-quiz='finding']) #controls,
+#app[data-quiz] #case-open,
 #app[data-quiz='asking'] #view-inset,
+#app[data-case]:not([data-quiz='finding']) #view-inset,
 #app[data-quiz='asking'] #highlight-caption,
 #app[data-quiz] #highlight-caption .hint,
 #quiz[hidden] {
@@ -629,7 +631,7 @@ input[type='range'].vertical {
 #view-area[data-main='scene'] #inset-hint,
 #view-area[data-probe-touched] #inset-hint,
 #view-area[data-probe-touched] .probe-hint,
-#app[data-quiz] #inset-hint {
+#app[data-quiz]:not([data-quiz='finding']) #inset-hint {
   display: none;
 }
 #echo-failed {
@@ -646,4 +648,239 @@ input[type='range'].vertical {
 }
 .view-canvas[data-covered] {
   visibility: hidden;
+}
+
+/* P4: the case quiz. While she looks for the views its panel sits between the
+   images and the probe controls; after that it has the controls' place. */
+#case-open {
+  position: absolute;
+  top: calc(16px + var(--tap));
+  left: 8px;
+  z-index: 2;
+  min-height: var(--tap);
+  padding: 0 12px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: rgba(17, 19, 23, 0.85);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+}
+#app[data-case] {
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
+}
+#app[data-case] #beat-toggle {
+  left: 8px;
+}
+/* still images, held where the sign was measured; and before a case there is no heart to play */
+#app[data-case][data-held] #beat-toggle,
+#app[data-case]:has(#case[data-step='intro']) #beat-toggle,
+#case[hidden] {
+  display: none;
+}
+#case {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px 6px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+.case-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#case-title {
+  flex: 1;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.2;
+}
+#case button {
+  min-height: var(--tap);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #23272f;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+#case button.case-small {
+  padding: 0 14px;
+  font-size: 13px;
+}
+#case-chips,
+#case-choices {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+#case-chips:empty,
+#case-choices:empty {
+  display: none;
+}
+#case #case-chips button {
+  padding: 0 1px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+#case-chips button:disabled {
+  opacity: 0.4;
+}
+#case-chips button[data-mark='found'],
+#case-chips button[data-mark='right'] {
+  border-color: #5fd08a;
+}
+#case-chips button[data-mark='found']::before,
+#case-chips button[data-mark='right']::before {
+  content: '✓ ';
+  color: #5fd08a;
+}
+/* seven narrow ones: the mark above the name */
+#case[data-step='result'] #case-chips button {
+  font-size: 11px;
+}
+#case[data-step='result'] #case-chips button::before {
+  display: block;
+}
+#case-chips button[data-mark='wrong'] {
+  border-color: #ff7a7a;
+}
+#case-chips button[data-mark='wrong']::before {
+  content: '✗ ';
+  color: #ff9c9c;
+}
+#case-chips button[data-mark='fair']::before,
+#case-chips button[data-mark='unsupported']::before {
+  content: '– ';
+  color: var(--muted);
+}
+#case-chips button[aria-pressed='true'],
+#case-choices button[aria-pressed='true'] {
+  background: #17485e;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+#case-text {
+  display: grid;
+  gap: 3px;
+  font-size: 14px;
+  line-height: 1.3;
+}
+#case-text p {
+  margin: 0;
+}
+/* the same height with one line missing or two: the images must not jump under her finger */
+#case[data-step='find'] #case-text {
+  min-height: 58px;
+  align-content: start;
+}
+#case[data-step='intro'] #case-text {
+  gap: 8px;
+  font-size: 15px;
+}
+.case-quiet {
+  color: var(--muted);
+}
+.case-good,
+#case-verdict[data-mark='right'] {
+  color: #5fd08a;
+}
+#case-verdict[data-mark='wrong'] {
+  color: #ff9c9c;
+}
+#case-verdict strong {
+  color: var(--text);
+}
+#case #case-question {
+  font-size: 18px;
+  font-weight: 700;
+}
+#case-actions {
+  display: flex;
+  gap: 8px;
+}
+#case-actions button {
+  flex: 1;
+}
+#case button.case-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #0b0c0f;
+  font-weight: 700;
+}
+#case-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.25;
+  color: #ffcf70;
+}
+/* finding the view is the exercise: no nearest view, only the angle buttons of that row */
+#app[data-case] .nearest > .readout-label,
+#app[data-case] #nearest-view,
+#app[data-case] #nearest-off {
+  display: none;
+}
+#app[data-case] .nearest::before {
+  content: 'Angle';
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+/* the explanation: this heart above, the normal one below */
+#view-normal[hidden],
+.case-mark[hidden] {
+  display: none;
+}
+#view-area:has(#view-normal:not([hidden])) #view-main {
+  bottom: 50%;
+}
+#view-normal {
+  inset: 50% 0 0;
+  border-top: 1px solid var(--line);
+}
+.case-tag,
+#view-area:has(#view-normal:not([hidden])) #view-main::after {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  z-index: 2;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(17, 19, 23, 0.85);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+}
+#view-area:has(#view-normal:not([hidden])) #view-main::after {
+  content: 'This patient';
+}
+.case-mark {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.case-mark > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.case-mark-line {
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 2px;
+  background: #ffcf70;
+  transform-origin: 0 50%;
+  box-shadow: 0 0 0 1px #000;
+}
+.case-mark-text {
+  color: #ffcf70;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-shadow: 0 0 3px #000, 0 0 2px #000;
 }
