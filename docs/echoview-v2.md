@@ -435,8 +435,8 @@ little time and memory.
 **All together (M1).** Measured again with every condition, the scan look and
 two hearts side by side. The builder was made faster without changing what it
 makes: for all 12 hearts the meshes and cuts are bit for bit those of before,
-and the slowest first loop (the large pericardial effusion) went from 2.7 to
-3.3 s on CI to about 2.1 s. The frame time is the page's own work; what the
+and the slowest first loop (the large pericardial effusion) went from 2.7
+to 3.3 s on CI to 1.4 to 2.1 s (CI machines differ that much). The frame time is the page's own work; what the
 graphics chip adds is not in it. The timing tests by the clock take the best of
 up to three tries, because other work on the machine can only make a try slower.
 Where a worker cannot draw, the page draws the look itself: about 24 frames a

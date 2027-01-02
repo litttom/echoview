@@ -20,12 +20,13 @@
     },
     "motion-budget": {
       "title": "Does the beating heart fit on a phone?",
-      "takeaway": "Yes, with every condition and two hearts on screen: at simulated phone speed a frame, scan look included, takes about 5 ms of 33, the slowest first loop 1.4 s of 3, and memory is 45 MB of 48.",
+      "takeaway": "Yes, with every condition and two hearts on screen: at simulated phone speed a frame, scan look included, takes about 5 ms of 33, the slowest first loop 1.4 to 2.1 s of 3, and memory is 45 MB of 48.",
       "section": "data",
       "status": "current",
       "caveats": [
         "Phone speed is a desktop browser slowed four times; no real phone was measured.",
         "Frame time is the page's own work, without what the graphics chip adds.",
+        "CI machines differ in speed: the slowest first loop took 1.4 s in the run shown and 2.1 s in the one before (53223300467), with the same builder.",
         "Memory is an estimate from what the loops hold."
       ],
       "source": {
