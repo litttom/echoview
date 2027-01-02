@@ -1909,7 +1909,8 @@
         "From P4: check the scan look deeper than 160 mm, the outline around pleural fluid, the play button beside Quiz, and memory (44.9 of 48 MB with two hearts on screen).",
         "CI, 2026-12-31: the first 3D loop with a condition has too little room under its 3 s budget. The same code measured 2673 ms and then 3289 ms for the large pericardial effusion (tests/app/pathology.spec.ts:101), and failed once; the other conditions sit at 2.3 to 2.8 s. Make building the loop faster; do not raise the budget.",
         "From P4 (merged aad5ba4): the limits on accepted views are tighter now, so check that each view is still easy enough to find by touch, and that nothing stalls when the probe comes to rest in the IVC view (about 40 ms of checking on a Mac). Also look at the lifted right lung. The timing test in tests/scene/motion-worker.spec.ts can fail when other browser tests run beside it. One nit about a limit in the sweep test is on P4's card. Known limits for the release notes: in some low-preload IVC images the small vein narrows by less than half, and in rare edge images the hint can still differ between hearts."
-      ]
+      ],
+      "status": "active"
     },
     "G2": {
       "title": "A FUSIC mentor checks the pathology teaching",
@@ -2087,7 +2088,7 @@
   },
   "views": "docs/echoview-v2.views/views.json",
   "asana": {"ticket": null, "notified": "2026-12-30"},
-  "updated": "2027-01-02 01:15",
+  "updated": "2027-01-02 01:23",
   "hours": {
     "updated": "2027-01-02 01:22",
     "days": {
