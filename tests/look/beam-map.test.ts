@@ -51,6 +51,18 @@ describe('the ultrasound look moves no boundary (plan v2, R3)', () => {
     expect(wrong).toEqual([]);
   });
 
+  // the tint's opacity tells the shader whether the grain travels with the heart
+  it.each(all)('$id: only the grain in the lungs lies still', ({ slice }) => {
+    const m = mapOf(slice);
+    const wrong = new Set<string>();
+    m.region.forEach((r, j) => {
+      const region = slice.regions[r];
+      const air = region !== undefined && shadeOf({ id: region.partId, kind: region.kind }) === 'air';
+      if (m.tint[j]! >>> 24 !== (air ? 0 : 255)) wrong.add(region?.partId ?? 'outside');
+    });
+    expect([...wrong]).toEqual([]);
+  });
+
   it.each(all)('$id: bright lines lie on outlines only', ({ slice }) => {
     const m = mapOf(slice);
     let lines = 0;

@@ -432,8 +432,10 @@ little time and memory.
 | Memory a loop holds: builder, echo image, 3D scene | 48 MB | safe on an older phone; the builder's own cache is capped at 20 MB |
 | While the probe moves | one phase per pose, the one the beat is at; at least 12 different phases in 2 s | the heart keeps beating under a moving probe |
 
-**All together (M1).** Measured again with every condition, the scan look and
-two hearts side by side. The builder was made faster without changing what it
+**All together (M1).** Measured again with every heart that moves
+differently (the large pericardial effusion stands for the other effusions), the
+scan look, and two hearts side by side (that effusion and a dilated right
+ventricle). The builder was made faster without changing what it
 makes: for all 12 hearts the meshes and cuts are bit for bit those of before,
 and the slowest first loop (the large pericardial effusion) went from 2.7
 to 3.3 s on CI to 1.4 to 2.1 s (CI machines differ that much). The frame time is the page's own work; what the
