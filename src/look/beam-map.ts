@@ -171,7 +171,8 @@ function tissueOf(r: SliceRegion, k: LookStrengths): Tissue {
     wall: !chest && (shade === 'tissue' || shade === 'bright'),
     fluid: r.kind === 'fluid',
     db: level,
-    tint: tintOf(shade, r.colour),
+    // no opacity = grain that stays where it is (`shaders.ts`): the lungs lie still while the heart beats beside them
+    tint: shade === 'air' ? (tintOf(shade, r.colour) & 0xffffff) >>> 0 : tintOf(shade, r.colour),
   };
 }
 

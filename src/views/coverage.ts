@@ -4,7 +4,7 @@
  * the plane. Used by the preset tests and the views report.
  */
 import { DEFAULT_SECTOR, isInSector, type Part, type PlanePoint, type SectorSettings } from '../core';
-import { pickRegion, pointInPolygon, sliceParts, type Slice } from '../slice/geometry';
+import { rowAt, sliceParts, type Slice, type SliceRegion } from '../slice/geometry';
 import { planeFromPose, type ProbePose } from '../core';
 
 export interface PartCoverage {
@@ -33,27 +33,21 @@ export function coverageOf(slice: Slice, sector: SectorSettings = DEFAULT_SECTOR
   const maxLat = sector.depthMm * Math.sin(half);
   const cut = new Map<string, number>();
   const vis = new Map<string, number>();
-  const boxes = wanted.map((r) => {
-    let l0 = Infinity, l1 = -Infinity, d0 = Infinity, d1 = -Infinity;
-    for (const p of r.polygons) for (const q of p.outer) {
-      l0 = Math.min(l0, q.lateral); l1 = Math.max(l1, q.lateral);
-      d0 = Math.min(d0, q.depth); d1 = Math.max(d1, q.depth);
-    }
-    return { r, l0, l1, d0, d1 };
-  });
+  const asked = new Set(wanted);
   const cell = step * step;
   for (let d = step / 2; d < sector.depthMm; d += step) {
+    const row = rowAt(slice.regions, d);
+    if (!row.some((x) => asked.has(x.region))) continue;
     for (let l = -maxLat + step / 2; l < maxLat; l += step) {
       const q: PlanePoint = { lateral: l, depth: d };
       if (!isInSector(q, sector)) continue;
-      let near = !only;
-      for (const b of boxes) {
-        if (l < b.l0 || l > b.l1 || d < b.d0 || d > b.d1) continue;
-        near = true;
-        if (b.r.polygons.some((poly) => pointInPolygon(q, poly))) cut.set(b.r.partId, (cut.get(b.r.partId) ?? 0) + cell);
+      // the last in painting order is the one on top
+      let top: SliceRegion | undefined;
+      for (const { region, has } of row) {
+        if (!has(l)) continue;
+        top = region;
+        if (asked.has(region)) cut.set(region.partId, (cut.get(region.partId) ?? 0) + cell);
       }
-      if (!near) continue;
-      const top = pickRegion(slice, q);
       if (top) vis.set(top.partId, (vis.get(top.partId) ?? 0) + cell);
     }
   }

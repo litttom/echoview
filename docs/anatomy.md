@@ -95,6 +95,10 @@ Settings of the same motion (v2 step P3), measured on the slices by
   RV takes the room.
 - **Papillary muscles** keep their bulk until they meet in an LV that empties
   (low preload); there they give way to each other.
+- **The mitral and tricuspid leaflets** do not grow with a ventricle that is
+  larger than normal: hanging open they keep their own length and thickness
+  from the hinge on, or the valve would look narrowed. Shut, they still span
+  the ring, which has widened.
 - **The heart paints over the left lung**, which it reaches further into when
   the LV is dilated. The lung's own mesh does not move.
 - **The RV:LV ratio is for A4C.** Subcostal 4C cuts even the normal heart at a

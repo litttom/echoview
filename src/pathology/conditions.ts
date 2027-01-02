@@ -96,6 +96,7 @@ export const NAMED_CONDITIONS: readonly NamedCondition[] = Object.freeze([
   {
     id: 'lv-impaired',
     name: 'Significantly impaired left ventricle',
+    // the RV just clears the TAPSE limit (18.01 of 18 mm); any more travel and the septa part at the crux (tests/anatomy/joins.test.ts)
     conditions: withConditions({ lv: { inward: 0.32, lengthwise: 0.48 }, rv: { lengthwise: 1.01 } }),
     findings: ['lv-impaired'],
     shownIn: inViews('a4c', 'plax', 'psax-pm'),

@@ -191,6 +191,15 @@ body {
   gap: 6px;
   margin-left: auto;
 }
+.tilt-steps {
+  display: flex;
+  gap: 6px;
+}
+#loading {
+  margin: 40vh 0 0;
+  text-align: center;
+  color: var(--muted);
+}
 button.step {
   width: var(--tap);
   height: var(--tap);
@@ -816,18 +825,19 @@ input[type='range'].vertical {
   line-height: 1.25;
   color: #ffcf70;
 }
-/* finding the view is the exercise: no nearest view, only the angle buttons of that row */
+/* finding the view is the exercise: no nearest view, only buttons for small steps in that row */
 #app[data-case] .nearest > .readout-label,
 #app[data-case] #nearest-view,
 #app[data-case] #nearest-off {
   display: none;
 }
-#app[data-case] .nearest::before {
-  content: 'Angle';
+#app[data-case] .tilt-steps::before,
+#app[data-case] .rock-steps::before {
+  content: attr(aria-label);
+  align-self: center;
   font-size: 12px;
   color: var(--muted);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 /* the explanation: this heart above, the normal one below */
 #view-normal[hidden],

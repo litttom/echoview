@@ -100,9 +100,54 @@ export function pointInRing(p: PlanePoint, ring: readonly PlanePoint[]): boolean
   return inside;
 }
 
+/** The box round a polygon, a hair wider than it: most points asked about lie outside it. */
+const boxes = new WeakMap<SlicePolygon, readonly [number, number, number, number]>();
+function boxOf(poly: SlicePolygon): readonly [number, number, number, number] {
+  let box = boxes.get(poly);
+  if (!box) {
+    let [l0, l1, d0, d1] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (const { lateral, depth } of poly.outer) {
+      l0 = Math.min(l0, lateral);
+      l1 = Math.max(l1, lateral);
+      d0 = Math.min(d0, depth);
+      d1 = Math.max(d1, depth);
+    }
+    boxes.set(poly, (box = [l0 - 1e-6, l1 + 1e-6, d0, d1]));
+  }
+  return box;
+}
+
 /** Inside the outer ring and in none of its holes. */
 export function pointInPolygon(p: PlanePoint, poly: SlicePolygon): boolean {
+  const box = boxOf(poly);
+  if (p.lateral < box[0] || p.lateral > box[1] || p.depth < box[2] || p.depth > box[3]) return false;
   return pointInRing(p, poly.outer) && !poly.holes.some((h) => pointInRing(p, h));
+}
+
+/**
+ * Which regions of a slice lie at points of one depth, for going over an
+ * image row by row: each outline is walked once a row, not once a point. The
+ * same answers as `pointInPolygon`.
+ */
+export function rowAt(regions: readonly SliceRegion[], depth: number): readonly { readonly region: SliceRegion; has(lateral: number): boolean }[] {
+  const crossings = (ring: readonly PlanePoint[]): number[] => {
+    const xs: number[] = [];
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const a = ring[i]!;
+      const b = ring[j]!;
+      if (a.depth > depth !== b.depth > depth) xs.push(a.lateral + ((depth - a.depth) / (b.depth - a.depth)) * (b.lateral - a.lateral));
+    }
+    return xs;
+  };
+  const inside = (xs: readonly number[], lateral: number): boolean => {
+    let odd = false;
+    for (const x of xs) if (lateral < x) odd = !odd;
+    return odd;
+  };
+  return regions.flatMap((region) => {
+    const cuts = region.polygons.map((p) => ({ outer: crossings(p.outer), holes: p.holes.map(crossings) })).filter((c) => c.outer.length > 0);
+    return cuts.length === 0 ? [] : [{ region, has: (lateral) => cuts.some((c) => inside(c.outer, lateral) && !c.holes.some((h) => inside(h, lateral))) }];
+  });
 }
 
 /** The region drawn on top at `p` (the last in painting order that contains it), if any. */

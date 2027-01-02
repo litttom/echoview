@@ -12,7 +12,8 @@ import { nearestText, nearestView } from './nearest';
  * only on the two sliders. Element ids are the contract with the shell tests:
  * `#controls`, `#slider-rotation`, `#slider-tilt`, `#readout-rotation`,
  * `#readout-tilt`, `#readout-rock`, `#nearest-view`, `#nearest-off`,
- * `[data-window]` buttons, `#rock-minus`, `#rock-plus`.
+ * `[data-window]` buttons, `#rock-minus`, `#rock-plus`, and in a case
+ * `#tilt-minus`, `#tilt-plus`.
  */
 
 export interface ProbeControls {
@@ -23,7 +24,7 @@ export interface ProbeControls {
   setPreset(id: ViewId): void;
   /** Slide the probe to a window, as its button does. */
   setWindow(w: EchoWindow): void;
-  /** P4: how far off its standard view the probe lands at a window; `null`: on it. */
+  /** P4: how far off its standard view the probe lands at a window, with buttons for small steps of tilt; `null`: on it, without them. */
   setLanding(at: ((w: EchoWindow) => { readonly rotationDeg: number; readonly tiltDeg: number }) | null): void;
   /** Slide, turn or lean the probe by touch (H1); see `ProbeControlModel`. */
   slideTo(to: Vec3): void;
@@ -94,6 +95,19 @@ export function createProbeControls(model: ProbeControlModel, presets: readonly 
     update();
   });
 
+  // M1: a degree at a time, for the case quiz: some of its views leave a finger on the slider little room
+  const tiltStep = (by: 1 | -1, name: string): HTMLButtonElement => {
+    const b = el('button', { type: 'button', id: by > 0 ? 'tilt-plus' : 'tilt-minus', class: 'step', 'aria-label': name }, by > 0 ? '+' : '−');
+    b.addEventListener('click', () => {
+      model.setTilt(Math.round(model.state().tiltDeg) + by);
+      update();
+    });
+    return b;
+  };
+
+  const tiltSteps = el('span', { class: 'tilt-steps', role: 'group', 'aria-label': 'Tilt' }, tiltStep(-1, 'Tilt one degree down'), tiltStep(1, 'Tilt one degree up'));
+  const rockSteps = el('span', { class: 'rock-steps', role: 'group', 'aria-label': 'Angle' }, rockMinus, rockPlus);
+
   const nearestName = el('strong', { id: 'nearest-view' }, '');
   const nearestOff = el('span', { id: 'nearest-off', class: 'nearest-off' }, '');
   const nearest = el(
@@ -102,7 +116,7 @@ export function createProbeControls(model: ProbeControlModel, presets: readonly 
     el('span', { class: 'readout-label' }, 'Nearest'),
     nearestName,
     nearestOff,
-    el('span', { class: 'rock-steps', role: 'group', 'aria-label': 'Angle' }, rockMinus, rockPlus),
+    rockSteps,
   );
 
   rotation.addEventListener('input', () => {
@@ -170,6 +184,8 @@ export function createProbeControls(model: ProbeControlModel, presets: readonly 
     setWindow: toWindow,
     setLanding(at) {
       landing = at;
+      if (at) rockSteps.before(tiltSteps);
+      else tiltSteps.remove();
     },
     slideTo: (to) => moved(model.slideTo(to)),
     turnBy: (deg) => moved(model.turnBy(deg)),
