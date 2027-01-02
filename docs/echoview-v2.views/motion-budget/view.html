@@ -7,17 +7,24 @@ export default (root, data, ui) => {
   const ms = (v) => (v < 100 ? `${v.toFixed(1)} ms` : `${(v / 1000).toFixed(2)} s`);
   const mb = (v) => `${(v / 1e6).toFixed(0)} MB`;
   const p = r.playback;
-  const frame = Math.max(p.echoInMain.frameMs.median, p.sceneInMain.frameMs.median);
-  const p90 = Math.max(p.echoInMain.frameMs.p90, p.sceneInMain.frameMs.p90);
-  const calls = Math.max(p.echoInMain.drawCalls, p.sceneInMain.drawCalls);
-  const triangles = Math.max(p.echoInMain.triangles, p.sceneInMain.triangles);
-  const first = Math.max(r.loop.firstLoopMs, r.loop.firstMeshesMs);
-  const memory = r.loop.bytes.echo + r.loop.bytes.scene + r.loop.bytes.builder;
+  // the heaviest of all hearts measured counts: the normal one, each condition, and two at once in a case
+  const hearts = Object.entries(r.conditions || {});
+  const two = Object.values(r.twoHearts || {});
+  const worst = (normal, list) => Math.max(...normal, ...list);
+  const frame = worst([p.echoInMain.frameMs.median, p.sceneInMain.frameMs.median], [...hearts.map(([, h]) => h), ...two.map((t) => ({ frameMs: t }))].map((h) => h.frameMs.median));
+  const p90 = worst([p.echoInMain.frameMs.p90, p.sceneInMain.frameMs.p90], [...hearts.map(([, h]) => h), ...two.map((t) => ({ frameMs: t }))].map((h) => h.frameMs.p90));
+  const calls = worst([p.echoInMain.drawCalls, p.sceneInMain.drawCalls], hearts.map(([, h]) => h.drawCalls));
+  const triangles = worst([p.echoInMain.triangles, p.sceneInMain.triangles], hearts.map(([, h]) => h.triangles));
+  const normalFirst = Math.max(r.loop.firstLoopMs, r.loop.firstMeshesMs);
+  const first = worst([normalFirst], hearts.map(([, h]) => h.firstLoopMs));
+  const pose = worst([r.loop.nextPoseLoopMs], hearts.map(([, h]) => h.nextPoseLoopMs));
+  const one = r.loop.bytes.echo + r.loop.bytes.scene + r.loop.bytes.builder;
+  const memory = worst([one], two.map((t) => t.bytes));
   const costs = [
     ["One frame, both views", frame, b.frameMs, ms, `90th percentile ${ms(p90)}${p.echoInMain.lookMs ? ", with the scan look" : ""}`],
-    ["First start, all phases", first, b.firstLoopMs, ms, "built and cut for both views"],
-    ["New pose, all phases", r.loop.nextPoseLoopMs, b.nextPoseLoopMs, ms, "phases already built"],
-    ["Memory of a loop", memory, b.memoryBytes, mb, `echo ${mb(r.loop.bytes.echo)}, 3D ${mb(r.loop.bytes.scene)}, builder ${mb(r.loop.bytes.builder)}`],
+    ["First start, all phases", first, b.firstLoopMs, ms, hearts.length ? `slowest heart; the normal one ${ms(normalFirst)}` : "built and cut for both views"],
+    ["New pose, all phases", pose, b.nextPoseLoopMs, ms, "phases already built"],
+    ["Memory", memory, b.memoryBytes, mb, two.length ? `two hearts in a case; one alone ${mb(one)}` : `echo ${mb(r.loop.bytes.echo)}, 3D ${mb(r.loop.bytes.scene)}, builder ${mb(r.loop.bytes.builder)}`],
     ["Triangles drawn", triangles, b.triangles, ui.num, ""],
     ["Draw calls", calls, b.drawCalls, ui.num, ""],
   ];
