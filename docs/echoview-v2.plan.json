@@ -1414,7 +1414,8 @@
         "From P2: 200 mm depth in PLAX for every case; hide fluid labels, captions and tap names while asking; fix the caption and 3D highlight disagreeing when fluid appears or goes (P2-7).",
         "From P3 (e208ebb): seven more conditions are on main, data shape unchanged. measureVentricles and CRITERIA in src/pathology/ventricles.ts can supply numbers for explanations. Compare RV with LV only in A4C; the subcostal view cuts at a slant.",
         "Decisions answered on the page 2026-12-31; forwarded to local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392.",
-        "Decisions answered on the page 2027-01-02; forwarded to local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392."
+        "Decisions answered on the page 2027-01-02; forwarded to local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392.",
+        "Audit: the one point it could not check, round 10's reviewer writing to $S, is a scratchpad folder outside any repository (r10/); checked by the coordinator and accepted."
       ],
       "sessions": ["local_e0b834f5-6bcf-4004-b391-8bdb3b4e8392"],
       "status": "done",
@@ -1833,7 +1834,7 @@
         ],
         "cap_from": 9,
         "audit": {
-          "on": "2027-01-02 01:15",
+          "on": "2027-01-02 01:21",
           "ok": false,
           "gaps": [
             "round 10: reviewer a132ee6c: cannot tell where `> $S/o$i.jsonl` wrote; cannot tell where `> $S/e$i` wrote; cannot tell where `> $S/o$i.jsonl` wrote"
@@ -1906,7 +1907,8 @@
         "From R2: the first loop takes 1.8 to 2.8 s of the 3 s budget on CI; re-measure with every condition.",
         "From P3: lv-impaired only just clears our TAPSE limit (18.01 mm against 18); docs/anatomy.md does not yet say that leaflets keep their size in a larger ventricle.",
         "From P4: check the scan look deeper than 160 mm, the outline around pleural fluid, the play button beside Quiz, and memory (44.9 of 48 MB with two hearts on screen).",
-        "CI, 2026-12-31: the first 3D loop with a condition has too little room under its 3 s budget. The same code measured 2673 ms and then 3289 ms for the large pericardial effusion (tests/app/pathology.spec.ts:101), and failed once; the other conditions sit at 2.3 to 2.8 s. Make building the loop faster; do not raise the budget."
+        "CI, 2026-12-31: the first 3D loop with a condition has too little room under its 3 s budget. The same code measured 2673 ms and then 3289 ms for the large pericardial effusion (tests/app/pathology.spec.ts:101), and failed once; the other conditions sit at 2.3 to 2.8 s. Make building the loop faster; do not raise the budget.",
+        "From P4 (merged aad5ba4): the limits on accepted views are tighter now, so check that each view is still easy enough to find by touch, and that nothing stalls when the probe comes to rest in the IVC view (about 40 ms of checking on a Mac). Also look at the lifted right lung. The timing test in tests/scene/motion-worker.spec.ts can fail when other browser tests run beside it. One nit about a limit in the sweep test is on P4's card. Known limits for the release notes: in some low-preload IVC images the small vein narrows by less than half, and in rare edge images the hint can still differ between hearts."
       ]
     },
     "G2": {
@@ -2087,7 +2089,7 @@
   "asana": {"ticket": null, "notified": "2026-12-30"},
   "updated": "2027-01-02 01:15",
   "hours": {
-    "updated": "2027-01-02 00:06",
+    "updated": "2027-01-02 01:22",
     "days": {
       "2026-12-30": {
         "core": {"active": 0.86, "background": 0.46},
@@ -2101,7 +2103,8 @@
         "path": {"active": 2.1, "background": 8.22}
       },
       "2027-01-02": {
-        "core": {"active": 0.01, "background": 0.0}
+        "core": {"active": 0.04, "background": 0.0},
+        "path": {"active": 0.14, "background": 1.1}
       }
     }
   },
