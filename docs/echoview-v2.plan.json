@@ -2038,10 +2038,22 @@
           "809 lines changed, over the 800 a change may bring in unseen",
           "846 lines changed, over the 800 a change may bring in unseen",
           "changes files outside the step's area: CHANGELOG.md, README.md, docs/anatomy.md, docs/echoview-v2.md, index.html"
-        ]
+        ],
+        "audit": {
+          "on": "2027-01-02 02:29",
+          "ok": false,
+          "problems": [
+            "round 1: reviewer a0754c4f: wrote /Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/competent-poitras-606b42/eq with `> eq` (in the repository /Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/competent-poitras-606b42); wrote /Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/competent-poitras-606b42/p.pose with `> p.pose` (in the repository /Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/competent-poitras-606b42); wrote /Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/competent-poitras-606b42/r.partId with `> r.partId` (in the repository /Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/competent-poitras-606b42); wrote /Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/competent-poitras-606b42/eq with `> eq` (in the repository /Users/tommanford/Documents/git_repos/echoview/.claude/worktrees/competent-poitras-606b42)"
+          ],
+          "gaps": [
+            "round 1: reviewer a0754c4f: cannot tell where `> $TMPDIR/none` wrote; cannot tell where `> c[k][ok?0:1]++` wrote; cannot tell where `> $TMPDIR/none` wrote",
+            "round 3: reviewer a1946a31: cannot tell where `> $TMPDIR/probe.mjs` wrote; cannot tell where `> $TMPDIR/probe.mjs` wrote",
+            "round 4: reviewer a5e8f64d: cannot tell where `> $TMPDIR/a.txt` wrote; cannot tell where `> $TMPDIR/b.txt` wrote; cannot tell where `> $TMPDIR/a.txt` wrote"
+          ]
+        }
       },
-      "outcome": "Everything joined and live: all 12 hearts play through by touch, every budget holds, first loop about 40% faster",
-      "outcome_detail": "Merged as d504ab3, live at litttom.github.io/echoview. On the live site at 390x844 every condition and the normal heart was played through the case quiz by touch. CI green on the reviewed commit 3cbb176 (run 53227810430). The large pericardial effusion's first loop went from 2.7-3.3 s on CI to 1.4-2.1 s of 3 s, with identical meshes and cuts; frame about 5 ms of 33, memory 45 MB of 48 with two hearts, 34,644 triangles, 32 draw calls. First image after 3.3 s at phone speed on slow 4G. Also new: one-degree tilt buttons in a case, a loading message, still grain in the lungs, steadier timing tests, README, and What's new as one summary. Four review rounds, no Important finding; one Nit left (M1-3: the closing control in a test in pathology.spec.ts proves little). Left as is: the impaired LV clears our TAPSE limit by 0.01 mm (more travel opens a gap between the septa); P4's sweep-test limit (P4-14). NOT checked: Safari and any real phone (no simulator was available), so smoothness, touch and the scan look on an iPhone are for G1. Where a worker cannot draw, the beat runs at about 24 frames a second at phone speed."
+      "outcome": "Everything joined and live: all 12 hearts play through by touch, every budget holds, first loop about a quarter faster",
+      "outcome_detail": "Merged as d504ab3, live at litttom.github.io/echoview. On the live site at 390x844 every condition and the normal heart was played through the case quiz by touch. CI green on the reviewed commit 3cbb176 (run 53227810430). The large pericardial effusion's first loop is about a quarter faster on the same machine (1.7 to 1.3 s), with identical meshes and cuts; on CI, whose machines differ, it was 2.7-3.3 s and is now 1.4-2.1 s of 3 s; frame about 5 ms of 33, memory 45 MB of 48 with two hearts, 34,644 triangles, 32 draw calls. First image after 3.3 s at phone speed on slow 4G. Also new: one-degree tilt buttons in a case, a loading message, still grain in the lungs, steadier timing tests, README, and What's new as one summary. Four review rounds, no Important finding; one Nit left (M1-3: the closing control in a test in pathology.spec.ts proves little). Left as is: the impaired LV clears our TAPSE limit by 0.01 mm (more travel opens a gap between the septa); P4's sweep-test limit (P4-14). NOT checked: Safari and any real phone (no simulator was available), so smoothness, touch and the scan look on an iPhone are for G1. PP audit reports FAILED for round 1, a misreading: it takes JavaScript arrow functions in the reviewer's inline script (x=>eq(...), p=>p.pose, r=>r.partId) for shell redirections; no such files exist and the worktree is clean. Where a worker cannot draw, the beat runs at about 24 frames a second at phone speed."
     },
     "G2": {
       "title": "A FUSIC mentor checks the pathology teaching",
